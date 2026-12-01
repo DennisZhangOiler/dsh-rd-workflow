@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Long-task recovery**: `docs/WORKFLOW-STATE.template.md` and a prompt rule for
+  Deep/multi-turn work. The agent keeps a six-line `WORKFLOW-STATE.md`
+  (mode/goal/done/next/blocked/review), re-reads it after a compaction or
+  restart, continues until acceptance or a real blocker instead of stopping
+  after each step, requires the mode's independent review before reporting done,
+  and uses `schedule_create` for a promised future time.
+- The `rd-workflow-project-docs` skill documents the file; README/AGENT.md
+  describe the rules. `test/plugin.test.mjs` locks the prompt markers and
+  `test/check.mjs` requires the template in the package.
+
+### Changed
+
+- `prompt.md` drops the duplicated per-mode contract/review/UI summary line to
+  stay under the 8,000-character limit while adding the long-task rules.
+
 ## [0.9.3] - 2026-11-26
 
 ### Fixed

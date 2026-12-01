@@ -71,6 +71,7 @@ test('prompt contains modes, router, phases, and gates', () => {
     'mobile', 'a11y', 'per-area floors', 'total >=85', 'total >=80',
     'provider/consumer contract tests', 'isolate ports', 'protected branches',
     'red checks', 'No fabricated evidence', 'Use `subagent`', 'disjoint scopes',
+    'WORKFLOW-STATE.md', 'schedule_create',
   ]) assert.ok(PROMPT.includes(marker), `prompt is missing: ${marker}`)
 })
 

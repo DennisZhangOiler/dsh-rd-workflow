@@ -21,6 +21,7 @@
 - [项目编排流程](#项目编排流程)
 - [与 DSH 智能体团队（Agent Teams）的关系](#与-dsh-智能体团队agent-teams的关系)
 - [使用方式](#使用方式)
+- [长任务与恢复](#长任务与恢复)
 - [文档结构](#文档结构)
 - [相关链接](#相关链接)
 - [License](#license)
@@ -220,6 +221,29 @@ Agent 会在每条消息上做**路由**：问答、开发、调研或项目编�
   - `docs/UI.md`：UI 设计/评分/验收
   - `docs/RESEARCH.md`：调研证据和评审规则
 - 没有这些文档时，agent 会先推断并只问一次，然后把约定写下来；后续按文档执行。
+
+## 长任务与恢复
+
+Deep 或跨多轮的长任务，在项目根维护一个很短的 `WORKFLOW-STATE.md`（从 [`docs/WORKFLOW-STATE.template.md`](docs/WORKFLOW-STATE.template.md) 复制）：
+
+```markdown
+- Mode: Deep
+- Goal: <一句话>
+- Done: <已完成阶段/提交/证据>
+- Next: <下一步，只写一个>
+- Blocked: <无 | 阻塞点 + 谁决定>
+- Review: <无 | PASS by <reviewer/模型> <时间> | REVISE: 问题>
+```
+
+规则：
+
+- 每个阶段结束更新一次；**压缩、重启或新会话后先读它**，再决定做什么。
+- 计划不等于完成：做到验收条件满足或真正阻塞为止，不要每步都停下来等“继续”。
+- 完成前必须有该强度要求的独立 review；没有 review 就明确说“未完成”，不要报 done。
+- 约定了未来时间（例如“12 点开始”）要当场创建 `schedule_create`，不能只做口头承诺。
+- 保持在 15 行以内：它是恢复指针，不是第二份契约。
+
+Standard/Light 任务通常不需要这个文件。
 
 ## 文档结构
 

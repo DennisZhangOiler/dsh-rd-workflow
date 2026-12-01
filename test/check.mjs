@@ -56,6 +56,7 @@ for (const path of [
   'skills/rd-workflow-project-docs.md',
   'skills/rd-workflow-ui-rubric.md',
   'skills/rd-workflow-roles.md',
+  'docs/WORKFLOW-STATE.template.md',
   'docs/DETAIL.md',
   'docs/DETAIL.zh.md',
   'docs/preview.svg',

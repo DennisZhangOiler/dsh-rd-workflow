@@ -36,6 +36,24 @@ build and test configuration is evidence of the real commands.
 
 Quote the source path when reporting what you followed.
 
+## Long tasks: WORKFLOW-STATE.md
+
+Deep or multi-turn work keeps a short `WORKFLOW-STATE.md` at the project root,
+copied from `docs/WORKFLOW-STATE.template.md` in this bundle:
+
+```markdown
+- Mode: Deep
+- Goal: <one line>
+- Done: <finished phases, commits, evidence>
+- Next: <the single next concrete step>
+- Blocked: <none | what + who decides>
+- Review: <none | PASS by <reviewer/model> <time> | REVISE: findings>
+```
+
+Update it at phase boundaries and before a long compaction; after a compaction,
+restart, or new session, read it before acting. Keep it under ~15 lines: it is a
+resume pointer, not a second contract. Standard/Light tasks do not need it.
+
 ## Example: AGENTS.md
 
 ```markdown

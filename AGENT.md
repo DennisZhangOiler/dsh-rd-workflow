@@ -90,6 +90,26 @@ For large, multi-module work, usually with Deep:
 
 Small programs may use Standard instead of Program.
 
+## Long tasks and recovery
+
+Deep or multi-turn work keeps a short `WORKFLOW-STATE.md` at the project root,
+copied from `docs/WORKFLOW-STATE.template.md`:
+
+- Fields: `Mode`, `Goal`, `Done`, `Next`, `Blocked`, `Review` (six lines; keep
+  the file under ~15 lines).
+- Update at phase boundaries and before a long compaction.
+- After a compaction, restart, or new session, read this file (and the
+  contract) before acting. A compaction summary is context, not the plan.
+- A plan is not completion: continue until acceptance or a real blocker. Do not
+  stop after each step waiting for "continue".
+- Before reporting done, record the mode's independent review here. No review
+  means "not complete"; do not claim acceptance.
+- A promised future time ("start at 12:00") requires `schedule_create` at that
+  moment, not a verbal promise.
+
+Standard/Light tasks do not need the file. Do not turn it into a second
+contract: AC/DoD and evidence stay in the contract or the current task docs.
+
 ## Agent Teams
 
 DSH Agent Teams is platform coordination: a shared task board for the subagent tree, with ownership, dependencies, and write-scope hints. This preset is process policy. They are complementary.

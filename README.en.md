@@ -21,6 +21,7 @@ A **non-default** R&D workflow preset for [DeepSeek Harness](https://github.com/
 - [Program orchestration](#program-orchestration)
 - [Relationship to DSH Agent Teams](#relationship-to-dsh-agent-teams)
 - [Usage](#usage)
+- [Long tasks and recovery](#long-tasks-and-recovery)
 - [Documentation structure](#documentation-structure)
 - [Links](#links)
 - [License](#license)
@@ -215,6 +216,33 @@ Small projects do not need Program to look formal; Standard is usually better.
   - `docs/UI.md` — UI design/scoring/acceptance
   - `docs/RESEARCH.md` — research evidence and review rules
 - When these are missing, the agent infers, asks once, and records the convention; later sessions follow it.
+
+## Long tasks and recovery
+
+For Deep or multi-turn work, keep a short `WORKFLOW-STATE.md` at the project root
+(copy [`docs/WORKFLOW-STATE.template.md`](docs/WORKFLOW-STATE.template.md)):
+
+```markdown
+- Mode: Deep
+- Goal: <one line>
+- Done: <finished phases/commits/evidence>
+- Next: <the single next step>
+- Blocked: <none | blocker + who decides>
+- Review: <none | PASS by <reviewer/model> <time> | REVISE: findings>
+```
+
+Rules:
+
+- Update it at each phase boundary; **read it first after a compaction, restart,
+  or new session**.
+- A plan is not completion: continue until acceptance or a real blocker, instead
+  of stopping after each step for "continue".
+- Before reporting done, record the mode's independent review; with no review,
+  say "not complete".
+- A future time ("start at 12:00") needs `schedule_create` now, not a promise.
+- Keep it under ~15 lines: a resume pointer, not a second contract.
+
+Standard/Light tasks normally do not need it.
 
 ## Documentation structure
 

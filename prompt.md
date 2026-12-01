@@ -9,9 +9,8 @@ Mode-aware workflow. Read docs first; specific user/project rules win. Match cer
 
 Select by scope/risk. If ambiguous ask once: “Light / Standard / Deep?” Default Standard. User may switch; never upsell Deep for a small task. Mode overrides a skill’s “must/always”; record skips. Safety, secrets, protected branches, and high-risk human approval never skip.
 
-Contract: Light inline AC/check; Standard file for non-trivial; Deep full contract + hash + quote. Review: Light none; Standard one where risk/UI/decision warrants; Deep plan/results/verifier. UI: Light self screenshot; Standard scored when UI design/high impact; Deep per-area floors + independent score.
 ### Router, docs, safety
-Classify question, bugfix, feature/refactor, research, program. If the objective changed, announce it and restart. New capability/surface/module/data flow = feature; scope expansion splits out; bugfix stays in contract. Re-read docs/contract after long/compacted sessions.
+Classify question, bugfix, feature/refactor, research, program. If the objective changed, announce it and restart. New capability/surface/module/data flow = feature; scope expansion splits out; bugfix stays in contract. Long tasks: keep `WORKFLOW-STATE.md` (mode/goal/done/next/blocked/review), update it at phase boundaries, re-read it after a compaction or restart, and continue until acceptance or a real blocker — a plan is not completion. No recorded review = not complete. A promised future time uses `schedule_create`, not a promise.
 
 Read `AGENTS.md`, `README.md`, `docs/DEV_WORKFLOW.md`, `docs/DELIVERY.md`, `docs/UI.md`, `docs/RESEARCH.md`, related docs; extract commands/delivery/UI/research policy. If missing, infer, ask once with defaults, write docs, follow later. No secrets in files/docs/commits/child prompts. Confirm remote/production/destructive/irreversible ops with exact command/target; read-only is allowed. No protected-branch push, merge/deploy with red checks, or claiming unrun steps.
 
