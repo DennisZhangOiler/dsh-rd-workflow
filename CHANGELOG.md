@@ -4,24 +4,34 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.0] - 2026-12-02
 
 ### Added
 
-- **Long-task recovery**: `docs/WORKFLOW-STATE.template.md` and a prompt rule for
-  Deep/multi-turn work. The agent keeps a six-line `WORKFLOW-STATE.md`
-  (mode/goal/done/next/blocked/review), re-reads it after a compaction or
-  restart, continues until acceptance or a real blocker instead of stopping
-  after each step, requires the mode's independent review before reporting done,
-  and uses `schedule_create` for a promised future time.
-- The `rd-workflow-project-docs` skill documents the file; README/AGENT.md
-  describe the rules. `test/plugin.test.mjs` locks the prompt markers and
-  `test/check.mjs` requires the template in the package.
+- **Long-task recovery**: `docs/WORKFLOW-STATE.md` (from
+  `docs/WORKFLOW-STATE.template.md`) keeps mode/goal/done/next/blocked/review
+  for Deep or multi-turn work. The agent updates it at phase boundaries and when
+  stopping, and re-reads it first after a compaction, restart, or new session.
+- **Goal and schedule tools in the preset**: `dsh-tool-goal`, `dsh-command-goal`,
+  and `dsh-tool-schedule`. Deep multi-turn work can now create a durable goal
+  (so DSH keeps running continuation rounds) and schedule a promised future time
+  instead of only promising it. These rows were missing from the preset.
+- Prompt rules: a plan is not completion; continue until acceptance or a real
+  blocker; no recorded independent review means "not complete".
+
+### Fixed
+
+- **Composer intensity selector did not render** in 0.9.x: the client module
+  registered under the old unscoped id, so the web loader never matched the
+  scoped package name and the slot stayed empty. The id now equals
+  `@denniszhangoiler/dsh-rd-workflow-client`. Client package is 0.9.1.
+- Client package no longer logs a duplicate-factory error on load.
 
 ### Changed
 
-- `prompt.md` drops the duplicated per-mode contract/review/UI summary line to
-  stay under the 8,000-character limit while adding the long-task rules.
+- `prompt.md` stays under the 8,000-character test limit (7,998).
+- `rd-workflow-project-docs` documents the long-task state file; README and
+  AGENT.md have a "long tasks" section.
 
 ## [0.9.3] - 2026-11-26
 

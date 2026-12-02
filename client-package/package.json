@@ -1,6 +1,6 @@
 {
   "name": "@denniszhangoiler/dsh-rd-workflow-client",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "type": "module",
   "description": "Client-only composer mode selector for the DSH R&D Workflow preset.",
   "exports": {
@@ -15,8 +15,7 @@
   ],
   "dsh": {
     "client": {
-      "platform": "web",
-      "immediately": true
+      "platform": "web"
     }
   },
   "publishConfig": {

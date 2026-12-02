@@ -14,16 +14,16 @@ const json = path => JSON.parse(read(path))
 
 const manifest = json('package.json')
 assert.equal(manifest.name, '@denniszhangoiler/dsh-rd-workflow')
-assert.equal(manifest.version, '0.9.3')
+assert.equal(manifest.version, '0.10.0')
 assert.equal(manifest.license, 'MIT')
 assert.equal(manifest.dsh?.bundle?.patch, './cordis.patch.yml')
 assert.ok(manifest.engines?.dsh)
 assert.ok(manifest.exports?.['./icon'])
 assert.ok(manifest.exports?.['./locale/*.json'])
-assert.equal(manifest.dependencies?.['@denniszhangoiler/dsh-rd-workflow-client'], '0.9.0')
+assert.equal(manifest.dependencies?.['@denniszhangoiler/dsh-rd-workflow-client'], '0.9.1')
 const clientManifest = json('client-package/package.json')
 assert.equal(clientManifest.name, '@denniszhangoiler/dsh-rd-workflow-client')
-assert.equal(clientManifest.version, '0.9.0')
+assert.equal(clientManifest.version, '0.9.1')
 assert.equal(clientManifest.dsh?.client?.platform, 'web')
 assert.ok(clientManifest.files?.includes('client.js'))
 
@@ -140,6 +140,9 @@ for (const marker of [
   "name: '@deepseek-ai/dsh-tool-bash'",
   "name: '@deepseek-ai/dsh-plan-mode'",
   "name: '@deepseek-ai/dsh-tool-todo'",
+  "name: '@deepseek-ai/dsh-tool-goal'",
+  "name: '@deepseek-ai/dsh-tool-schedule'",
+  "name: '@deepseek-ai/dsh-command-goal'",
   "name: '@deepseek-ai/dsh-tool-subagent'",
   "name: '@deepseek-ai/dsh-tool-workflow'",
   "name: '@deepseek-ai/dsh-tool-ask-user'",
