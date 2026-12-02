@@ -15,6 +15,7 @@ const SKILL_FILES = [
   'rd-workflow-program.md',
   'rd-workflow-project-docs.md',
   'rd-workflow-ui-rubric.md',
+  'rd-workflow-pipeline.md',
   'rd-workflow-roles.md',
 ]
 const SKILL_NAMES = SKILL_FILES.map(file => file.replace(/\.md$/u, ''))
@@ -71,7 +72,7 @@ test('prompt contains modes, router, phases, and gates', () => {
     'mobile', 'a11y', 'per-area floors', 'total >=85', 'total >=80',
     'provider/consumer contract tests', 'isolate ports', 'protected branches',
     'red checks', 'No fabricated evidence', 'Use `subagent`', 'disjoint scopes',
-    'WORKFLOW-STATE.md', 'schedule_create', 'create_goal',
+    'WORKFLOW-STATE.md', 'schedule_create', 'create_goal', '`workflow` tool',
   ]) assert.ok(PROMPT.includes(marker), `prompt is missing: ${marker}`)
 })
 

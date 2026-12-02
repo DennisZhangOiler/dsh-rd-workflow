@@ -14,16 +14,16 @@ const json = path => JSON.parse(read(path))
 
 const manifest = json('package.json')
 assert.equal(manifest.name, '@denniszhangoiler/dsh-rd-workflow')
-assert.equal(manifest.version, '0.10.0')
+assert.equal(manifest.version, '0.11.0')
 assert.equal(manifest.license, 'MIT')
 assert.equal(manifest.dsh?.bundle?.patch, './cordis.patch.yml')
 assert.ok(manifest.engines?.dsh)
 assert.ok(manifest.exports?.['./icon'])
 assert.ok(manifest.exports?.['./locale/*.json'])
-assert.equal(manifest.dependencies?.['@denniszhangoiler/dsh-rd-workflow-client'], '0.9.1')
+assert.equal(manifest.dependencies?.['@denniszhangoiler/dsh-rd-workflow-client'], '0.10.0')
 const clientManifest = json('client-package/package.json')
 assert.equal(clientManifest.name, '@denniszhangoiler/dsh-rd-workflow-client')
-assert.equal(clientManifest.version, '0.9.1')
+assert.equal(clientManifest.version, '0.10.0')
 assert.equal(clientManifest.dsh?.client?.platform, 'web')
 assert.ok(clientManifest.files?.includes('client.js'))
 
@@ -55,6 +55,7 @@ for (const path of [
   'skills/rd-workflow-program.md',
   'skills/rd-workflow-project-docs.md',
   'skills/rd-workflow-ui-rubric.md',
+  'skills/rd-workflow-pipeline.md',
   'skills/rd-workflow-roles.md',
   'docs/WORKFLOW-STATE.template.md',
   'docs/DETAIL.md',

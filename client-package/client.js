@@ -7,15 +7,19 @@ window.__ModuleLoader__.load({
     const { useEffect, useRef, useState } = React
     const EN = { label: 'Workflow', aria: 'R&D workflow intensity', light: 'Light', standard: 'Standard', deep: 'Deep', error: 'Switch failed' }
     const COPY = {
-      zh: { label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败' },
-      en: EN, ja: EN, es: EN, fr: EN, de: EN, ru: EN, pt: EN,
+      zh: { label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
+        flowLabel: '流程进度', flowGoal: '目标', flowNoGoal: '未设置目标', flowPause: '暂停', flowResume: '继续',
+        flowRollback: '回退一步', flowAdvance: '下一步', flowCurrent: '当前', flowCheckpoint: '检查点', flowUiHint: '可选设计插件' },
+      en: { ...EN, flowLabel: 'Pipeline', flowGoal: 'Goal', flowNoGoal: 'No goal set', flowPause: 'Pause', flowResume: 'Resume',
+        flowRollback: 'Step back', flowAdvance: 'Next step', flowCurrent: 'Current', flowCheckpoint: 'Checkpoint', flowUiHint: 'pick a design skill' }, ja: EN, es: EN, fr: EN, de: EN, ru: EN, pt: EN,
     }
     const MODES = ['light', 'standard', 'deep']
 
     // One frame-wide menu instance. The trigger lives in the composer; the
     // menu lives in shell.overlay so it is never clipped by the docked composer.
     const store = {
-      state: { open: false, top: 0, left: 0, mode: 'standard', labels: null, onSelect: null, triggerEl: null },
+      state: { open: false, top: 0, left: 0, mode: 'standard', labels: null, onSelect: null, triggerEl: null,
+        flowOpen: false, flowSession: null },
       listeners: new Set(),
       update(patch) { this.state = { ...this.state, ...patch }; for (const fn of this.listeners) fn() },
       subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn) },
@@ -100,6 +104,71 @@ window.__ModuleLoader__.load({
           }, h('span', { className: 'rd-mode-option-icon' }, glyph(id)), h('span', null, label[id]), check))))
     }
 
+    /** Read one session's pipeline projection from the session store. */
+    function useFlow(useSessions, sessionId) {
+      return useSessions(state => state.byId[sessionId]?.projectionValues?.rdWorkflow)
+    }
+
+    /** Compact progress badge for one sidebar session row. */
+    function makeFlowBadge(ctx) {
+      return function FlowBadge({ sessionId, useSessions, t }) {
+      const flow = useFlow(useSessions, sessionId)
+      useEffect(() => {
+        if (flow && store.state.flowSession === sessionId) store.update({ flowData: flow })
+      }, [flow])
+      if (!flow || !flow.phases?.length) return null
+      const index = flow.current + 1
+      const total = flow.phases.length
+      const phase = flow.phases[flow.current]
+      return h('button', {
+        type: 'button',
+        className: 'rd-flow-badge',
+        title: `${flow.goal || t('flowGoal')} · ${phase?.label ?? ''}`,
+        'aria-label': `${t('flowLabel')}: ${phase?.label ?? ''} (${index}/${total})`,
+        onClick: (event) => {
+          event.stopPropagation()
+          const rect = event.currentTarget.getBoundingClientRect()
+          const width = 320
+          const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
+          store.update({ flowOpen: true, flowSession: sessionId, flowData: flow, flowBinding: ctx.sessions.binding(sessionId), flowLeft: left, flowTop: Math.min(rect.bottom + 6, window.innerHeight - 380) })
+        },
+      }, flow.paused ? '⏸' : `${index}/${total}`)
+      }
+    }
+
+    /** Floating pipeline panel: goal, phases, pause/resume and rollback. */
+    function FlowPanel({ t }) {
+      const state = useMenu()
+      const flow = state.flowData
+      if (!state.flowOpen) return null
+      const command = (line) => {
+        const session = state.flowBinding?.session
+        if (session) void session.command(line)
+      }
+      const current = flow?.phases?.[flow.current]
+      return h('div', {
+        className: 'rd-flow-panel', role: 'dialog', 'aria-label': t('flowLabel'),
+        style: { left: state.flowLeft ?? 12, top: state.flowTop ?? 120 },
+      },
+      h('div', { className: 'rd-flow-head' },
+        h('strong', null, t('flowLabel')),
+        h('button', { type: 'button', className: 'rd-flow-x', 'aria-label': 'close', onClick: () => store.update({ flowOpen: false }) }, '×')),
+      h('div', { className: 'rd-flow-goal' }, flow?.goal || t('flowNoGoal')),
+      h('ol', { className: 'rd-flow-phases' }, (flow?.phases ?? []).map((phase, index) => h('li', {
+        key: phase.id, className: `rd-flow-phase is-${index === flow.current ? 'current' : phase.status}`,
+      }, h('span', { className: 'rd-flow-dot' }, index < flow.current ? '✓' : index === flow.current ? '●' : '○'),
+         h('span', null, phase.label),
+         phase.id === 'ui' ? h('span', { className: 'rd-flow-hint' }, t('flowUiHint')) : null))),
+      flow?.checkpoint ? h('div', { className: 'rd-flow-note' }, t('flowCheckpoint'), ': ', flow.checkpoint) : null,
+      h('div', { className: 'rd-flow-actions' },
+        h('button', { type: 'button', className: 'rd-flow-btn', onClick: () => command(flow?.paused ? '/workflow resume' : '/workflow pause') },
+          flow?.paused ? t('flowResume') : t('flowPause')),
+        h('button', { type: 'button', className: 'rd-flow-btn', disabled: !flow || flow.current === 0,
+          onClick: () => command(`/workflow rollback ${flow?.phases?.[Math.max(0, flow.current - 1)]?.id ?? ''}`) }, t('flowRollback')),
+        h('button', { type: 'button', className: 'rd-flow-btn primary', onClick: () => command('/workflow advance') }, t('flowAdvance'))),
+      h('div', { className: 'rd-flow-current' }, current ? `${t('flowCurrent')}: ${current.label}` : ''))
+    }
+
     function makeControl(ctx) {
       return function ModeControl({ sessionId, useSessions, t }) {
         const preset = useSessions(state => state.byId[sessionId]?.projectionValues?.agentPreset)
@@ -171,6 +240,12 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay', id: 'rd-mode-menu', order: 40, locale: 'rd.mode',
         }, ModeMenu))
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay', id: 'rd-flow-panel', order: 60, locale: 'rd.mode',
+        }, FlowPanel))
+        ctx.slots.inject('sidebar.session.row.trailing', () => ctx.slots.register({
+          name: 'sidebar.session.row.trailing', id: 'rd-flow-badge', order: 20, locale: 'rd.mode',
+        }, makeFlowBadge(ctx)))
       },
     }
   },

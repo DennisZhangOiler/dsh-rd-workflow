@@ -1,6 +1,6 @@
 {
   "name": "@denniszhangoiler/dsh-rd-workflow",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Mode-aware R&D Workflow agent preset for DeepSeek Harness: Light/Standard/Deep development, research, UI, and Program workflows.",
   "license": "MIT",
   "type": "module",
@@ -60,7 +60,8 @@
     "url": "git+https://github.com/DennisZhangOiler/dsh-rd-workflow.git"
   },
   "dependencies": {
-    "@denniszhangoiler/dsh-rd-workflow-client": "0.9.1"
+    "@denniszhangoiler/dsh-rd-workflow-client": "0.10.0",
+    "zod": "^4.6.7"
   },
   "dsh": {
     "bundle": {
