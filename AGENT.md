@@ -110,6 +110,17 @@ copied from `docs/WORKFLOW-STATE.template.md`:
 Standard/Light tasks do not need the file. Do not turn it into a second
 contract: AC/DoD and evidence stay in the contract or the current task docs.
 
+## Workflow pipeline
+
+Deep or structured multi-phase work keeps a live seven-phase pipeline in the session: `goal` → `contract` → `ui` → `build` → `test` → `accept` → `deliver`. Load `rd-workflow-pipeline` before starting it.
+
+- Drive it with the `pipeline` tool: `status`, `start`, `advance`, `goto`, `pause`, `resume`, `checkpoint`. Do not call it `workflow`: that name belongs to DSH's scripted orchestration tool in the same preset.
+- The human drives the same state with `/workflow status|advance|pause|resume|rollback <phase>|start <goal>`. Never create a third tracker; the tool, the command and `WORKFLOW-STATE.md` describe one state.
+- Advance only when the phase gate is true. Skipping a phase is recorded as `skipped` with a reason, never silently.
+- Pause means: finish only the current safe step, start no new phase, report done/pending, stop. Rollback is user-initiated: confirm the target, restore the checkpoint (back up first), update `WORKFLOW-STATE.md`, then `pipeline` `goto`.
+- The projection is derived from core `tool/call` and `command/run` events. Never append a plugin-owned session event type: an unknown stored event can stop a session from reopening after uninstall or upgrade.
+- The composer chip, the floating panel and the sidebar `n/m` badge render this state; no plugin code writes DOM or duplicates the state on the client.
+
 ## Agent Teams
 
 DSH Agent Teams is platform coordination: a shared task board for the subagent tree, with ownership, dependencies, and write-scope hints. This preset is process policy. They are complementary.

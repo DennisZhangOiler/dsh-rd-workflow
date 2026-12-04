@@ -2,7 +2,9 @@
 
 Use this skill for Deep work and any task the user wants structured. It is the
 runtime companion of `WORKFLOW-STATE.md`: the file is the durable resume
-pointer, the `workflow` tool is the live pipeline the sidebar shows.
+pointer, the `pipeline` tool is the live pipeline the sidebar and composer
+show. The model calls `pipeline`; the human may type `/workflow` commands.
+Both fold into the same state, so never invent a third tracker.
 
 ## Phases
 
@@ -16,8 +18,8 @@ pointer, the `workflow` tool is the live pipeline the sidebar shows.
 | `accept` | 验收确认 | Independent review recorded; user preview/acceptance explicit |
 | `deliver` | 交付 | Delivery per project docs; commit/push/deploy only if allowed |
 
-Start with `workflow` action `start` and the goal. Call `advance` only when the
-gate is true; call `goto` when the user changes phase. Keep
+Start with the `pipeline` tool (action `start`) and the goal. Call `advance`
+only when the gate is true; call `goto` when the user changes phase. Keep
 `WORKFLOW-STATE.md` in step with the same phase ids.
 
 ## UI phase and plugin selection
@@ -50,7 +52,7 @@ git diff > .workflow/checkpoints/<phase>.patch        # tracked changes
 git status --porcelain > .workflow/checkpoints/<phase>.status
 ```
 
-Then call `workflow` action `checkpoint` with a short note such as
+Then call the `pipeline` tool with action `checkpoint` and a short note such as
 `build: 2026-12-02T10:20Z sha=<short> patch=<file>`. For untracked files, list
 them in the note or snapshot the directory when the user agrees. Do not commit
 or push unless the user allows it.
@@ -66,8 +68,9 @@ The sidebar shows the pipeline and sends `/workflow` commands.
   1. Confirm the target and the exact restore action once.
   2. Restore the checkpoint (reverse the patch, check out the recorded tree,
      or restore the snapshot); keep a backup of the current state first.
-  3. Update `WORKFLOW-STATE.md`, run `workflow` action `goto <phase>`, then
-     continue from that phase — do not redo phases whose result is still valid.
+  3. Update `WORKFLOW-STATE.md`, call the `pipeline` tool with action
+     `goto <phase>`, then continue from that phase — do not redo phases whose
+     result is still valid.
   4. Report the restore path, what changed, and what was kept.
 
 Rollback is a user decision, not an agent-only recovery. Never discard user

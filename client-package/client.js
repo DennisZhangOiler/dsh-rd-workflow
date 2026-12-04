@@ -1,33 +1,98 @@
-/** Always-visible workflow intensity control plus its frame-wide menu. */
+/** Always-visible workflow controls: intensity chip, pipeline chip, panel, sidebar badge. */
 window.__ModuleLoader__.load({
   id: '@denniszhangoiler/dsh-rd-workflow-client',
   factory(require) {
     const React = require('react')
     const h = React.createElement
     const { useEffect, useRef, useState } = React
-    const EN = { label: 'Workflow', aria: 'R&D workflow intensity', light: 'Light', standard: 'Standard', deep: 'Deep', error: 'Switch failed' }
+    const EN = {
+      label: 'Workflow', aria: 'R&D workflow intensity', light: 'Light', standard: 'Standard', deep: 'Deep', error: 'Switch failed',
+      flowLabel: 'Pipeline', flowAria: 'R&D pipeline', flowGoal: 'Goal', flowNoGoal: 'No goal set',
+      flowPause: 'Pause', flowResume: 'Resume', flowRollback: 'Step back', flowAdvance: 'Next step',
+      flowCurrent: 'Current', flowCheckpoint: 'Checkpoint', flowNotStarted: 'Pipeline not started',
+      flowClose: 'Close', flowPhase: 'Phase', flowUiHint: 'pick a design skill',
+    }
+    const ZH = {
+      label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
+      flowLabel: '流程进度', flowAria: '研发流程进度', flowGoal: '目标', flowNoGoal: '未设置目标',
+      flowPause: '暂停', flowResume: '继续', flowRollback: '回退一步', flowAdvance: '下一步',
+      flowCurrent: '当前', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
+      flowClose: '关闭', flowPhase: '阶段', flowUiHint: '可选设计插件',
+    }
     const COPY = {
-      zh: { label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
-        flowLabel: '流程进度', flowGoal: '目标', flowNoGoal: '未设置目标', flowPause: '暂停', flowResume: '继续',
-        flowRollback: '回退一步', flowAdvance: '下一步', flowCurrent: '当前', flowCheckpoint: '检查点', flowUiHint: '可选设计插件' },
-      en: { ...EN, flowLabel: 'Pipeline', flowGoal: 'Goal', flowNoGoal: 'No goal set', flowPause: 'Pause', flowResume: 'Resume',
-        flowRollback: 'Step back', flowAdvance: 'Next step', flowCurrent: 'Current', flowCheckpoint: 'Checkpoint', flowUiHint: 'pick a design skill' }, ja: EN, es: EN, fr: EN, de: EN, ru: EN, pt: EN,
+      zh: ZH, en: EN, ja: EN, es: EN, fr: EN, de: EN, ru: EN, pt: EN,
     }
     const MODES = ['light', 'standard', 'deep']
 
-    // One frame-wide menu instance. The trigger lives in the composer; the
-    // menu lives in shell.overlay so it is never clipped by the docked composer.
+    /** Live client context, captured in `apply` for components that receive no ctx prop. */
+    let ctxRef = null
+
+    // One frame-wide menu/panel instance. The triggers live in their slots; the
+    // menu and the pipeline panel live in shell.overlay so nothing is clipped.
     const store = {
-      state: { open: false, top: 0, left: 0, mode: 'standard', labels: null, onSelect: null, triggerEl: null,
-        flowOpen: false, flowSession: null },
+      state: {
+        open: false, top: 0, left: 0, mode: 'standard', labels: null, onSelect: null, triggerEl: null, sessionId: null,
+        flowOpen: false, flowSession: null, flowLeft: 0, flowTop: 0,
+      },
       listeners: new Set(),
       update(patch) { this.state = { ...this.state, ...patch }; for (const fn of this.listeners) fn() },
       subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn) },
     }
-    function useMenu() {
+    function useStore() {
       const [state, setState] = useState(store.state)
       useEffect(() => store.subscribe(() => setState(store.state)), [])
       return state
+    }
+
+    /** Read one session's pipeline projection without requiring a retained session. */
+    function readFlow(ctx, sessionId) {
+      if (!sessionId) return null
+      try {
+        const list = ctx.sessions?.list
+        const value = list?.getSnapshot?.().byId?.[sessionId]?.projectionValues?.rdWorkflow
+        if (value !== undefined) return value
+      } catch {}
+      try {
+        return ctx.sessions?.binding?.(sessionId)?.session?.projections?.get?.('rdWorkflow') ?? null
+      } catch {
+        return null
+      }
+    }
+
+    /** Subscribe to the projection through the session list and the retained session. */
+    function useFlow(ctx, sessionId) {
+      const [value, setValue] = useState(() => readFlow(ctx, sessionId))
+      useEffect(() => {
+        const update = () => setValue(readFlow(ctx, sessionId))
+        update()
+        const disposers = []
+        const list = ctx.sessions?.list
+        if (typeof list?.subscribe === 'function') disposers.push(list.subscribe(update))
+        let session
+        try { session = ctx.sessions?.binding?.(sessionId)?.session } catch {}
+        if (typeof session?.subscribe === 'function') disposers.push(session.subscribe(update))
+        return () => {
+          for (const dispose of disposers) { try { dispose() } catch {} }
+        }
+      }, [ctx, sessionId])
+      // Keep the value fresh even when neither store exposes a subscription.
+      return readFlow(ctx, sessionId) ?? value
+    }
+
+    /** Run a `/workflow` line in the session that owns the panel. */
+    function runWorkflow(ctx, sessionId, line) {
+      try {
+        const live = ctx.sessions?.binding?.(sessionId)?.session
+        if (typeof live?.command === 'function') void live.command(line)
+      } catch {}
+    }
+
+    /** Locale-independent short pipeline label shared by the chip and the badge. */
+    function flowPosition(flow) {
+      if (!flow || !Array.isArray(flow.phases) || flow.phases.length === 0) return null
+      const total = flow.phases.length
+      const current = Math.min(Math.max(flow.current ?? 0, 0), total - 1)
+      return { current, total, index: current + 1, phase: flow.phases[current], paused: flow.paused === true }
     }
 
     const css = `
@@ -43,6 +108,34 @@ window.__ModuleLoader__.load({
       .rd-mode-option-icon{display:inline-flex;flex:0 0 auto;color:var(--dsw-alias-label-caption)}
       .rd-mode-check{margin-left:auto;color:var(--dsw-alias-brand-primary);opacity:0}
       .rd-mode-option[aria-selected="true"] .rd-mode-check{opacity:1}
+      .rd-flow-chip{display:inline-flex;align-items:center;gap:5px;height:28px;max-width:200px;padding:0 8px;border:none;border-radius:var(--dsw-radius-sm);outline:none;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:20px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
+      .rd-flow-chip:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .rd-flow-chip:focus-visible{box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}
+      .rd-flow-chip.is-paused{color:var(--dsw-alias-state-warning-primary)}
+      .rd-flow-chip-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .rd-flow-badge{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-interactive-bg-hover));color:var(--dsw-alias-label-caption);font-family:inherit;font-size:11px;line-height:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .rd-flow-badge.is-paused{color:var(--dsw-alias-state-warning-primary)}
+      .rd-flow-panel{position:fixed;z-index:1002;box-sizing:border-box;width:320px;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 10px 30px rgba(0,0,0,.16);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;pointer-events:auto}
+      .rd-flow-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+      .rd-flow-title{font-size:13px;font-weight:600}
+      .rd-flow-x{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-caption);font-size:16px;line-height:1;cursor:pointer}
+      .rd-flow-x:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .rd-flow-goal{margin:0 0 10px;color:var(--dsw-alias-label-secondary);font-size:12px;overflow-wrap:anywhere}
+      .rd-flow-phases{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none;max-height:260px;overflow:auto}
+      .rd-flow-phase{display:flex;align-items:center;gap:8px;height:28px;padding:0 4px;border-radius:6px;color:var(--dsw-alias-label-secondary)}
+      .rd-flow-phase.is-current{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);font-weight:600}
+      .rd-flow-phase.is-done{color:var(--dsw-alias-label-secondary)}
+      .rd-flow-phase.is-pending{color:var(--dsw-alias-label-caption)}
+      .rd-flow-dot{display:inline-flex;align-items:center;justify-content:center;width:14px;color:var(--dsw-alias-label-caption)}
+      .rd-flow-phase.is-current .rd-flow-dot{color:var(--dsw-alias-brand-primary)}
+      .rd-flow-hint{margin-left:auto;font-size:11px;font-weight:400;color:var(--dsw-alias-label-caption)}
+      .rd-flow-note{margin-top:8px;font-size:12px;color:var(--dsw-alias-label-caption);overflow-wrap:anywhere}
+      .rd-flow-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+      .rd-flow-btn{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer}
+      .rd-flow-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .rd-flow-btn:disabled{opacity:.45;cursor:default}
+      .rd-flow-btn.primary{border-color:transparent;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-inverse,var(--dsw-alias-bg-layer-1))}
+      .rd-flow-current{margin-top:8px;font-size:12px;color:var(--dsw-alias-label-caption)}
     `
 
     const glyph = (id, size = 14) => {
@@ -50,13 +143,15 @@ window.__ModuleLoader__.load({
       return h('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
         h('path', { d, stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }))
     }
+    const flowGlyph = h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+      h('path', { d: 'M2.5 4h11M2.5 8h7M2.5 12h4', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }))
     const chevron = h('svg', { width: 12, height: 12, viewBox: '0 0 10 10', fill: 'none', 'aria-hidden': true },
       h('path', { d: 'M2.2 3.8 5 6.6l2.8-2.8', stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round', strokeLinejoin: 'round' }))
     const check = h('svg', { className: 'rd-mode-check', width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
       h('path', { d: 'm2.4 6.2 2.3 2.3 4.9-4.9', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }))
 
     function ModeMenu({ t }) {
-      const state = useMenu()
+      const state = useStore()
       const ref = useRef(null)
       useEffect(() => {
         if (!state.open) return undefined
@@ -104,71 +199,6 @@ window.__ModuleLoader__.load({
           }, h('span', { className: 'rd-mode-option-icon' }, glyph(id)), h('span', null, label[id]), check))))
     }
 
-    /** Read one session's pipeline projection from the session store. */
-    function useFlow(useSessions, sessionId) {
-      return useSessions(state => state.byId[sessionId]?.projectionValues?.rdWorkflow)
-    }
-
-    /** Compact progress badge for one sidebar session row. */
-    function makeFlowBadge(ctx) {
-      return function FlowBadge({ sessionId, useSessions, t }) {
-      const flow = useFlow(useSessions, sessionId)
-      useEffect(() => {
-        if (flow && store.state.flowSession === sessionId) store.update({ flowData: flow })
-      }, [flow])
-      if (!flow || !flow.phases?.length) return null
-      const index = flow.current + 1
-      const total = flow.phases.length
-      const phase = flow.phases[flow.current]
-      return h('button', {
-        type: 'button',
-        className: 'rd-flow-badge',
-        title: `${flow.goal || t('flowGoal')} · ${phase?.label ?? ''}`,
-        'aria-label': `${t('flowLabel')}: ${phase?.label ?? ''} (${index}/${total})`,
-        onClick: (event) => {
-          event.stopPropagation()
-          const rect = event.currentTarget.getBoundingClientRect()
-          const width = 320
-          const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
-          store.update({ flowOpen: true, flowSession: sessionId, flowData: flow, flowBinding: ctx.sessions.binding(sessionId), flowLeft: left, flowTop: Math.min(rect.bottom + 6, window.innerHeight - 380) })
-        },
-      }, flow.paused ? '⏸' : `${index}/${total}`)
-      }
-    }
-
-    /** Floating pipeline panel: goal, phases, pause/resume and rollback. */
-    function FlowPanel({ t }) {
-      const state = useMenu()
-      const flow = state.flowData
-      if (!state.flowOpen) return null
-      const command = (line) => {
-        const session = state.flowBinding?.session
-        if (session) void session.command(line)
-      }
-      const current = flow?.phases?.[flow.current]
-      return h('div', {
-        className: 'rd-flow-panel', role: 'dialog', 'aria-label': t('flowLabel'),
-        style: { left: state.flowLeft ?? 12, top: state.flowTop ?? 120 },
-      },
-      h('div', { className: 'rd-flow-head' },
-        h('strong', null, t('flowLabel')),
-        h('button', { type: 'button', className: 'rd-flow-x', 'aria-label': 'close', onClick: () => store.update({ flowOpen: false }) }, '×')),
-      h('div', { className: 'rd-flow-goal' }, flow?.goal || t('flowNoGoal')),
-      h('ol', { className: 'rd-flow-phases' }, (flow?.phases ?? []).map((phase, index) => h('li', {
-        key: phase.id, className: `rd-flow-phase is-${index === flow.current ? 'current' : phase.status}`,
-      }, h('span', { className: 'rd-flow-dot' }, index < flow.current ? '✓' : index === flow.current ? '●' : '○'),
-         h('span', null, phase.label),
-         phase.id === 'ui' ? h('span', { className: 'rd-flow-hint' }, t('flowUiHint')) : null))),
-      flow?.checkpoint ? h('div', { className: 'rd-flow-note' }, t('flowCheckpoint'), ': ', flow.checkpoint) : null,
-      h('div', { className: 'rd-flow-actions' },
-        h('button', { type: 'button', className: 'rd-flow-btn', onClick: () => command(flow?.paused ? '/workflow resume' : '/workflow pause') },
-          flow?.paused ? t('flowResume') : t('flowPause')),
-        h('button', { type: 'button', className: 'rd-flow-btn', disabled: !flow || flow.current === 0,
-          onClick: () => command(`/workflow rollback ${flow?.phases?.[Math.max(0, flow.current - 1)]?.id ?? ''}`) }, t('flowRollback')),
-        h('button', { type: 'button', className: 'rd-flow-btn primary', onClick: () => command('/workflow advance') }, t('flowAdvance'))),
-      h('div', { className: 'rd-flow-current' }, current ? `${t('flowCurrent')}: ${current.label}` : ''))
-    }
-
     function makeControl(ctx) {
       return function ModeControl({ sessionId, useSessions, t }) {
         const preset = useSessions(state => state.byId[sessionId]?.projectionValues?.agentPreset)
@@ -176,17 +206,22 @@ window.__ModuleLoader__.load({
         const [mode, setMode] = useState(initial)
         const [failed, setFailed] = useState(false)
         const trigger = useRef(null)
-        const menuState = useMenu()
+        const menuState = useStore()
         const open = menuState.open && menuState.sessionId === sessionId
 
         useEffect(() => () => { if (store.state.open && store.state.sessionId === sessionId) store.update({ open: false }) }, [sessionId])
 
         useEffect(() => {
           if (!sessionId || preset !== 'dev-workflow') return
+          try {
+            if (localStorage.getItem(`rd-mode-synced:${sessionId}`) === mode) return
+          } catch {}
           const live = ctx.sessions.binding(sessionId)?.session
           if (!live) return
-          void live.command(`/mode ${mode}`)
-        // Sync the server's mode section to the chip once per session mount.
+          void live.command(`/mode ${mode}`).then((result) => {
+            if (result?.ok) { try { localStorage.setItem(`rd-mode-synced:${sessionId}`, mode) } catch {} }
+          })
+        // Sync the server's mode section to the chip once per session.
         }, [sessionId, preset])
 
         if (preset !== 'dev-workflow') return null
@@ -200,6 +235,7 @@ window.__ModuleLoader__.load({
           const live = ctx.sessions.binding(sessionId)?.session
           if (!live) return
           void live.command(`/mode ${next}`).then((result) => {
+            if (result?.ok) { try { localStorage.setItem(`rd-mode-synced:${sessionId}`, next) } catch {} }
             if (!result?.ok || !result?.value?.matched) {
               setMode(previous); setFailed(true)
               try { localStorage.setItem(`rd-mode:${sessionId}`, previous) } catch {}
@@ -230,13 +266,125 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Compact pipeline chip in the composer tool row; opens the floating panel. */
+    function makeFlowChip(ctx) {
+      return function FlowChip({ sessionId, t }) {
+        const flow = useFlow(ctx, sessionId)
+        const position = flowPosition(flow)
+        const trigger = useRef(null)
+        const state = useStore()
+        const open = state.flowOpen && state.flowSession === sessionId
+        if (!position) return null
+        const text = `${position.index}/${position.total}`
+        const aria = `${t('flowAria')}: ${position.phase?.label ?? ''} (${text})${position.paused ? ` · ${t('flowResume')}` : ''}`
+        const toggle = () => {
+          if (open) { store.update({ flowOpen: false, flowSession: null }); return }
+          const rect = trigger.current?.getBoundingClientRect()
+          const width = 320
+          const height = 380
+          const left = rect ? Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) : 12
+          const top = rect ? (rect.top >= height + 8 ? rect.top - height - 6 : rect.bottom + 6) : 120
+          store.update({ flowOpen: true, flowSession: sessionId, flowLeft: left, flowTop: top, open: false })
+        }
+        return h(React.Fragment, null,
+          h('style', { key: 'rd-flow-css' }, css),
+          h('button', {
+            ref: trigger, type: 'button', className: `rd-flow-chip${position.paused ? ' is-paused' : ''}`,
+            title: `${t('flowLabel')} · ${position.phase?.label ?? ''}${flow?.goal ? ` · ${flow.goal}` : ''}`,
+            'aria-label': aria, 'aria-haspopup': 'dialog', 'aria-expanded': open,
+            disabled: !sessionId, onClick: toggle,
+          },
+          flowGlyph,
+          h('span', { className: 'rd-flow-chip-label' }, `${t('flowLabel')} ${text}`),
+          position.paused ? h('span', { className: 'rd-mode-label' }, '⏸') : null))
+      }
+    }
+
+    /** Floating pipeline panel: goal, phases, pause/resume, rollback and advance. */
+    function FlowPanel({ t }) {
+      const state = useStore()
+      const flow = useFlow(ctxRef, state.flowSession)
+      const ref = useRef(null)
+      useEffect(() => {
+        if (!state.flowOpen) return undefined
+        const onPointer = (event) => {
+          if (ref.current?.contains(event.target)) return
+          if (event.target?.closest?.('.rd-flow-chip')) return
+          store.update({ flowOpen: false, flowSession: null })
+        }
+        const onKey = (event) => {
+          if (event.key === 'Escape') store.update({ flowOpen: false, flowSession: null })
+        }
+        document.addEventListener('mousedown', onPointer)
+        document.addEventListener('keydown', onKey)
+        return () => {
+          document.removeEventListener('mousedown', onPointer)
+          document.removeEventListener('keydown', onKey)
+        }
+      }, [state.flowOpen])
+      if (!state.flowOpen) return null
+      const position = flowPosition(flow)
+      const phases = flow?.phases ?? []
+      const current = position?.phase
+      const command = (line) => runWorkflow(ctxRef, state.flowSession, line)
+      return h(React.Fragment, null,
+        h('style', { key: 'rd-flow-css' }, css),
+        h('div', {
+          ref, className: 'rd-flow-panel', role: 'dialog', 'aria-modal': 'false', 'aria-label': t('flowAria'),
+          style: { left: state.flowLeft, top: state.flowTop },
+        },
+        h('div', { className: 'rd-flow-head' },
+          h('span', { className: 'rd-flow-title' }, t('flowLabel')),
+          h('button', { type: 'button', className: 'rd-flow-x', 'aria-label': t('flowClose'), onClick: () => store.update({ flowOpen: false, flowSession: null }) }, '×')),
+        h('div', { className: 'rd-flow-goal' }, flow?.goal || t('flowNoGoal')),
+        position === null
+          ? h('div', { className: 'rd-flow-goal' }, t('flowNotStarted'))
+          : h('ol', { className: 'rd-flow-phases' }, phases.map((phase, index) => h('li', {
+            key: phase.id, className: `rd-flow-phase is-${index === flow.current ? 'current' : phase.status}`,
+          }, h('span', { className: 'rd-flow-dot' }, index < flow.current ? '✓' : index === flow.current ? '●' : '○'),
+             h('span', null, phase.label),
+             phase.id === 'ui' ? h('span', { className: 'rd-flow-hint' }, t('flowUiHint')) : null))),
+        flow?.checkpoint ? h('div', { className: 'rd-flow-note' }, `${t('flowCheckpoint')}: ${flow.checkpoint}`) : null,
+        h('div', { className: 'rd-flow-actions' },
+          h('button', { type: 'button', className: 'rd-flow-btn', disabled: !position, onClick: () => command(flow?.paused ? '/workflow resume' : '/workflow pause') },
+            flow?.paused ? t('flowResume') : t('flowPause')),
+          h('button', {
+            type: 'button', className: 'rd-flow-btn', disabled: !position || position.current === 0,
+            onClick: () => command(`/workflow rollback ${phases[Math.max(0, (flow?.current ?? 0) - 1)]?.id ?? ''}`),
+          }, t('flowRollback')),
+          h('button', { type: 'button', className: 'rd-flow-btn primary', disabled: !position, onClick: () => command('/workflow advance') }, t('flowAdvance'))),
+        current ? h('div', { className: 'rd-flow-current' }, `${t('flowCurrent')}: ${current.label}`) : null))
+    }
+
+    /** Non-interactive progress badge in one sidebar session row. */
+    function makeFlowBadge(ctx) {
+      return function FlowBadge({ sessionId }) {
+        const flow = useFlow(ctx, sessionId)
+        const position = flowPosition(flow)
+        if (!position) return null
+        const text = position.paused ? '⏸' : `${position.index}/${position.total}`
+        const label = `${position.index}/${position.total} · ${position.phase?.label ?? ''}${position.paused ? ' · paused' : ''}`
+        return h(React.Fragment, null,
+          h('style', { key: 'rd-flow-css' }, css),
+          h('span', {
+            className: `rd-flow-badge${position.paused ? ' is-paused' : ''}`,
+            title: flow?.goal ? `${label} · ${flow.goal}` : label,
+            'aria-label': label,
+          }, text))
+      }
+    }
+
     return {
       inject: ['slots', 'sessions', 'locale'],
       apply(ctx) {
+        ctxRef = ctx
         ctx.effect(() => ctx.locale.register('rd.mode', COPY), 'rd-workflow.mode-locale')
         ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
           name: 'conversation.input.left', id: 'rd-mode', order: 30, locale: 'rd.mode',
         }, makeControl(ctx)))
+        ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+          name: 'conversation.input.left', id: 'rd-flow-chip', order: 31, locale: 'rd.mode',
+        }, makeFlowChip(ctx)))
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay', id: 'rd-mode-menu', order: 40, locale: 'rd.mode',
         }, ModeMenu))

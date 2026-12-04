@@ -58,6 +58,7 @@ for (const path of [
   'skills/rd-workflow-pipeline.md',
   'skills/rd-workflow-roles.md',
   'docs/WORKFLOW-STATE.template.md',
+  'docs/RELEASE-0.11.0.md',
   'docs/DETAIL.md',
   'docs/DETAIL.zh.md',
   'docs/preview.svg',

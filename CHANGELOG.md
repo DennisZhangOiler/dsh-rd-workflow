@@ -4,6 +4,55 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-04
+
+### Added
+
+- **Workflow pipeline**: a seven-phase pipeline (`goal` → `contract` → `ui` →
+  `build` → `test` → `accept` → `deliver`) that the model drives with the
+  `pipeline` tool and the human drives with `/workflow`:
+  - `pipeline` tool actions: `status`, `start`, `advance`, `goto`, `pause`,
+    `resume`, `checkpoint`.
+  - `/workflow` command: `status`, `advance`, `pause`, `resume`,
+    `rollback <phase>`, `start <goal>`.
+  - `rdWorkflow` session projection, so the state is folded once and rendered
+    without rescanning the log.
+- **Composer pipeline chip and floating panel**: the chip shows
+  `流程 n/m` (and a pause marker) next to the intensity chip; the panel lists
+  the phases, the goal and the checkpoint, and sends pause/resume/step
+  actions through the same `/workflow` command.
+- **Sidebar progress badge**: a compact non-interactive `n/m` badge on each
+  session row that has a pipeline.
+- `rd-workflow-pipeline` playbook wired into `prompt.md` (phases, UI
+  design-skill gate, checkpoints, pause/resume/rollback).
+
+### Fixed
+
+- **Tool name collision**: the pipeline tool was registered as `workflow`,
+  which `@deepseek-ai/dsh-tool-workflow` already owns in the same preset.
+  It is now `pipeline`; `/workflow` stays the human command.
+- **Sessions stay reopenable**: the plugin no longer appends a plugin-owned
+  `rd-workflow/state` session event. The projection is derived from core
+  `tool/call` and `command/run` events only, so removing the bundle or
+  upgrading DSH cannot leave a session that fails to reopen.
+- **Tool definition contract**: `parameters` now use the raw JSON Schema the
+  registry expects (object node with `required`), the tool declares its
+  mandatory `output` schema and renderer, and `execute` returns a canonical
+  JSON value.
+- **Command contract**: handlers receive the documented invocation object,
+  invalid phase names are rejected before any state change, and no
+  plugin-invented `agent.inject` payload is used.
+- **Client slot contract**: the sidebar badge is now non-interactive, as
+  `sidebar.session.row.trailing` documents; the interactive control lives in
+  the composer row. Flow styles (chip, panel, badge) and the theme tokens they
+  use were missing entirely.
+- **Locale fallback**: pipeline strings are part of the English base copy, so
+  every locale resolves them.
+
+### Changed
+
+- Client package is `0.10.0` (published before the main package).
+
 ## [0.10.0] - 2026-12-02
 
 ### Added

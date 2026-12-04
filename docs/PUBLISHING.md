@@ -1,25 +1,25 @@
 # 发布与 registry 指南
 
-本文是维护者文档，描述当前 0.10.0 的发布方式和验证步骤。它不是用户安装入口；用户安装请看 [`README.md`](../README.md#快速开始)。
+本文是维护者文档，描述当前 0.11.0 的发布方式和验证步骤。它不是用户安装入口；用户安装请看 [`README.md`](../README.md#快速开始)。
 
 ## 当前状态
 
-- 主包：`@denniszhangoiler/dsh-rd-workflow@0.10.0`
-- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.9.0`（本次无代码变化）
+- 主包：`@denniszhangoiler/dsh-rd-workflow@0.11.0`
+- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.0`（本次有代码变化：流程管线 chip/面板/徽标）
 - npm 公共 registry：已发布
 - GitHub Packages：已发布
 - GitHub repo：<https://github.com/DennisZhangOiler/dsh-rd-workflow>
-- GitHub Release：`v0.10.0`（发布后创建/更新）
+- GitHub Release：`v0.11.0`（发布后创建/更新）
 - Marketplace index：暂未提供公共索引；GitHub/npm/GitHub Packages 是当前安装渠道
 
 ## 包结构
 
 ```text
 @denniszhangoiler/dsh-rd-workflow         主包：preset Host + prompt + skills + bundle patch
-@denniszhangoiler/dsh-rd-workflow-client  客户端包：composer 强度选择器
+@denniszhangoiler/dsh-rd-workflow-client  客户端包：composer 强度选择器 + 流程管线 chip/面板/侧边栏徽标
 ```
 
-主包 0.10.0 依赖客户端 0.9.1；两个包必须同时存在，但本次客户端不变。
+主包 0.11.0 依赖客户端 0.10.0；客户端 0.10.0 尚未发布过，必须先发客户端再发主包。
 
 ## 认证
 

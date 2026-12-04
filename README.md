@@ -6,6 +6,7 @@
 
 - 新建会话时选择 **研发流程** 预设。
 - composer 底部工具行常驻 **强度** 选择器：**轻量 / 标准 / 深度**。
+- 长任务有 **流程管线**：7 个阶段在会话里可见，模型用 `pipeline` 工具推进，人用 `/workflow` 命令暂停/继续/回退；侧边栏有进度徽标。
 - 强度切换只改变当前会话的流程指令，**不换 preset、不换工具集**；第一轮之后 DSH 本来也不允许换 preset。
 - 安装只新增预设和一个仅客户端 UI 包，不会修改 profile 默认预设，也不会把研发流程的 prompt/skill/command 注入其他 preset。
 
@@ -21,6 +22,7 @@
 - [项目编排流程](#项目编排流程)
 - [与 DSH 智能体团队（Agent Teams）的关系](#与-dsh-智能体团队agent-teams的关系)
 - [使用方式](#使用方式)
+- [流程管线](#流程管线)
 - [长任务与恢复](#长任务与恢复)
 - [文档结构](#文档结构)
 - [相关链接](#相关链接)
@@ -37,13 +39,13 @@
 #### 方式 A：npm 公共 registry（推荐）
 
 ```text
-plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.10.0
+plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.11.0
 ```
 
 CLI 等价写法：
 
 ```sh
-dsh plugin --profile <profile> add @denniszhangoiler/dsh-rd-workflow@0.10.0
+dsh plugin --profile <profile> add @denniszhangoiler/dsh-rd-workflow@0.11.0
 ```
 
 > **关于 `npm install`**：  
@@ -51,9 +53,9 @@ dsh plugin --profile <profile> add @denniszhangoiler/dsh-rd-workflow@0.10.0
 > 只查看包内容时可以：
 >
 > ```sh
-> npm view @denniszhangoiler/dsh-rd-workflow@0.10.0
-> npm pack @denniszhangoiler/dsh-rd-workflow@0.10.0
-> npm install @denniszhangoiler/dsh-rd-workflow@0.10.0
+> npm view @denniszhangoiler/dsh-rd-workflow@0.11.0
+> npm pack @denniszhangoiler/dsh-rd-workflow@0.11.0
+> npm install @denniszhangoiler/dsh-rd-workflow@0.11.0
 > ```
 >
 > 最后一条只把包装进当前目录，**不会注册到 DSH profile**。安装 DSH 插件请使用 `plugin_manager` 或 `dsh plugin add`。
@@ -71,23 +73,23 @@ GitHub Packages 用于安装的包名相同，但需要先配置 scope 和读取
 然后使用同样的安装命令：
 
 ```text
-plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.10.0
+plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.11.0
 ```
 
 GitHub Packages 是公开包，但仍然需要 authenticated read token；不要把 token 提交到仓库。
 
 #### 方式 C：GitHub Release tarball
 
-从 [v0.10.0 Release](https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/tag/v0.10.0) 下载：
+从 [v0.11.0 Release](https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/tag/v0.11.0) 下载：
 
 ```text
-plugin_manager action=install_bundle target=https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/download/v0.10.0/denniszhangoiler-dsh-rd-workflow-0.10.0.tgz
+plugin_manager action=install_bundle target=https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/download/v0.11.0/denniszhangoiler-dsh-rd-workflow-0.11.0.tgz
 ```
 
 #### 方式 D：Git tag / 本地 checkout
 
 ```text
-plugin_manager action=install_bundle target=git+https://github.com/DennisZhangOiler/dsh-rd-workflow.git#v0.10.0
+plugin_manager action=install_bundle target=git+https://github.com/DennisZhangOiler/dsh-rd-workflow.git#v0.11.0
 ```
 
 本地开发时，把 target 换成本仓库的绝对路径即可。
@@ -222,6 +224,33 @@ Agent 会在每条消息上做**路由**：问答、开发、调研或项目编�
   - `docs/RESEARCH.md`：调研证据和评审规则
 - 没有这些文档时，agent 会先推断并只问一次，然后把约定写下来；后续按文档执行。
 
+## 流程管线
+
+Deep 或结构化的多阶段任务在会话里走一条 7 阶段管线；轻量/标准任务可以不启用，或只记录用到的阶段。
+
+| 阶段 id | 名称 | 离开这个阶段的条件 |
+|---|---|---|
+| `goal` | 目标与范围 | 目标、非目标、范围、风险已写清；材料性缺口只问一次 |
+| `contract` | 契约与验收 | AC/DoD/NFR/风险等级、AC→测试→证据已写（Deep 记录哈希） |
+| `ui` | UI 设计 | 仅 UI 设计适用：已选设计 skill、设计完成、用户已确认 |
+| `build` | 开发实现 | 约定范围内实现完成，没有顺手改动 |
+| `test` | 测试验证 | 每条 AC 都跑过；负向/权限/边界；test/lint/typecheck/build |
+| `accept` | 验收确认 | 独立评审已记录；用户预览/验收明确 |
+| `deliver` | 交付 | 按项目文档交付；只有被允许时才 commit/push/deploy |
+
+两种驱动方式，写的是同一份状态：
+
+- **模型**用 `pipeline` 工具：`status` / `start` / `advance` / `goto` / `pause` / `resume` / `checkpoint`。
+- **人**用 `/workflow` 命令：`status` / `advance` / `pause` / `resume` / `rollback <phase>` / `start <goal>`。
+
+界面上：
+
+- composer 工具行的 **流程** chip 显示 `流程 n/m`；点开是浮动面板（目标、阶段、检查点、暂停/继续/回退/下一步）。
+- 侧边栏会话行有 `n/m` 进度徽标；没有管线状态的会话不显示。
+- 暂停后模型不应开始新阶段；回退由人发起，先确认恢复到哪个检查点，再继续。
+
+管线状态由核心的 `tool/call` 与 `command/run` 事件折叠而来，不写插件私有事件；因此卸载插件或升级 DSH 不影响会话重新打开。
+
 ## 长任务与恢复
 
 Deep 或跨多轮的长任务，在项目根维护一个很短的 `WORKFLOW-STATE.md`（从 [`docs/WORKFLOW-STATE.template.md`](docs/WORKFLOW-STATE.template.md) 复制）：
@@ -262,8 +291,8 @@ Standard/Light 任务通常不需要这个文件。
 - [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md)：历史测试计划（术语已更新）
 - [`docs/QUALITY-GATE.md`](docs/QUALITY-GATE.md)、[`docs/project-conventions.md`](docs/project-conventions.md)：质量门与项目约定模板
 - [`docs/DETAIL.md`](docs/DETAIL.md) / [`docs/DETAIL.zh.md`](docs/DETAIL.zh.md)：插件详情英文/中文
-- [`docs/RELEASE-0.10.0.md`](docs/RELEASE-0.10.0.md)：当前版本
-- [`docs/RELEASE-0.9.3.md`](docs/RELEASE-0.9.3.md)、[`docs/RELEASE-0.9.2.md`](docs/RELEASE-0.9.2.md)、[`docs/RELEASE-0.9.1.md`](docs/RELEASE-0.9.1.md)、[`docs/RELEASE-0.9.0.md`](docs/RELEASE-0.9.0.md)、[`docs/RELEASE-0.8.0.md`](docs/RELEASE-0.8.0.md)：历史发布说明
+- [`docs/RELEASE-0.11.0.md`](docs/RELEASE-0.11.0.md)：当前版本
+- [`docs/RELEASE-0.10.0.md`](docs/RELEASE-0.10.0.md)、[`docs/RELEASE-0.9.3.md`](docs/RELEASE-0.9.3.md)、[`docs/RELEASE-0.9.2.md`](docs/RELEASE-0.9.2.md)、[`docs/RELEASE-0.9.1.md`](docs/RELEASE-0.9.1.md)、[`docs/RELEASE-0.9.0.md`](docs/RELEASE-0.9.0.md)、[`docs/RELEASE-0.8.0.md`](docs/RELEASE-0.8.0.md)：历史发布说明
 - [`docs/e2e/`](docs/e2e/)：历史 E2E 证据，Deep 参考样例
 
 ## 它不做什么

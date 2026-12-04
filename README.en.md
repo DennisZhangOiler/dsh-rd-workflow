@@ -6,6 +6,7 @@ A **non-default** R&D workflow preset for [DeepSeek Harness](https://github.com/
 
 - Choose the **研发流程** preset when creating a session.
 - Use the always-visible **Intensity** selector in the composer tool row: **Light / Standard / Deep**.
+- Long tasks get a **workflow pipeline**: seven visible phases driven by the model's `pipeline` tool and the human's `/workflow` command, with a sidebar progress badge.
 - Switching intensity changes session instructions only. It does **not** swap the preset or its tool set; DSH would refuse a preset swap after the first turn anyway.
 - Installing adds the preset and a client-only UI package. It does not change the profile default preset and does not inject the R&D prompt/skills/commands into other presets.
 
@@ -21,6 +22,7 @@ A **non-default** R&D workflow preset for [DeepSeek Harness](https://github.com/
 - [Program orchestration](#program-orchestration)
 - [Relationship to DSH Agent Teams](#relationship-to-dsh-agent-teams)
 - [Usage](#usage)
+- [Workflow pipeline](#workflow-pipeline)
 - [Long tasks and recovery](#long-tasks-and-recovery)
 - [Documentation structure](#documentation-structure)
 - [Links](#links)
@@ -37,21 +39,21 @@ A **non-default** R&D workflow preset for [DeepSeek Harness](https://github.com/
 #### Option A: npm public registry (recommended)
 
 ```text
-plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.10.0
+plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.11.0
 ```
 
 CLI equivalent:
 
 ```sh
-dsh plugin --profile <profile> add @denniszhangoiler/dsh-rd-workflow@0.10.0
+dsh plugin --profile <profile> add @denniszhangoiler/dsh-rd-workflow@0.11.0
 ```
 
 > **About `npm install`:** the package is on npm, but a DSH plugin is not activated by putting it in a project `node_modules`. To inspect the package:
 >
 > ```sh
-> npm view @denniszhangoiler/dsh-rd-workflow@0.10.0
-> npm pack @denniszhangoiler/dsh-rd-workflow@0.10.0
-> npm install @denniszhangoiler/dsh-rd-workflow@0.10.0
+> npm view @denniszhangoiler/dsh-rd-workflow@0.11.0
+> npm pack @denniszhangoiler/dsh-rd-workflow@0.11.0
+> npm install @denniszhangoiler/dsh-rd-workflow@0.11.0
 > ```
 >
 > The last command only installs the package into the current directory; it does **not** register a DSH plugin. Use `plugin_manager` or `dsh plugin add` for DSH.
@@ -68,21 +70,21 @@ Configure the scope and a read token; do not commit the token:
 Then use the same target:
 
 ```text
-plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.10.0
+plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.11.0
 ```
 
 #### Option C: GitHub Release tarball
 
-Download from [v0.9.3](https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/tag/v0.10.0):
+Download from [v0.9.3](https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/tag/v0.11.0):
 
 ```text
-plugin_manager action=install_bundle target=https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/download/v0.10.0/denniszhangoiler-dsh-rd-workflow-0.10.0.tgz
+plugin_manager action=install_bundle target=https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/download/v0.11.0/denniszhangoiler-dsh-rd-workflow-0.11.0.tgz
 ```
 
 #### Option D: Git tag / local checkout
 
 ```text
-plugin_manager action=install_bundle target=git+https://github.com/DennisZhangOiler/dsh-rd-workflow.git#v0.10.0
+plugin_manager action=install_bundle target=git+https://github.com/DennisZhangOiler/dsh-rd-workflow.git#v0.11.0
 ```
 
 For local development, use the absolute path to this repository.
@@ -217,6 +219,33 @@ Small projects do not need Program to look formal; Standard is usually better.
   - `docs/RESEARCH.md` — research evidence and review rules
 - When these are missing, the agent infers, asks once, and records the convention; later sessions follow it.
 
+## Workflow pipeline
+
+Deep or structured multi-phase work follows seven phases in the session; Light/Standard work may skip it or record only the phases it uses.
+
+| Phase id | Label | Gate to leave the phase |
+|---|---|---|
+| `goal` | Goal and scope | Goal, non-goals, scope and risks stated; ask once for material gaps |
+| `contract` | Contract and acceptance | AC/DoD/NFR/risk tier, AC→test→evidence written (Deep records a hash) |
+| `ui` | UI design | Only when UI design applies: design skill chosen, design done, user approved |
+| `build` | Implementation | Change implemented in the agreed scope, no drive-by edits |
+| `test` | Testing | Every AC run; negative/permission/boundary; test/lint/typecheck/build |
+| `accept` | Acceptance | Independent review recorded; user preview/acceptance explicit |
+| `deliver` | Delivery | Delivered per project docs; commit/push/deploy only when allowed |
+
+Two drivers write the same state:
+
+- **Model**: the `pipeline` tool with `status` / `start` / `advance` / `goto` / `pause` / `resume` / `checkpoint`.
+- **Human**: `/workflow status` / `advance` / `pause` / `resume` / `rollback <phase>` / `start <goal>`.
+
+In the UI:
+
+- The composer row's **流程** chip shows `Pipeline n/m`; clicking it opens the floating panel (goal, phases, checkpoint, pause/resume/step actions).
+- Each sidebar session row gets a compact `n/m` badge; sessions without a pipeline render nothing.
+- After a pause the model should not open a new phase; rollback is user-initiated, confirms the checkpoint to restore, then continues.
+
+The pipeline state folds from core `tool/call` and `command/run` events, never from a plugin-owned event type, so uninstall or a DSH upgrade never blocks a session from reopening.
+
 ## Long tasks and recovery
 
 For Deep or multi-turn work, keep a short `WORKFLOW-STATE.md` at the project root
@@ -261,8 +290,8 @@ Maintainer/release/history docs (not user entry points):
 - [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) — historical test plan (terminology updated)
 - [`docs/QUALITY-GATE.md`](docs/QUALITY-GATE.md), [`docs/project-conventions.md`](docs/project-conventions.md) — quality-gate and project-convention templates
 - [`docs/DETAIL.md`](docs/DETAIL.md) / [`docs/DETAIL.zh.md`](docs/DETAIL.zh.md) — English/Chinese plugin detail
-- [`docs/RELEASE-0.10.0.md`](docs/RELEASE-0.10.0.md) — current release
-- [`docs/RELEASE-0.9.3.md`](docs/RELEASE-0.9.3.md), [`docs/RELEASE-0.9.2.md`](docs/RELEASE-0.9.2.md), [`docs/RELEASE-0.9.1.md`](docs/RELEASE-0.9.1.md), [`docs/RELEASE-0.9.0.md`](docs/RELEASE-0.9.0.md), [`docs/RELEASE-0.8.0.md`](docs/RELEASE-0.8.0.md) — historical release notes
+- [`docs/RELEASE-0.11.0.md`](docs/RELEASE-0.11.0.md) — current release
+- [`docs/RELEASE-0.10.0.md`](docs/RELEASE-0.10.0.md), [`docs/RELEASE-0.9.3.md`](docs/RELEASE-0.9.3.md), [`docs/RELEASE-0.9.2.md`](docs/RELEASE-0.9.2.md), [`docs/RELEASE-0.9.1.md`](docs/RELEASE-0.9.1.md), [`docs/RELEASE-0.9.0.md`](docs/RELEASE-0.9.0.md), [`docs/RELEASE-0.8.0.md`](docs/RELEASE-0.8.0.md) — historical release notes
 - [`docs/e2e/`](docs/e2e/) — historical E2E evidence, Deep reference packs
 
 ## What it does not do

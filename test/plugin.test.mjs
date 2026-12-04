@@ -72,7 +72,7 @@ test('prompt contains modes, router, phases, and gates', () => {
     'mobile', 'a11y', 'per-area floors', 'total >=85', 'total >=80',
     'provider/consumer contract tests', 'isolate ports', 'protected branches',
     'red checks', 'No fabricated evidence', 'Use `subagent`', 'disjoint scopes',
-    'WORKFLOW-STATE.md', 'schedule_create', 'create_goal', '`workflow` tool',
+    'WORKFLOW-STATE.md', 'schedule_create', 'create_goal', '`pipeline` tool',
   ]) assert.ok(PROMPT.includes(marker), `prompt is missing: ${marker}`)
 })
 
@@ -146,5 +146,131 @@ test('contributed text has no machine-specific paths or secrets', () => {
     assert.doesNotMatch(text, /\b(?:password|passwd|secret|token)\s*[:=]\s*\S+/iu)
   }
 })
+
+function mountPipeline() {
+  const sections = []
+  const skills = []
+  const effects = []
+  const tools = []
+  const commands = []
+  const projections = []
+  const handle = { stateOf: () => null, dispose: async () => {} }
+  const ctx = {
+    systemPrompt: {
+      section(section) { sections.push(section); return () => {} },
+    },
+    skills: {
+      register(skill) { skills.push(skill); return () => {} },
+    },
+    effect(fn, label) { effects.push(label); return fn() },
+    inject(_deps, callback) {
+      callback({
+        effect(fn, label) { effects.push(label); return fn() },
+        sessionProjections: {
+          register(definition) { projections.push(definition); return Promise.resolve(handle) },
+        },
+        tools: {
+          register(definition) { tools.push(definition); return () => {} },
+        },
+        commands: {
+          register(definition) { commands.push(definition); return () => {} },
+        },
+      })
+    },
+  }
+  apply(ctx)
+  return { sections, skills, effects, tools, commands, projections }
+}
+
+const toolCall = (args) => ({ type: 'tool/call', data: { name: 'pipeline', arguments: JSON.stringify(args) } })
+const commandRun = (args) => ({ type: 'command/run', data: { name: 'workflow', args } })
+
+test('pipeline tool owns a distinct name and the registry contracts', () => {
+  const { tools, commands } = mountPipeline()
+  const tool = tools.find(item => item.name === 'pipeline')
+  assert.ok(tool, 'the pipeline tool must be registered')
+  assert.equal(tools.filter(item => item.name === 'workflow').length, 0, 'the DSH workflow tool name is taken')
+  assert.equal(tool.parameters.type, 'object')
+  assert.deepEqual(tool.parameters.required, ['action'])
+  assert.ok(Array.isArray(tool.parameters.properties.action.enum))
+  assert.equal(tool.output.schema.type, 'object')
+  assert.equal(tool.output.schema.required.includes('phases'), true)
+  const [block] = tool.output.render({}, {
+    started: true, goal: 'G', current: 0, total: 7, phase: '目标与范围', paused: false, checkpoint: '', phases: [],
+  })
+  assert.equal(block.type, 'text')
+  assert.match(block.text, /Pipeline 1\/7/u)
+  const command = commands.find(item => item.name === 'workflow')
+  assert.ok(command, 'the /workflow command must be registered')
+  assert.match(command.input.hint, /rollback/u)
+})
+
+test('pipeline projection folds core events and never a plugin event', () => {
+  const { projections } = mountPipeline()
+  assert.equal(projections.length, 1)
+  const unit = projections[0]
+  assert.equal(unit.key, 'rdWorkflow')
+  assert.equal(unit.stateVersion, 1)
+  assert.equal(unit.init(), null)
+
+  const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))
+  assert.equal(started.goal, 'Ship 0.11.0')
+  assert.equal(started.current, 0)
+  const advanced = unit.apply(started, toolCall({ action: 'advance' }))
+  assert.equal(advanced.current, 1)
+  // Invalid input and unrelated events keep the reference: no downstream work.
+  assert.equal(unit.apply(advanced, toolCall({ action: 'goto', phase: 'nope' })), advanced)
+  assert.equal(unit.apply(advanced, toolCall({ action: 'bogus' })), advanced)
+  assert.equal(unit.apply(advanced, { type: 'session/end-seed', data: {} }), advanced)
+  assert.equal(unit.apply(advanced, { type: 'tool/call', data: { name: 'workflow', arguments: '{"action":"start"}' } }), advanced)
+
+  const viaCommand = unit.apply(advanced, commandRun(' advance'))
+  assert.equal(viaCommand.current, 2)
+  const paused = unit.apply(viaCommand, commandRun(' pause'))
+  assert.equal(paused.paused, true)
+  const resumed = unit.apply(paused, commandRun(' resume'))
+  assert.equal(resumed.paused, false)
+  const rolledBack = unit.apply(resumed, commandRun(' rollback contract'))
+  assert.equal(rolledBack.current, 1)
+  assert.equal(rolledBack.phases[0].status, 'done')
+  assert.equal(rolledBack.phases[1].status, 'current')
+  assert.equal(unit.apply(paused, commandRun(' pause')), paused, 'pause is idempotent')
+})
+
+test('pipeline tool returns the folded value and rejects invalid actions', async () => {
+  const { tools } = mountPipeline()
+  const tool = tools.find(item => item.name === 'pipeline')
+  await assert.rejects(() => tool.execute({ action: 'nope' }, { agent: { session: {} } }), /invalid arguments/u)
+  await assert.rejects(() => tool.execute({ action: 'status' }, {}), /owning agent session/u)
+  const value = await tool.execute({ action: 'status' }, { agent: { session: {} } })
+  assert.equal(value.started, false)
+  assert.equal(value.total, 7)
+  assert.equal(value.phases.length, 7)
+})
+
+test('workflow command validates input before changing the pipeline', async () => {
+  const { commands } = mountPipeline()
+  const command = commands.find(item => item.name === 'workflow')
+  const invocation = (rawInput) => ({ agent: { session: {} }, rawInput })
+  assert.equal((await command.handler(invocation(' bogus'))).kind, 'error')
+  assert.equal((await command.handler(invocation(' rollback nope'))).kind, 'error')
+  assert.equal((await command.handler(invocation(' status'))).kind, 'success')
+  assert.equal((await command.handler(invocation(''))).kind, 'success')
+})
+
+test('client bundle keeps the pipeline surfaces and writes no plugin event', () => {
+  const client = readFileSync(new URL('client-package/client.js', root), 'utf8')
+  for (const marker of [
+    'rd-flow-chip', 'rd-flow-panel', 'rd-flow-badge',
+    'sidebar.session.row.trailing', 'conversation.input.left',
+    '--dsw-alias-', 'projectionValues', 'rdWorkflow',
+  ]) assert.ok(client.includes(marker), `client.js is missing ${marker}`)
+  assert.ok(!client.includes('rd-workflow/state'), 'client must not reference a plugin-owned event')
+  assert.ok(!client.includes('__rdFlowStore'), 'no debug global')
+  for (const line of ['/workflow pause', '/workflow resume', '/workflow rollback', '/workflow advance']) {
+    assert.ok(client.includes(line), `client.js is missing ${line}`)
+  }
+})
+
 
 
