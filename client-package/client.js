@@ -723,7 +723,7 @@ window.__ModuleLoader__.load({
       .rd-flow-btn.primary{border-color:transparent;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-inverse,var(--dsw-alias-bg-layer-1))}
       .rd-flow-current{margin-top:8px;font-size:12px;color:var(--dsw-alias-label-caption)}
       @keyframes rd-fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-      .rd-flow{animation:rd-fade 180ms ease}
+      .rd-flow{container-type:inline-size;animation:rd-fade 180ms ease}
       .rd-pipe{animation:rd-fade 160ms ease;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;height:100%;padding:12px;overflow:auto;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px}
       .rd-pipe-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
       .rd-pipe-title{font-size:13px;font-weight:600}
@@ -825,7 +825,7 @@ window.__ModuleLoader__.load({
 
       .rd-pipe-head{gap:8px}
       .rd-pipe-head-main .rd-pipe-goal{margin-top:1px;font-size:11px}
-      @container (max-width: 400px) {
+      @container (max-width: 480px) {
         .rd-flow-node-hint,.rd-flow-pass{display:none}
         .rd-flow-node-label{white-space:normal;line-height:16px}
         .rd-flow-node{gap:8px;padding:6px 8px}
