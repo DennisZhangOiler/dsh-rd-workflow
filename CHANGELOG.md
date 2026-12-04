@@ -25,6 +25,13 @@ All notable changes to this project are documented here. The format follows
   artifacts (design options, documents) and past change requests — with
   rollback, per-phase change requests, and an explicit "approve and continue"
   gate. Only the human action marks a phase approved.
+- **System activity per phase**: tool calls are folded into a bounded activity
+  log on the phase they belong to, so "what happened" is recorded even when
+  the agent forgets to narrate it.
+- **Targeted review**: markdown/text artifacts support selecting a passage;
+  HTML artifacts render in an inline preview where the user drags a rectangle
+  to anchor feedback. Feedback carries `quote`/`region`/artifact, and the
+  model closes fixed items with `pipeline` `resolve`.
 - **Sidebar progress badge**: a compact non-interactive `n/m` badge on each
   session row that has a pipeline.
 - `rd-workflow-pipeline` playbook wired into `prompt.md` (phases, UI

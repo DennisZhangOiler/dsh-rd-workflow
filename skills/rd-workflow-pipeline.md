@@ -33,10 +33,20 @@ pane is what the user reads before approving a gate:
   links that prove it). Add evidence incrementally; repeats are ignored.
 - `artifact` — register what the user reviews in this phase: design options,
   documents, diffs, previews. Give each a short `label`, a `kind`
-  (`design` / `doc` / `file` / `note`) and a workspace `path` when one exists.
-  Users pick one with `/workflow choose <artifact-id>`.
-- `feedback` — record a user's change request on this phase (the pane's
-  feedback box writes it through `/workflow feedback <phase> <note>`).
+  (`html` / `markdown` / `text` / `image` / `file` / `note`) and a workspace
+  `path` when one exists. For anything the user should read or click inside
+  the pane, also pass inline `content` (under 20000 chars): HTML for an
+  interactive design, markdown/text for a document. Users pick one with
+  `/workflow choose <artifact-id>`.
+- Re-send an artifact with its existing `id` to update it in place after
+  feedback; do not create a v2 artifact for a fix.
+- `feedback` — record a user's change request on this phase (the pane writes
+  it through `/workflow feedback <phase> <note>` and, for a selection, a JSON
+  payload with `artifact`, `quote`, or `region`). Read the user message that
+  carries the same request; it repeats the quote or region.
+- `resolve` — after fixing one feedback item, mark it closed with
+  `target` = its index in `pipeline status` (`#1`, `#2`, …). Unresolved items
+  stay visible in the pane, so do not mark one resolved before it is fixed.
 - `advance` — move on only when the phase gate is true **and** the user has
   approved it in the pane. User approval is recorded by the human
   `/workflow advance` (or the pane's confirm button); a model `advance` does
@@ -46,9 +56,10 @@ The working loop for a reviewable phase (UI design, a contract, a diff):
 
 1. Do the phase work, then `update` the record and register its `artifact`s.
 2. Stop and ask the user to review in the pane. Do not start the next phase.
-3. Read the feedback that arrives (the user's message quotes the phase and
-   artifact). Revise only that phase's artifacts, re-register changed artifacts
-   with `artifact`, update the record, and ask for confirmation again.
+3. Read the feedback that arrives (the user's message quotes the selected
+   passage or the boxed region). Revise only that phase's artifacts, re-register
+   the changed artifact with the same `id`, `resolve` the items you fixed,
+   update the record, and ask for confirmation again.
 4. After the user approves, `advance`. Rejected work stays in the record.
 
 Rollback is user-initiated: restore the checkpoint, then `goto` the target

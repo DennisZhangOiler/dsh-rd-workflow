@@ -210,7 +210,7 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(projections.length, 1)
   const unit = projections[0]
   assert.equal(unit.key, 'rdWorkflow')
-  assert.equal(unit.stateVersion, 3)
+  assert.equal(unit.stateVersion, 4)
   assert.equal(unit.init(), null)
 
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))
@@ -222,7 +222,8 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(unit.apply(advanced, toolCall({ action: 'goto', phase: 'nope' })), advanced)
   assert.equal(unit.apply(advanced, toolCall({ action: 'bogus' })), advanced)
   assert.equal(unit.apply(advanced, { type: 'session/end-seed', data: {} }), advanced)
-  assert.equal(unit.apply(advanced, { type: 'tool/call', data: { name: 'workflow', arguments: '{"action":"start"}' } }), advanced)
+  const otherTool = unit.apply(advanced, { type: 'tool/call', data: { name: 'workflow', arguments: '{"action":"start"}' } })
+  assert.equal(otherTool.phases[1].activity[0].tool, 'workflow', 'non-pipeline tools join the activity log')
 
   const viaCommand = unit.apply(advanced, commandRun(' advance'))
   assert.equal(viaCommand.current, 2)
@@ -270,6 +271,54 @@ test('phase records, artifacts, feedback and user approval fold from core events
   assert.equal(modelAdvance.phases[1].approved, false, 'a model advance never self-approves')
 })
 
+test('phase activity records the tools the agent actually used', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'G' }))
+  state = unit.apply(state, { type: 'tool/call', data: { name: 'read', arguments: JSON.stringify({ path: 'AGENTS.md' }) } })
+  state = unit.apply(state, { type: 'tool/call', data: { name: 'bash', arguments: JSON.stringify({ command: 'npm test' }) } })
+  state = unit.apply(state, { type: 'tool/call', data: { name: 'pipeline', arguments: JSON.stringify({ action: 'status' }) } })
+  assert.deepEqual(state.phases[0].activity.map(item => item.tool), ['pipeline', 'read', 'bash'])
+  assert.equal(state.phases[0].activity[0].detail, '开始：G')
+  assert.deepEqual(state.phases[0].activity.slice(1), [
+    { tool: 'read', detail: 'AGENTS.md' },
+    { tool: 'bash', detail: 'npm test' },
+  ])
+  assert.equal(unit.apply(null, { type: 'tool/call', data: { name: 'read', arguments: '{}' } }), null)
+})
+
+test('structured feedback keeps quotes and regions, and resolve closes it', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'G' }))
+  state = unit.apply(state, toolCall({ action: 'artifact', artifacts: [
+    { label: '架构说明', kind: 'markdown', content: '# 架构\n第一段' },
+    { label: '方案 A', kind: 'html', content: '<h1>A</h1>' },
+  ] }))
+  assert.equal(state.phases[0].artifacts[0].content, '# 架构\n第一段')
+  assert.deepEqual(state.phases[0].artifacts.map(item => item.kind), ['markdown', 'html'])
+
+  // Updating an existing artifact by id replaces its body in place.
+  state = unit.apply(state, toolCall({ action: 'artifact', artifacts: [{ id: 'a1', label: '架构说明', content: '# 架构 v2' }] }))
+  assert.equal(state.phases[0].artifacts.length, 2)
+  assert.equal(state.phases[0].artifacts[0].content, '# 架构 v2')
+
+  const payload = JSON.stringify({ phase: 'goal', text: '第二段再具体一点', artifact: 'a1', quote: '第一段' })
+  state = unit.apply(state, { type: 'command/run', data: { name: 'workflow', args: ` feedback ${payload}` } })
+  assert.equal(state.phases[0].feedback.length, 1)
+  assert.equal(state.phases[0].feedback[0].quote, '第一段')
+  assert.equal(state.phases[0].feedback[0].artifact, 'a1')
+  assert.equal(state.phases[0].feedback[0].resolved, false)
+
+  state = unit.apply(state, { type: 'command/run', data: { name: 'workflow', args: ` feedback ${JSON.stringify({ phase: 'goal', text: '这块太空', region: { x: 10.4, y: 20, w: 30.6, h: 15 } })}` } })
+  assert.deepEqual(state.phases[0].feedback[1].region, { x: 10.4, y: 20, w: 30.6, h: 15 })
+
+  const resolved = unit.apply(state, toolCall({ action: 'resolve', phase: 'goal', target: 0 }))
+  assert.equal(resolved.phases[0].feedback[0].resolved, true)
+  assert.equal(unit.apply(resolved, toolCall({ action: 'resolve', phase: 'goal', target: 0 })), resolved)
+  assert.equal(unit.apply(state, toolCall({ action: 'resolve', phase: 'goal', target: 9 })), state)
+})
+
 test('pipeline tool returns the folded value and rejects invalid actions', async () => {
   const { tools } = mountPipeline()
   const tool = tools.find(item => item.name === 'pipeline')
@@ -297,7 +346,7 @@ test('client bundle keeps the pipeline surfaces and writes no plugin event', () 
     'rd-flow-chip', 'rd-flow-badge',
     'sidebar.session.row.trailing', 'conversation.input.left',
     'sidebar.right.pane.tab', 'sidebar.right.pane.tab.title', 'sidebarRightTabs',
-    'openTabFromTarget', 'rd-pipe', 'useProjection',
+    'openTabFromTarget', 'rd-pipe', 'useProjection', 'rd-pipe-region-layer', 'selectionQuote', 'pipeActivity', 'resolve',
     '--dsw-alias-', 'projectionValues', 'rdWorkflow',
   ]) assert.ok(client.includes(marker), `client.js is missing ${marker}`)
   assert.ok(!client.includes('rd-workflow/state'), 'client must not reference a plugin-owned event')

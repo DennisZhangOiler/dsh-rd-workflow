@@ -144,7 +144,13 @@ const PIPELINE_TOOL = 'pipeline'
 const PIPELINE_COMMAND = 'workflow'
 
 /** Actions the model may request through the `pipeline` tool. */
-const PIPELINE_ACTIONS = ['status', 'start', 'advance', 'goto', 'pause', 'resume', 'checkpoint', 'update', 'artifact', 'choose']
+const PIPELINE_ACTIONS = ['status', 'start', 'advance', 'goto', 'pause', 'resume', 'checkpoint', 'update', 'artifact', 'choose', 'resolve']
+
+/** How many automatically recorded tool actions one phase keeps. */
+const ACTIVITY_LIMIT = 12
+
+/** How much inline artifact body one record may carry. */
+const ARTIFACT_CONTENT_LIMIT = 20000
 
 /** Default pipeline shown in the sidebar pane and used by the `pipeline` tool. */
 const PHASES = [
@@ -157,7 +163,7 @@ const PHASES = [
   { id: 'deliver', label: '交付' },
 ]
 
-/** One phase record: status plus everything the sidebar pane renders. */
+/** One phase record: status, agent-authored narrative, and system activity. */
 function blankPhase(phase, index) {
   return {
     id: phase.id,
@@ -171,6 +177,7 @@ function blankPhase(phase, index) {
     chosen: null,
     approved: false,
     feedback: [],
+    activity: [],
   }
 }
 
@@ -204,17 +211,30 @@ function phaseIndex(state, id) {
   return state.phases.findIndex(phase => phase.id === id)
 }
 
-/** Split `.filter(Boolean)` result into the command verb and its arguments. */
+/** Split a command's raw input into its verb and arguments. */
 function commandParts(rawInput) {
   return typeof rawInput === 'string'
     ? rawInput.trim().split(/\s+/u).filter(Boolean)
     : []
 }
 
-/**
- * Normalize the evidence list of one phase record; accepts plain labels or
- * `{label, path}` objects and drops empties.
- */
+/** Clamp one percentage coordinate of a selection region. */
+function clampPercent(value) {
+  return Math.max(0, Math.min(100, Math.round(value * 10) / 10))
+}
+
+/** Validate a UI selection region (`x/y/w/h` in percent of the artifact view). */
+function normalizeRegion(region) {
+  if (typeof region !== 'object' || region === null) return undefined
+  const x = Number(region.x)
+  const y = Number(region.y)
+  const w = Number(region.w)
+  const h = Number(region.h)
+  if (![x, y, w, h].every(Number.isFinite)) return undefined
+  return { x: clampPercent(x), y: clampPercent(y), w: clampPercent(w), h: clampPercent(h) }
+}
+
+/** Normalize the evidence list of one phase record. */
 function normalizeEvidence(raw) {
   const out = []
   for (const item of Array.isArray(raw) ? raw : []) {
@@ -231,22 +251,89 @@ function normalizeEvidence(raw) {
   return out
 }
 
-/**
- * Normalize artifact declarations. Ids are derived from the current artifact
- * count so the fold stays deterministic across replays.
- */
-function normalizeArtifacts(raw, startAt) {
-  const out = []
-  for (const item of Array.isArray(raw) ? raw : []) {
-    if (typeof item !== 'object' || item === null) continue
-    const label = typeof item.label === 'string' ? item.label.trim() : ''
-    if (label === '') continue
-    const artifact = { id: `a${startAt + out.length + 1}`, label, kind: typeof item.kind === 'string' ? item.kind : 'note' }
-    if (typeof item.path === 'string') artifact.path = item.path
-    if (typeof item.note === 'string') artifact.note = item.note
-    out.push(artifact)
+/** Fields an `artifact` action may set, excluding the identity. */
+function artifactFields(item) {
+  const patch = {}
+  if (typeof item.label === 'string' && item.label.trim() !== '') patch.label = item.label.trim()
+  if (typeof item.kind === 'string' && item.kind !== '') patch.kind = item.kind
+  if (typeof item.path === 'string') patch.path = item.path
+  if (typeof item.note === 'string') patch.note = item.note
+  if (typeof item.content === 'string') patch.content = item.content.slice(0, ARTIFACT_CONTENT_LIMIT)
+  return patch
+}
+
+/** Normalize one brand-new artifact declaration. */
+function newArtifact(item, id) {
+  const fields = artifactFields(item)
+  const artifact = { id, label: fields.label ?? '', kind: fields.kind ?? 'note' }
+  if (fields.path !== undefined) artifact.path = fields.path
+  if (fields.note !== undefined) artifact.note = fields.note
+  if (fields.content !== undefined) artifact.content = fields.content
+  return artifact
+}
+
+/** One tool call reduced to the short line the pane's activity list shows. */
+function summarizeToolCall(name, raw) {
+  const args = parseToolArguments(raw)
+  let detail = ''
+  if (args !== null && typeof args === 'object' && !Array.isArray(args)) {
+    for (const key of ['path', 'file_path', 'command', 'description', 'pattern', 'url', 'goal', 'query']) {
+      if (typeof args[key] === 'string' && args[key].trim() !== '') {
+        detail = args[key].trim()
+        break
+      }
+    }
   }
-  return out
+  detail = detail.replace(/\s+/gu, ' ').slice(0, 90)
+  return detail === '' ? { tool: name, detail: '' } : { tool: name, detail }
+}
+
+/** One pipeline action reduced to the short line the pane's activity list shows. */
+function describePipelineAction(action) {
+  switch (action.action) {
+    case 'start': return `开始：${action.goal ?? ''}`.trim()
+    case 'advance': return '推进到下一阶段'
+    case 'goto': return `跳到 ${action.phase ?? ''}`
+    case 'pause': return '暂停'
+    case 'resume': return '继续'
+    case 'checkpoint': return `检查点：${action.note ?? ''}`.trim()
+    case 'update': {
+      const fields = ['summary', 'plan', 'gate'].filter(key => typeof action[key] === 'string')
+      if (Array.isArray(action.evidence)) fields.push('evidence')
+      return `记录阶段：${fields.join('/')}`
+    }
+    case 'artifact': {
+      const labels = (Array.isArray(action.artifacts) ? action.artifacts : []).map(item => item?.label).filter(Boolean)
+      return `产物：${labels.join('、')}`.slice(0, 90)
+    }
+    case 'choose': return `选定产物：${action.artifact ?? ''}`
+    case 'feedback': return `收到意见：${(action.note ?? '').slice(0, 60)}`
+    case 'resolve': return `标记意见 #${Number(action.target) + 1} 已解决`
+    default: return action.action
+  }
+}
+
+/** Append one pipeline action to the phase it concerned. */
+function recordPipelineActivity(state, action) {
+  let index = state.current
+  if (action.action === 'advance') index = Math.max(0, state.current - 1)
+  else if (typeof action.phase === 'string') {
+    const found = phaseIndex(state, action.phase)
+    if (found >= 0) index = found
+  }
+  const phase = state.phases[index]
+  if (phase === undefined) return state
+  const activity = [...phase.activity, { tool: 'pipeline', detail: describePipelineAction(action) }].slice(-ACTIVITY_LIMIT)
+  return { ...state, phases: state.phases.map((item, i) => (i === index ? { ...item, activity } : item)) }
+}
+
+/** Append one worked action to the current phase's activity log. */
+function recordActivity(state, name, raw) {
+  if (state === null || state === undefined) return state
+  const index = Math.min(Math.max(state.current, 0), state.phases.length - 1)
+  const phase = state.phases[index]
+  const activity = [...phase.activity, summarizeToolCall(name, raw)].slice(-ACTIVITY_LIMIT)
+  return { ...state, phases: state.phases.map((item, i) => (i === index ? { ...item, activity } : item)) }
 }
 
 /**
@@ -311,8 +398,25 @@ function reduceWorkflow(state, args) {
     return changed ? replace(patch) : state
   }
   if (action === 'artifact') {
-    const added = normalizeArtifacts(args.artifacts, phase.artifacts.length)
-    return added.length === 0 ? state : replace({ artifacts: [...phase.artifacts, ...added] })
+    const additions = []
+    const patches = []
+    for (const item of Array.isArray(args.artifacts) ? args.artifacts : []) {
+      if (typeof item !== 'object' || item === null) continue
+      const id = typeof item.id === 'string' ? item.id : ''
+      if (id !== '' && phase.artifacts.some(artifact => artifact.id === id)) {
+        const patch = artifactFields(item)
+        if (Object.keys(patch).length > 0) patches.push({ id, patch })
+        continue
+      }
+      const artifact = newArtifact(item, `a${phase.artifacts.length + additions.length + 1}`)
+      if (artifact.label !== '') additions.push(artifact)
+    }
+    if (additions.length === 0 && patches.length === 0) return state
+    const merged = phase.artifacts.map(artifact => {
+      const hit = patches.find(entry => entry.id === artifact.id)
+      return hit === undefined ? artifact : { ...artifact, ...hit.patch }
+    })
+    return replace({ artifacts: [...merged, ...additions] })
   }
   if (action === 'choose') {
     if (!phase.artifacts.some(artifact => artifact.id === args.artifact)) return state
@@ -321,18 +425,23 @@ function reduceWorkflow(state, args) {
   if (action === 'feedback') {
     const text = typeof args.note === 'string' ? args.note.trim() : ''
     if (text === '') return state
-    const entry = { text, source: args.fromUser === true ? 'user' : 'agent' }
+    const entry = { text, source: args.fromUser === true ? 'user' : 'agent', resolved: false }
     if (typeof args.artifact === 'string' && args.artifact !== '') entry.artifact = args.artifact
+    if (typeof args.quote === 'string' && args.quote.trim() !== '') entry.quote = args.quote.trim().slice(0, 500)
+    const region = normalizeRegion(args.region)
+    if (region !== undefined) entry.region = region
     return replace({ feedback: [...phase.feedback, entry] })
+  }
+  if (action === 'resolve') {
+    const target = Number(args.target)
+    if (!Number.isInteger(target) || target < 0 || target >= phase.feedback.length) return state
+    if (phase.feedback[target].resolved === true) return state
+    return replace({ feedback: phase.feedback.map((item, i) => (i === target ? { ...item, resolved: true } : item)) })
   }
   return state
 }
 
-/**
- * Validate one `pipeline` tool argument object before it may change the
- * pipeline. The projection fold and the tool both use it, so an invalid call
- * can never change the state shown in the sidebar.
- */
+/** Validate one `pipeline` tool argument object before it may change the pipeline. */
 function normalizePipelineAction(args) {
   if (typeof args !== 'object' || args === null || Array.isArray(args)) return undefined
   const { action } = args
@@ -341,10 +450,12 @@ function normalizePipelineAction(args) {
   if (action === 'update' && !['summary', 'plan', 'gate', 'evidence'].some(key => key in args)) return undefined
   if (action === 'artifact' && !Array.isArray(args.artifacts)) return undefined
   if (action === 'choose' && typeof args.artifact !== 'string') return undefined
+  if (action === 'resolve' && !Number.isInteger(Number(args.target))) return undefined
   const normalized = { action }
-  for (const key of ['goal', 'phase', 'note', 'summary', 'plan', 'gate', 'artifact']) {
+  for (const key of ['goal', 'phase', 'note', 'summary', 'plan', 'gate', 'artifact', 'quote']) {
     if (typeof args[key] === 'string') normalized[key] = args[key]
   }
+  if (Number.isInteger(Number(args.target))) normalized.target = Number(args.target)
   if (Array.isArray(args.evidence)) normalized.evidence = args.evidence
   if (Array.isArray(args.artifacts)) normalized.artifacts = args.artifacts
   return normalized
@@ -352,8 +463,8 @@ function normalizePipelineAction(args) {
 
 /**
  * Map one `/workflow` command line onto the same action vocabulary as the
- * tool. Only these actions carry `fromUser`, so user approval and user
- * feedback are distinguishable from model reports.
+ * tool. The pane's structured feedback is JSON after the verb; a human typing
+ * plain text still works.
  */
 function commandToAction(rawInput) {
   const [verb, ...rest] = commandParts(rawInput)
@@ -361,8 +472,29 @@ function commandToAction(rawInput) {
   if (verb === 'start') return { action: 'start', goal: rest.join(' '), fromUser: true }
   if (verb === 'advance' || verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
-  if (verb === 'feedback') return { action: 'feedback', phase: rest[0], note: rest.slice(1).join(' '), fromUser: true }
   if (verb === 'choose') return { action: 'choose', artifact: rest[0], fromUser: true }
+  if (verb === 'feedback') {
+    const body = rest.join(' ')
+    if (body.trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(body)
+        if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return {
+            action: 'feedback',
+            phase: typeof parsed.phase === 'string' ? parsed.phase : undefined,
+            note: typeof parsed.text === 'string' ? parsed.text : '',
+            artifact: typeof parsed.artifact === 'string' ? parsed.artifact : undefined,
+            quote: typeof parsed.quote === 'string' ? parsed.quote : undefined,
+            region: parsed.region,
+            fromUser: true,
+          }
+        }
+      } catch {
+        // Fall through to the plain-text grammar.
+      }
+    }
+    return { action: 'feedback', phase: rest[0], note: rest.slice(1).join(' '), fromUser: true }
+  }
   return undefined
 }
 
@@ -378,27 +510,31 @@ function parseToolArguments(raw) {
 
 /**
  * The pipeline projection fold. State is derived from core session events only
- * — the model's `pipeline` tool calls and the human's `/workflow` command
- * records — never from a plugin-owned event type, so a session keeps reopening
- * after the bundle is removed or DSH is upgraded.
+ * — the model's `pipeline` tool calls, the human's `/workflow` command records,
+ * and the other tools each phase actually used — never from a plugin-owned
+ * event type, so a session keeps reopening after removal or a DSH upgrade.
  */
 function foldPipeline(state, event) {
   const data = event?.data
-  if (event?.type === 'tool/call' && data?.name === PIPELINE_TOOL) {
-    const action = normalizePipelineAction(parseToolArguments(data.arguments))
-    return action === undefined ? state : reduceWorkflow(state, action)
+  if (event?.type === 'tool/call' && typeof data?.name === 'string') {
+    if (data.name === PIPELINE_TOOL) {
+      const action = normalizePipelineAction(parseToolArguments(data.arguments))
+      if (action === undefined) return state
+      const next = reduceWorkflow(state, action)
+      return next === state ? state : recordPipelineActivity(next, action)
+    }
+    return recordActivity(state, data.name, data.arguments)
   }
   if (event?.type === 'command/run' && data?.name === PIPELINE_COMMAND) {
     const action = commandToAction(data.args)
-    return action === undefined ? state : reduceWorkflow(state, action)
+    if (action === undefined) return state
+    const next = reduceWorkflow(state, action)
+    return next === state ? state : recordPipelineActivity(next, action)
   }
   return state
 }
 
-/**
- * JSON Schema for the tool's canonical value: the whole pipeline plus every
- * phase record the model may need to read back.
- */
+/** JSON Schema for the tool's canonical value: the whole pipeline plus records. */
 function pipelineValueSchema() {
   const strings = { type: 'array', items: { type: 'string' } }
   return {
@@ -419,7 +555,7 @@ function pipelineValueSchema() {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['id', 'label', 'status', 'summary', 'plan', 'gate', 'approved', 'chosen', 'evidence', 'artifacts', 'feedback'],
+          required: ['id', 'label', 'status', 'summary', 'plan', 'gate', 'approved', 'chosen', 'evidence', 'artifacts', 'feedback', 'activity'],
           properties: {
             id: { type: 'string' },
             label: { type: 'string' },
@@ -430,19 +566,49 @@ function pipelineValueSchema() {
             approved: { type: 'boolean' },
             chosen: { type: 'string' },
             evidence: strings,
-            feedback: strings,
+            feedback: {
+              type: 'array',
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['text', 'source', 'resolved', 'quote', 'artifact'],
+                properties: {
+                  text: { type: 'string' },
+                  source: { type: 'string' },
+                  resolved: { type: 'boolean' },
+                  quote: { type: 'string' },
+                  artifact: { type: 'string' },
+                  region: {
+                    type: 'object',
+                    additionalProperties: false,
+                    required: ['x', 'y', 'w', 'h'],
+                    properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } },
+                  },
+                },
+              },
+            },
+            activity: {
+              type: 'array',
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['tool', 'detail'],
+                properties: { tool: { type: 'string' }, detail: { type: 'string' } },
+              },
+            },
             artifacts: {
               type: 'array',
               items: {
                 type: 'object',
                 additionalProperties: false,
-                required: ['id', 'label', 'kind', 'path', 'note'],
+                required: ['id', 'label', 'kind', 'path', 'note', 'contentLength'],
                 properties: {
                   id: { type: 'string' },
                   label: { type: 'string' },
                   kind: { type: 'string' },
                   path: { type: 'string' },
                   note: { type: 'string' },
+                  contentLength: { type: 'integer' },
                 },
               },
             },
@@ -476,13 +642,21 @@ function pipelineValue(state) {
       approved: phase.approved === true,
       chosen: phase.chosen ?? '',
       evidence: phase.evidence.map(item => (item.path ? `${item.label} (${item.path})` : item.label)),
-      feedback: phase.feedback.map(item => item.text).slice(-5),
+      feedback: phase.feedback.map((item, index) => ({
+        text: `#${index + 1} ${item.text}`,
+        source: item.source,
+        resolved: item.resolved === true,
+        quote: item.quote ?? '',
+        artifact: item.artifact ?? '',
+      })),
+      activity: phase.activity.map(item => ({ tool: item.tool, detail: item.detail })),
       artifacts: phase.artifacts.map(item => ({
         id: item.id,
         label: item.label,
         kind: item.kind,
         path: item.path ?? '',
         note: item.note ?? '',
+        contentLength: (item.content ?? '').length,
       })),
     })),
   }
@@ -503,8 +677,11 @@ function renderPipelineValue(value) {
     if (phase.gate) details.push(`gate: ${phase.gate}`)
     if (phase.approved) details.push('approved')
     if (phase.chosen) details.push(`chosen: ${phase.chosen}`)
-    if (phase.artifacts.length > 0) details.push(`artifacts: ${phase.artifacts.map(item => `${item.id}=${item.label}`).join(', ')}`)
-    if (phase.feedback.length > 0) details.push(`feedback: ${phase.feedback.join(' | ')}`)
+    if (phase.artifacts.length > 0) details.push(`artifacts: ${phase.artifacts.map(item => `${item.id}=${item.label}(${item.kind})`).join(', ')}`)
+    if (phase.feedback.length > 0) {
+      details.push(`feedback: ${phase.feedback.map(item => `${item.resolved ? 'resolved ' : ''}${item.text}`).join(' | ')}`)
+    }
+    if (phase.activity.length > 0) details.push(`activity: ${phase.activity.map(item => item.detail === '' ? item.tool : `${item.tool}(${item.detail})`).join(', ')}`)
     lines.push(`${mark} ${phase.id} ${phase.label}${details.length > 0 ? ` — ${details.join('; ')}` : ''}`)
   }
   if (value.checkpoint) lines.push(`Checkpoint: ${value.checkpoint}`)
@@ -518,7 +695,21 @@ const artifactSchema = z.object({
   kind: z.string(),
   path: z.string().optional(),
   note: z.string().optional(),
+  content: z.string().optional(),
 })
+
+/** Zod schema for one feedback record. */
+const feedbackSchema = z.object({
+  text: z.string(),
+  source: z.string(),
+  resolved: z.boolean(),
+  artifact: z.string().optional(),
+  quote: z.string().optional(),
+  region: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).optional(),
+})
+
+/** Zod schema for one activity record. */
+const activitySchema = z.object({ tool: z.string(), detail: z.string() })
 
 /** Zod schema for one phase record and its client view. */
 const phaseSchema = z.object({
@@ -532,7 +723,8 @@ const phaseSchema = z.object({
   artifacts: z.array(artifactSchema),
   chosen: z.string().nullable(),
   approved: z.boolean(),
-  feedback: z.array(z.object({ text: z.string(), source: z.string(), artifact: z.string().optional() })),
+  feedback: z.array(feedbackSchema),
+  activity: z.array(activitySchema),
 })
 
 /** Zod schema for the projection state and its client view. */
@@ -611,7 +803,7 @@ export function applyWithMode(ctx, mode = 'standard') {
     ctx.inject(['sessionProjections', 'tools', 'commands'], (serviceCtx) => {
       const registered = serviceCtx.sessionProjections.register({
         key: 'rdWorkflow',
-        stateVersion: 3,
+        stateVersion: 4,
         stateSchema: workflowStateSchema,
         init: () => null,
         apply: foldPipeline,
@@ -656,20 +848,24 @@ export function applyWithMode(ctx, mode = 'standard') {
               },
               artifacts: {
                 type: 'array',
-                description: 'Phase output (action=artifact): designs, documents, or files the user reviews.',
+                description: 'Phase output (action=artifact): designs, documents, or files the user reviews. Re-send an existing id to update that artifact instead of adding one.',
                 items: {
                   type: 'object',
                   additionalProperties: false,
                   required: ['label'],
                   properties: {
+                    id: { type: 'string', description: 'Existing artifact id to update; omit to add a new one.' },
                     label: { type: 'string' },
-                    kind: { type: 'string', description: 'design | doc | file | note' },
-                    path: { type: 'string' },
+                    kind: { type: 'string', description: 'html | markdown | text | image | file | note' },
+                    path: { type: 'string', description: 'Workspace path the artifact refers to.' },
                     note: { type: 'string' },
+                    content: { type: 'string', description: 'Inline body for the pane: HTML for an interactive design, or markdown/text the user selects passages from. Keep it under 20000 chars.' },
                   },
                 },
               },
               artifact: { type: 'string', description: 'Artifact id (action=choose) the user selected.' },
+              quote: { type: 'string', description: 'Selected passage (action=feedback) the user wants changed.' },
+              target: { type: 'integer', description: 'Feedback index to mark resolved (action=resolve).' },
             },
           },
           output: {
@@ -727,7 +923,8 @@ export function applyWithMode(ctx, mode = 'standard') {
             const goal = state?.goal ? `\n目标：${state.goal}` : ''
             if (action.action === 'feedback') {
               const target = state?.phases?.[state.current]
-              return { kind: 'success', text: `已记录修改意见（${target?.label ?? action.phase}）${suffix}\n下一步：让 agent 只改这一步的产物，改完你确认后再 /workflow advance。` }
+              const scope = action.quote ? '（针对选中段落）' : action.region ? '（针对框选区域）' : ''
+              return { kind: 'success', text: `已记录修改意见（${target?.label ?? action.phase}）${scope}${suffix}\n下一步：让 agent 只改这一步的产物，改完你确认后再 /workflow advance。` }
             }
             if (action.action === 'choose') {
               const target = state?.phases?.[state.current]
@@ -741,8 +938,9 @@ export function applyWithMode(ctx, mode = 'standard') {
                 if (item.approved) details.push('approved')
                 if (item.summary) details.push(`summary=${item.summary}`)
                 if (item.gate) details.push(`gate=${item.gate}`)
-                if (item.artifacts.length > 0) details.push(`artifacts=${item.artifacts.map(a => `${a.id}:${a.label}`).join(',')}`)
-                if (item.feedback.length > 0) details.push(`feedback=${item.feedback.length}`)
+                if (item.artifacts.length > 0) details.push(`artifacts=${item.artifacts.map(a => `${a.id}:${a.label}(${a.kind})`).join(',')}`)
+                if (item.feedback.length > 0) details.push(`feedback=${item.feedback.filter(f => f.resolved !== true).length}/${item.feedback.length} open`)
+                if (item.activity.length > 0) details.push(`activity=${item.activity.length}`)
                 return details.join(' | ')
               })
               return { kind: 'success', text: `流程${position}${suffix}\n${lines.join('\n')}${goal}` }

@@ -241,7 +241,8 @@ Two drivers write the same state:
 In the UI:
 
 - The composer row's **流程** chip opens the **Pipeline pane in the right sidebar** (not a small floating card).
-- Each phase is a card: status, **what was done** (summary), **how it was planned** (plan), **why it may pass** (gate + evidence), **artifacts** (e.g. three UI directions; click one to choose), and past change requests.
+- Each phase is a card: status, **what was done** (summary), **how it was planned** (plan), **why it may pass** (gate + evidence), **system activity** (the tools and actions that phase actually used, independent of the agent's own account), **artifacts** (e.g. three UI directions; click one to choose), and past change requests.
+- Artifacts support two targeted review modes: markdown/text lets you **select a passage**; an HTML design renders in an inline preview where you **drag a box** over the region. Feedback carries the quote or coordinates, and the agent reworks only that phase until you approve.
 - The current phase offers **Change requests** (sent to the agent, which reworks only that phase and waits for you) and **Approve and continue**; finished phases offer **Roll back to here**.
 - The sidebar session row keeps a compact `n/m` badge.
 - Only the human `/workflow advance` (the pane's confirm button) marks a phase approved and moves on; a model `advance` never self-approves.
