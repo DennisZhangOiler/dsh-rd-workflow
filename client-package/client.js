@@ -267,8 +267,13 @@ window.__ModuleLoader__.load({
             pageLoading ? t('pipeLoadingPage') : t('pipeNoContent'),
             artifact.path ? ` · ${artifact.path}` : '')
         }
+        const scale = zoom / 100
         return h(React.Fragment, null,
-          frame(h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source })),
+          frame(h('div', {
+            className: 'rd-pipe-zoom',
+            'data-zoom': zoom,
+            style: { width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: 'top left' },
+          }, h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source }))),
           h('button', {
             type: 'button', className: 'rd-pipe-btn rd-pipe-openpage',
             onClick: () => {
