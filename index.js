@@ -207,6 +207,7 @@ function moveTo(state, index, options = {}) {
     entry.status === 'current' ? { ...entry, status: options.abandon === true ? 'abandoned' : 'done' } : entry
   ))
   trail.push({ phase: state.phases[index].id, status: 'current' })
+  while (trail.length > 50) trail.shift()
   return {
     ...state,
     current: index,
@@ -272,7 +273,7 @@ function artifactFields(item) {
   if (typeof item.kind === 'string' && item.kind !== '') patch.kind = item.kind
   if (typeof item.path === 'string') patch.path = item.path
   if (typeof item.note === 'string') patch.note = item.note
-  if (typeof item.content === 'string') patch.content = item.content.slice(0, ARTIFACT_CONTENT_LIMIT)
+  if (typeof item.content === 'string' && item.content.length <= ARTIFACT_CONTENT_LIMIT) patch.content = item.content
   return patch
 }
 
@@ -843,7 +844,7 @@ export function applyWithMode(ctx, mode = 'standard') {
     ctx.inject(['sessionProjections', 'tools', 'commands'], (serviceCtx) => {
       const registered = serviceCtx.sessionProjections.register({
         key: 'rdWorkflow',
-        stateVersion: 4,
+        stateVersion: 5,
         stateSchema: workflowStateSchema,
         init: () => null,
         apply: foldPipeline,
@@ -913,6 +914,13 @@ export function applyWithMode(ctx, mode = 'standard') {
             render: (_args, value) => [{ type: 'text', text: renderPipelineValue(value) }],
           },
           async execute(args, exec) {
+            if (Array.isArray(args?.artifacts)) {
+              for (const item of args.artifacts) {
+                if (typeof item?.content === 'string' && item.content.length > ARTIFACT_CONTENT_LIMIT) {
+                  throw new Error(`artifact content is limited to ${ARTIFACT_CONTENT_LIMIT} chars; store the page on disk and pass its path instead`)
+                }
+              }
+            }
             if (normalizePipelineAction(args) === undefined) {
               throw new Error(`pipeline: invalid arguments; action must be one of ${PIPELINE_ACTIONS.join(', ')}`)
             }

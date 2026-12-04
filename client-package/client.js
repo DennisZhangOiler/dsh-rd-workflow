@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: 'What should change in this step? The agent only reworks this step and waits for your confirmation.',
       pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
-      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowOpenPage: 'Open the comparison page', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
+      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeTextModeHint: 'Region picking is off: select text in the page, copy it, and paste it into the quote field below.', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
       pipeQuote: 'Selected passage', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open',
       pipeNoContent: 'No inline preview (path only)', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeGateMissing: 'Record a gate before confirming this phase.',
@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
-      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowOpenPage: '打开对比页面', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
+      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeTextModeHint: '已切到文字模式：在页面里选中文字并复制，粘贴到下面的「引用段落」输入框。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
       pipeQuote: '选中段落', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理',
       pipeNoContent: '没有内联预览（仅有路径）', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
@@ -122,6 +122,8 @@ window.__ModuleLoader__.load({
       const [drag, setDrag] = useState(null)
       const [src, setSrc] = useState('')
       const [ratio, setRatio] = useState('')
+      const [pageSrc, setPageSrc] = useState('')
+      const [mode, setMode] = useState('region')
       const dragRef = useRef(null)
       const textRef = useRef(null)
 
@@ -151,6 +153,24 @@ window.__ModuleLoader__.load({
           url = URL.createObjectURL(new Blob([data], { type }))
           setSrc(url)
         }).catch((error) => { console.error('rd-workflow: image read failed', error) })
+        return () => { active = false; if (url !== '') URL.revokeObjectURL(url) }
+      }, [artifact.id, artifact.kind, artifact.path, artifact.content, sessionId])
+
+      useEffect(() => {
+        if (artifact.kind !== 'html') return undefined
+        if (typeof artifact.content === 'string' && artifact.content !== '') return undefined
+        if (!artifact.path) return undefined
+        const remote = ctxRef?.remote?.workspaceFiles
+        if (typeof remote?.readBytes !== 'function') return undefined
+        let active = true
+        let url = ''
+        void remote.readBytes(sessionId, artifact.path, {}).then((result) => {
+          if (result?.ok === false) { console.error('rd-workflow: artifact read failed', result.error); return }
+          const data = result?.value?.data ?? result?.data
+          if (!active || !(data instanceof Uint8Array)) return
+          url = URL.createObjectURL(new Blob([data], { type: 'text/html' }))
+          setPageSrc(url)
+        }).catch((error) => { console.error('rd-workflow: artifact read failed', error) })
         return () => { active = false; if (url !== '') URL.revokeObjectURL(url) }
       }, [artifact.id, artifact.kind, artifact.path, artifact.content, sessionId])
 
@@ -192,15 +212,38 @@ window.__ModuleLoader__.load({
         : draftRegion
           ? h('div', { className: 'rd-pipe-region-rect is-draft', style: { left: `${draftRegion.x}%`, top: `${draftRegion.y}%`, width: `${draftRegion.w}%`, height: `${draftRegion.h}%` } })
           : null
+      const modeBar = artifact.kind === 'html'
+        ? h('div', { className: 'rd-pipe-modes' },
+          h('button', { type: 'button', className: `rd-pipe-btn${mode === 'region' ? ' primary' : ''}`, onClick: () => setMode('region') }, t('pipeModeRegion')),
+          h('button', { type: 'button', className: `rd-pipe-btn${mode === 'text' ? ' primary' : ''}`, onClick: () => setMode('text') }, t('pipeModeText')))
+        : null
       const frame = (inner) => h('div', { className: `rd-pipe-view${tall ? ' is-tall' : ''}` },
+        modeBar,
+        mode === 'text' ? h('div', { className: 'rd-pipe-hint' }, t('pipeTextModeHint')) : null,
         h('div', { className: 'rd-pipe-frame' },
           inner,
-          h('div', { className: 'rd-pipe-region-layer', ...dragHandlers }),
-          ...marks,
-          draw))
+          h('div', { className: 'rd-pipe-region-layer', style: mode === 'text' ? { pointerEvents: 'none' } : undefined, ...dragHandlers }),
+          mode === 'text' ? null : marks,
+          mode === 'text' ? null : draw))
 
       if (artifact.kind === 'html' && typeof artifact.content === 'string' && artifact.content !== '') {
-        return frame(h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', srcDoc: artifact.content, title: artifact.label }))
+        const source = typeof artifact.content === 'string' && artifact.content !== ''
+          ? { srcDoc: artifact.content }
+          : pageSrc !== '' ? { src: pageSrc } : null
+        if (source === null) return h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent'), artifact.path ? ` · ${artifact.path}` : '')
+        return h(React.Fragment, null,
+          frame(h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source })),
+          h('button', {
+            type: 'button', className: 'rd-pipe-btn rd-pipe-openpage',
+            onClick: () => {
+              try {
+                const url = typeof artifact.content === 'string' && artifact.content !== ''
+                  ? URL.createObjectURL(new Blob([artifact.content], { type: 'text/html' }))
+                  : pageSrc
+                if (url !== '') window.open(url, '_blank', 'noopener')
+              } catch (error) { console.error('rd-workflow: cannot open the comparison page', error) }
+            },
+          }, t('flowOpenPage')))
       }
       if (artifact.kind === 'image' && src !== '') {
         return h('div', { className: 'rd-pipe-view' },
@@ -279,6 +322,7 @@ window.__ModuleLoader__.load({
       const flow = useProjection('rdWorkflow')
       const [draft, setDraft] = useState(null)
       const [view, setView] = useState({ kind: 'flow' })
+      useEffect(() => { setView({ kind: 'flow' }) }, [sessionId])
       const position = flowPosition(flow)
       if (!position) return h('div', { className: 'rd-pipe-empty' }, h('style', null, css), t('pipeEmpty'))
       const phases = flow.phases
@@ -323,13 +367,18 @@ window.__ModuleLoader__.load({
           h('span', { className: 'rd-pipe-phase-label' }, `${index + 1}. ${phase.label}`),
           phase.approved ? h('span', { className: 'rd-pipe-tag ok' }, t('pipeApproved')) : null,
           index < current ? h('button', { type: 'button', className: 'rd-pipe-link', onClick: () => act(ctxRef, sessionId, `/workflow rollback ${phase.id}`, `【流程回退】我回退到「${phase.label}」阶段，请恢复该阶段的检查点（必要时先备份当前状态），确认后从该阶段继续。`) }, t('pipeRollback')) : null),
-        index === current
+        true
           ? (draft !== null && draft.phase === phase.id
             ? h('div', { className: 'rd-pipe-draft' },
               h('div', { className: 'rd-pipe-target' },
                 draft.quote ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeQuote')}：「${draft.quote.slice(0, 60)}${draft.quote.length > 60 ? '…' : ''}」`) : null,
                 draft.region ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeRegion')} ${draft.region.x},${draft.region.y} ${draft.region.w}×${draft.region.h}`) : null,
                 draft.artifact ? h('span', { className: 'rd-pipe-target-chip' }, draft.artifact) : null),
+              h('input', {
+                className: 'rd-pipe-input', value: draft.quote ?? '', placeholder: t('pipeQuotePlaceholder'),
+                'aria-label': t('pipeQuote'),
+                onChange: (event) => setDraft({ ...draft, quote: event.target.value }),
+              }),
               h('textarea', {
                 className: 'rd-pipe-input', rows: 3, value: draft.text ?? '', placeholder: t('pipeFeedbackPlaceholder'), 'aria-label': t('pipeComment'),
                 onChange: (event) => setDraft({ ...draft, text: event.target.value }),
@@ -339,12 +388,14 @@ window.__ModuleLoader__.load({
                 h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setDraft(null) }, t('pipeCancel'))))
             : h('div', { className: 'rd-pipe-actions' },
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(phase) }, t('pipeFeedback')),
-              h('button', {
-                type: 'button', className: 'rd-pipe-btn primary', disabled: !phase.gate,
-                title: phase.gate ? '' : t('pipeGateMissing'),
-                onClick: () => { act(ctxRef, sessionId, `/workflow advance ${phase.id}`, `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`); setView({ kind: 'flow' }) },
-              }, t('pipeApprove')),
-              phase.gate ? null : h('div', { className: 'rd-pipe-hint' }, t('pipeGateMissing'))))
+              index === current
+                ? h('button', {
+                  type: 'button', className: 'rd-pipe-btn primary', disabled: !phase.gate,
+                  title: phase.gate ? '' : t('pipeGateMissing'),
+                  onClick: () => { act(ctxRef, sessionId, `/workflow advance ${phase.id}`, `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`); setView({ kind: 'flow' }) },
+                }, t('pipeApprove'))
+                : null,
+              index === current && !phase.gate ? h('div', { className: 'rd-pipe-hint' }, t('pipeGateMissing')) : null))
           : null,
         recordRow(t('pipeSummary'), phase.summary, index === current ? t('pipeUnrecorded') : ''),
         recordRow(t('pipePlan'), phase.plan, index === current ? t('pipeUnrecorded') : ''),
@@ -378,17 +429,6 @@ window.__ModuleLoader__.load({
               draftRegion: draft !== null && draft.phase === phase.id && draft.artifact === chosen.id ? draft.region : null,
               onComment: (target) => openDraft(phase, { artifact: chosen.id, ...target }),
             }),
-            chosen.kind === 'html' && typeof chosen.content === 'string' && chosen.content !== ''
-              ? h('button', {
-                type: 'button', className: 'rd-pipe-btn rd-pipe-openpage',
-                onClick: () => {
-                  try {
-                    const url = URL.createObjectURL(new Blob([chosen.content], { type: 'text/html' }))
-                    window.open(url, '_blank', 'noopener')
-                  } catch (error) { console.error('rd-workflow: cannot open the comparison page', error) }
-                },
-              }, t('flowOpenPage'))
-              : null,
             h('div', { className: 'rd-pipe-hint' }, t('pipeSelectHint')))
           : null,
         (phase.feedback ?? []).length > 0
@@ -615,6 +655,7 @@ window.__ModuleLoader__.load({
       .rd-flow-back:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-view.is-tall .rd-pipe-frame{height:56vh}
       .rd-pipe-openpage{margin-top:6px;align-self:flex-start}
+      .rd-pipe-modes{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--dsw-alias-border-l1)}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px}
