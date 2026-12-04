@@ -149,8 +149,12 @@ const PIPELINE_ACTIONS = ['status', 'start', 'advance', 'goto', 'pause', 'resume
 /** How many automatically recorded tool actions one phase keeps. */
 const ACTIVITY_LIMIT = 12
 
+/** How many artifacts and feedback items one phase keeps. */
+const ARTIFACT_LIMIT = 24
+const FEEDBACK_LIMIT = 100
+
 /** How much inline artifact body one record may carry. */
-const ARTIFACT_CONTENT_LIMIT = 20000
+const ARTIFACT_CONTENT_LIMIT = 8000
 
 /** Default pipeline shown in the sidebar pane and used by the `pipeline` tool. */
 const PHASES = [
@@ -352,6 +356,9 @@ function reduceWorkflow(state, args) {
   if (action === 'advance') {
     if (state.current >= state.phases.length - 1) return state
     const from = state.current
+    // Only the human may approve a gate; the model advances a phase it cannot
+    // approve only after the user already approved it from the pane.
+    if (args.fromUser !== true && state.phases[from]?.approved !== true) return state
     const phases = args.fromUser === true
       ? state.phases.map((phase, i) => (i === from ? { ...phase, approved: true } : phase))
       : state.phases
@@ -416,7 +423,7 @@ function reduceWorkflow(state, args) {
       const hit = patches.find(entry => entry.id === artifact.id)
       return hit === undefined ? artifact : { ...artifact, ...hit.patch }
     })
-    return replace({ artifacts: [...merged, ...additions] })
+    return replace({ artifacts: [...merged, ...additions].slice(-ARTIFACT_LIMIT) })
   }
   if (action === 'choose') {
     if (!phase.artifacts.some(artifact => artifact.id === args.artifact)) return state
@@ -430,7 +437,7 @@ function reduceWorkflow(state, args) {
     if (typeof args.quote === 'string' && args.quote.trim() !== '') entry.quote = args.quote.trim().slice(0, 500)
     const region = normalizeRegion(args.region)
     if (region !== undefined) entry.region = region
-    return replace({ feedback: [...phase.feedback, entry] })
+    return replace({ feedback: [...phase.feedback, entry].slice(-FEEDBACK_LIMIT) })
   }
   if (action === 'resolve') {
     const target = Number(args.target)
@@ -648,6 +655,7 @@ function pipelineValue(state) {
         resolved: item.resolved === true,
         quote: item.quote ?? '',
         artifact: item.artifact ?? '',
+        ...(item.region === undefined ? {} : { region: item.region }),
       })),
       activity: phase.activity.map(item => ({ tool: item.tool, detail: item.detail })),
       artifacts: phase.artifacts.map(item => ({
@@ -679,7 +687,10 @@ function renderPipelineValue(value) {
     if (phase.chosen) details.push(`chosen: ${phase.chosen}`)
     if (phase.artifacts.length > 0) details.push(`artifacts: ${phase.artifacts.map(item => `${item.id}=${item.label}(${item.kind})`).join(', ')}`)
     if (phase.feedback.length > 0) {
-      details.push(`feedback: ${phase.feedback.map(item => `${item.resolved ? 'resolved ' : ''}${item.text}`).join(' | ')}`)
+      details.push(`feedback: ${phase.feedback.map(item => {
+        const where = item.quote ? ` [quote: ${item.quote}]` : item.region ? ` [region: x=${item.region.x}% y=${item.region.y}% w=${item.region.w}% h=${item.region.h}%]` : ''
+        return `${item.resolved ? 'resolved ' : ''}${item.text}${where}`
+      }).join(' | ')}`)
     }
     if (phase.activity.length > 0) details.push(`activity: ${phase.activity.map(item => item.detail === '' ? item.tool : `${item.tool}(${item.detail})`).join(', ')}`)
     lines.push(`${mark} ${phase.id} ${phase.label}${details.length > 0 ? ` — ${details.join('; ')}` : ''}`)

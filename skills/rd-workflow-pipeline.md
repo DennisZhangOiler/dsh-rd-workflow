@@ -35,8 +35,9 @@ pane is what the user reads before approving a gate:
   documents, diffs, previews. Give each a short `label`, a `kind`
   (`html` / `markdown` / `text` / `image` / `file` / `note`) and a workspace
   `path` when one exists. For anything the user should read or click inside
-  the pane, also pass inline `content` (under 20000 chars): HTML for an
-  interactive design, markdown/text for a document. Users pick one with
+  the pane, also pass inline `content` (under 8000 chars): HTML for an
+  interactive design, markdown/text for a document. An `image` artifact with
+  a workspace `path` is previewed in the pane and can be boxed for feedback. Users pick one with
   `/workflow choose <artifact-id>`.
 - Re-send an artifact with its existing `id` to update it in place after
   feedback; do not create a v2 artifact for a fix.
@@ -48,9 +49,10 @@ pane is what the user reads before approving a gate:
   `target` = its index in `pipeline status` (`#1`, `#2`, …). Unresolved items
   stay visible in the pane, so do not mark one resolved before it is fixed.
 - `advance` — move on only when the phase gate is true **and** the user has
-  approved it in the pane. User approval is recorded by the human
-  `/workflow advance` (or the pane's confirm button); a model `advance` does
-  not mark a phase approved.
+  approved it in the pane. A model `advance` on an unapproved phase is
+  *refused* (state unchanged): the pane's confirm button or a user
+  `/workflow advance` is the only approval path. Ask the user to review and
+  confirm; never claim a phase passed on your own.
 
 The working loop for a reviewable phase (UI design, a contract, a diff):
 

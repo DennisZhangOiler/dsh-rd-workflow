@@ -216,8 +216,9 @@ test('pipeline projection folds core events and never a plugin event', () => {
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))
   assert.equal(started.goal, 'Ship 0.11.0')
   assert.equal(started.current, 0)
-  const advanced = unit.apply(started, toolCall({ action: 'advance' }))
+  const advanced = unit.apply(started, commandRun(' advance'))
   assert.equal(advanced.current, 1)
+  assert.equal(advanced.phases[0].approved, true)
   // Invalid input and unrelated events keep the reference: no downstream work.
   assert.equal(unit.apply(advanced, toolCall({ action: 'goto', phase: 'nope' })), advanced)
   assert.equal(unit.apply(advanced, toolCall({ action: 'bogus' })), advanced)
@@ -266,9 +267,12 @@ test('phase records, artifacts, feedback and user approval fold from core events
   state = unit.apply(state, commandRun(' advance'))
   assert.equal(state.phases[0].approved, true, 'only the human command approves the gate')
   assert.equal(state.current, 1)
-  const modelAdvance = unit.apply(state, toolCall({ action: 'advance' }))
-  assert.equal(modelAdvance.current, 2)
-  assert.equal(modelAdvance.phases[1].approved, false, 'a model advance never self-approves')
+  const blocked = unit.apply(state, toolCall({ action: 'advance' }))
+  assert.equal(blocked, state, 'a model advance cannot skip the user gate')
+  const afterUser = unit.apply(state, commandRun(' advance'))
+  assert.equal(afterUser.current, 2)
+  assert.equal(afterUser.phases[1].approved, true)
+  assert.equal(unit.apply(afterUser, toolCall({ action: 'advance' })), afterUser, 'the next gate also waits for the user')
 })
 
 test('phase activity records the tools the agent actually used', () => {
@@ -346,12 +350,13 @@ test('client bundle keeps the pipeline surfaces and writes no plugin event', () 
     'rd-flow-chip', 'rd-flow-badge',
     'sidebar.session.row.trailing', 'conversation.input.left',
     'sidebar.right.pane.tab', 'sidebar.right.pane.tab.title', 'sidebarRightTabs',
-    'openTabFromTarget', 'rd-pipe', 'useProjection', 'rd-pipe-region-layer', 'selectionQuote', 'pipeActivity', 'resolve',
+    'openTabFromTarget', 'rd-pipe', 'useProjection', 'rd-pipe-region-layer', 'rd-pipe-region-num', 'selectionQuote', 'pipeActivity', 'pipeOpenState', 'readBytes', 'resolve',
     '--dsw-alias-', 'projectionValues', 'rdWorkflow',
   ]) assert.ok(client.includes(marker), `client.js is missing ${marker}`)
   assert.ok(!client.includes('rd-workflow/state'), 'client must not reference a plugin-owned event')
   assert.ok(!client.includes('__rdFlowStore'), 'no debug global')
   assert.ok(!client.includes('__rdCmdResult'), 'no command debug global')
+  assert.ok(!client.includes("mode: 'submit'"), 'prompts use the documented queue mode')
   for (const line of ['/workflow pause', '/workflow resume', '/workflow rollback', '/workflow advance', '/workflow feedback', '/workflow choose']) {
     assert.ok(client.includes(line), `client.js is missing ${line}`)
   }

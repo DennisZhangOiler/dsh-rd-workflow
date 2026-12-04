@@ -18,7 +18,7 @@ window.__ModuleLoader__.load({
       pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
       pipeActivity: 'What happened', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
-      pipeQuote: 'Selected passage', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpen: 'open',
+      pipeQuote: 'Selected passage', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open',
       pipeNoContent: 'No inline preview (path only)', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.',
     }
@@ -35,7 +35,7 @@ window.__ModuleLoader__.load({
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
       pipeActivity: '系统记录（实际做了什么）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
-      pipeQuote: '选中段落', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpen: '待处理',
+      pipeQuote: '选中段落', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理',
       pipeNoContent: '没有内联预览（仅有路径）', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。',
     }
@@ -70,7 +70,7 @@ window.__ModuleLoader__.load({
       try {
         const remote = ctx.remote
         if (remote?.commands?.execute) {
-          void remote.commands.execute(sessionId, line, []).catch(() => {})
+          void remote.commands.execute(sessionId, line, []).catch((error) => { console.error('rd-workflow: command failed', error) })
           return
         }
         void ctx.sessions?.binding?.(sessionId)?.session?.command?.(line)
@@ -84,12 +84,12 @@ window.__ModuleLoader__.load({
         if (remote?.session?.prompt) {
           const clientTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
           void remote.session.prompt({
-            requestId: crypto.randomUUID(), sessionId, mode: 'submit',
+            requestId: crypto.randomUUID(), sessionId, mode: 'queue',
             content: [{ type: 'text', text }], clientTimeZone,
-          }).catch(() => {})
+          }).catch((error) => { console.error('rd-workflow: prompt failed', error) })
           return
         }
-        void ctx.sessions?.binding?.(sessionId)?.session?.prompt?.([{ type: 'text', text }], 'submit')
+        void ctx.sessions?.binding?.(sessionId)?.session?.prompt?.([{ type: 'text', text }], 'queue')
       } catch {}
     }
 
@@ -117,63 +117,96 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Render one artifact: interactive HTML with region selection, or selectable text. */
-    function ArtifactViewer({ artifact, notes, t, onComment }) {
+    /** Render one artifact: interactive HTML, image, or selectable text, plus region selection. */
+    function ArtifactViewer({ artifact, notes, t, sessionId, onComment }) {
       const [drag, setDrag] = useState(null)
+      const [src, setSrc] = useState('')
       const dragRef = useRef(null)
       const textRef = useRef(null)
-      if (!artifact.content) {
-        return h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent'), artifact.path ? ` · ${artifact.path}` : '')
+
+      useEffect(() => {
+        if (artifact.kind !== 'image') return undefined
+        const inline = typeof artifact.content === 'string' ? artifact.content : ''
+        if (/^(data:|https?:)/u.test(inline)) { setSrc(inline); return undefined }
+        if (!artifact.path) return undefined
+        const remote = ctxRef?.remote?.workspaceFiles
+        if (typeof remote?.readBytes !== 'function') return undefined
+        let active = true
+        let url = ''
+        void remote.readBytes(sessionId, artifact.path, {}).then((result) => {
+          const data = result?.value?.data ?? result?.data
+          if (!active || !(data instanceof Uint8Array)) return
+          const lower = artifact.path.toLowerCase()
+          const type = lower.endsWith('.jpg') || lower.endsWith('.jpeg') ? 'image/jpeg'
+            : lower.endsWith('.webp') ? 'image/webp'
+              : lower.endsWith('.gif') ? 'image/gif'
+                : lower.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
+          url = URL.createObjectURL(new Blob([data], { type }))
+          setSrc(url)
+        }).catch((error) => { console.error('rd-workflow: image read failed', error) })
+        return () => { active = false; if (url !== '') URL.revokeObjectURL(url) }
+      }, [artifact, sessionId])
+
+      const dragHandlers = {
+        onMouseDown: (event) => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          const x = ((event.clientX - rect.left) / rect.width) * 100
+          const y = ((event.clientY - rect.top) / rect.height) * 100
+          dragRef.current = { rect, x, y }
+          setDrag({ x: pct(x), y: pct(y), w: 0, h: 0 })
+        },
+        onMouseMove: (event) => {
+          const start = dragRef.current
+          if (!start) return
+          const x = ((event.clientX - start.rect.left) / start.rect.width) * 100
+          const y = ((event.clientY - start.rect.top) / start.rect.height) * 100
+          const rect = { x: pct(Math.min(start.x, x)), y: pct(Math.min(start.y, y)), w: pct(Math.abs(x - start.x)), h: pct(Math.abs(y - start.y)) }
+          start.value = rect
+          setDrag(rect)
+        },
+        onMouseUp: () => {
+          const start = dragRef.current
+          dragRef.current = null
+          if (!start) return
+          const value = start.value !== undefined && start.value.w > 2 && start.value.h > 2
+            ? start.value
+            : { x: pct(start.x - 3), y: pct(start.y - 3), w: 6, h: 6 }
+          setDrag(null)
+          onComment({ region: value })
+        },
       }
-      if (artifact.kind === 'html') {
-        const finish = (region) => { setDrag(null); onComment({ region }) }
+      const marks = (notes ?? []).filter(note => note.region !== undefined).map((note, index) => h('div', {
+        key: `note-${index}`,
+        className: 'rd-pipe-region-rect',
+        style: { left: `${note.region.x}%`, top: `${note.region.y}%`, width: `${note.region.w}%`, height: `${note.region.h}%` },
+      }, h('span', { className: 'rd-pipe-region-num' }, `#${note.index}`)))
+      const draw = drag !== null
+        ? h('div', { className: 'rd-pipe-region-rect', style: { left: `${drag.x}%`, top: `${drag.y}%`, width: `${drag.w}%`, height: `${drag.h}%` } })
+        : null
+      const frame = (inner) => h('div', { className: 'rd-pipe-view' },
+        h('div', { className: 'rd-pipe-frame' },
+          inner,
+          h('div', { className: 'rd-pipe-region-layer', ...dragHandlers }),
+          ...marks,
+          draw))
+
+      if (artifact.kind === 'html' && typeof artifact.content === 'string' && artifact.content !== '') {
+        return frame(h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', srcDoc: artifact.content, title: artifact.label }))
+      }
+      if (artifact.kind === 'image' && src !== '') {
+        return frame(h('img', { className: 'rd-pipe-frame-inner', src, alt: artifact.label, style: { objectFit: 'contain' } }))
+      }
+      if (typeof artifact.content === 'string' && artifact.content !== '') {
         return h('div', { className: 'rd-pipe-view' },
-          h('div', { className: 'rd-pipe-frame' },
-            h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', srcDoc: artifact.content, title: artifact.label }),
-            h('div', {
-              className: 'rd-pipe-region-layer',
-              onMouseDown: (event) => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                const x = ((event.clientX - rect.left) / rect.width) * 100
-                const y = ((event.clientY - rect.top) / rect.height) * 100
-                dragRef.current = { rect, x, y }
-                setDrag({ x: pct(x), y: pct(y), w: 0, h: 0 })
-              },
-              onMouseMove: (event) => {
-                const start = dragRef.current
-                if (!start) return
-                const x = ((event.clientX - start.rect.left) / start.rect.width) * 100
-                const y = ((event.clientY - start.rect.top) / start.rect.height) * 100
-                const rect = { x: pct(Math.min(start.x, x)), y: pct(Math.min(start.y, y)), w: pct(Math.abs(x - start.x)), h: pct(Math.abs(y - start.y)) }
-                start.value = rect
-                setDrag(rect)
-              },
-              onMouseUp: () => {
-                const start = dragRef.current
-                dragRef.current = null
-                if (!start) return
-                const value = start.value !== undefined && start.value.w > 2 && start.value.h > 2
-                  ? start.value
-                  : { x: pct(start.x - 3), y: pct(start.y - 3), w: 6, h: 6 }
-                setDrag(null)
-                finish(value)
-              },
-            }),
-            (notes ?? []).map((note, index) => note.region === undefined ? null : h('div', {
-              key: `note-${index}`,
-              className: 'rd-pipe-region-rect',
-              style: { left: `${note.region.x}%`, top: `${note.region.y}%`, width: `${note.region.w}%`, height: `${note.region.h}%` },
-            }, h('span', { className: 'rd-pipe-region-num' }, `#${note.index}`))),
-            drag !== null ? h('div', { className: 'rd-pipe-region-rect', style: { left: `${drag.x}%`, top: `${drag.y}%`, width: `${drag.w}%`, height: `${drag.h}%` } }) : null))
+          h('div', { className: 'rd-pipe-text', ref: textRef, onMouseUp: () => {
+            const quote = selectionQuote(textRef.current)
+            if (quote !== '') onComment({ quote })
+          } }, h('pre', { className: 'rd-pipe-pre' }, artifact.content)))
       }
-      return h('div', { className: 'rd-pipe-view' },
-        h('div', { className: 'rd-pipe-text', ref: textRef, onMouseUp: () => {
-          const quote = selectionQuote(textRef.current)
-          if (quote !== '') onComment({ quote })
-        } }, h('pre', { className: 'rd-pipe-pre' }, artifact.content)))
+      return h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent'), artifact.path ? ` · ${artifact.path}` : '')
     }
 
-    /** Full pipeline workspace in the right sidebar: records, artifacts, gates. */
+/** Full pipeline workspace in the right sidebar: records, artifacts, gates. */
     function PipelineBody({ sessionId, useProjection, t }) {
       const flow = useProjection('rdWorkflow')
       const [draft, setDraft] = useState(null)
@@ -212,7 +245,6 @@ window.__ModuleLoader__.load({
           .map((item, i) => ({ ...item, index: i + 1 }))
           .filter(item => item.artifact === undefined || chosen === undefined || item.artifact === chosen.id)
           .filter(item => item.region !== undefined)
-        const unresolvedQuotes = (phase.feedback ?? []).filter(item => item.quote && item.resolved !== true)
         return h('section', {
           key: phase.id,
           className: `rd-pipe-phase is-${phase.status}${index === current ? ' is-current' : ''}`,
@@ -222,6 +254,27 @@ window.__ModuleLoader__.load({
           h('span', { className: 'rd-pipe-phase-label' }, `${index + 1}. ${phase.label}`),
           phase.approved ? h('span', { className: 'rd-pipe-tag ok' }, t('pipeApproved')) : null,
           index < current ? h('button', { type: 'button', className: 'rd-pipe-link', onClick: () => act(ctxRef, sessionId, `/workflow rollback ${phase.id}`, `【流程回退】我回退到「${phase.label}」阶段，请恢复该阶段的检查点（必要时先备份当前状态），确认后从该阶段继续。`) }, t('pipeRollback')) : null),
+        index === current
+          ? (draft !== null && draft.phase === phase.id
+            ? h('div', { className: 'rd-pipe-draft' },
+              h('div', { className: 'rd-pipe-target' },
+                draft.quote ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeQuote')}：「${draft.quote.slice(0, 60)}${draft.quote.length > 60 ? '…' : ''}」`) : null,
+                draft.region ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeRegion')} ${draft.region.x},${draft.region.y} ${draft.region.w}×${draft.region.h}`) : null,
+                draft.artifact ? h('span', { className: 'rd-pipe-target-chip' }, draft.artifact) : null),
+              h('textarea', {
+                className: 'rd-pipe-input', rows: 3, value: draft.text ?? '', placeholder: t('pipeFeedbackPlaceholder'),
+                onChange: (event) => setDraft({ ...draft, text: event.target.value }),
+              }),
+              h('div', { className: 'rd-pipe-actions' },
+                h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: submit }, t('pipeSendComment')),
+                h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setDraft(null) }, t('pipeCancel'))))
+            : h('div', { className: 'rd-pipe-actions' },
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(phase) }, t('pipeFeedback')),
+              h('button', {
+                type: 'button', className: 'rd-pipe-btn primary',
+                onClick: () => act(ctxRef, sessionId, '/workflow advance', `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`),
+              }, t('pipeApprove'))))
+          : null,
         recordRow(t('pipeSummary'), phase.summary),
         recordRow(t('pipePlan'), phase.plan),
         recordRow(t('pipeGate'), phase.gate),
@@ -249,16 +302,10 @@ window.__ModuleLoader__.load({
         chosen
           ? h(React.Fragment, null,
             h(ArtifactViewer, {
-              artifact: chosen, notes, t,
+              artifact: chosen, notes, t, sessionId,
               onComment: (target) => openDraft(phase, { artifact: chosen.id, ...target }),
             }),
             h('div', { className: 'rd-pipe-hint' }, t('pipeSelectHint')))
-          : null,
-        unresolvedQuotes.length > 0
-          ? h('div', { className: 'rd-pipe-fb' }, unresolvedQuotes.map((item, i) => h('div', { key: `q-${i}`, className: 'rd-pipe-fb-item' },
-            h('div', { className: 'rd-pipe-fb-head' }, h('span', null, t('pipeQuote'))),
-            h('p', { className: 'rd-pipe-fb-quote' }, `「${item.quote}」`),
-            h('div', null, item.text))))
           : null,
         (phase.feedback ?? []).length > 0
           ? h('div', { className: 'rd-pipe-fb' }, phase.feedback.map((item, i) => h('div', {
@@ -266,33 +313,13 @@ window.__ModuleLoader__.load({
             className: `rd-pipe-fb-item${item.resolved === true ? ' is-resolved' : ''}`,
           },
           h('div', { className: 'rd-pipe-fb-head' },
-            h('span', null, item.resolved === true ? `✓ ${t('pipeResolved')}` : t('pipeOpen')),
+            h('span', null, item.resolved === true ? `✓ ${t('pipeResolved')}` : t('pipeOpenState')),
             item.quote ? h('span', { className: 'rd-pipe-target-chip' }, t('pipeQuote')) : null,
             item.region ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeRegion')} ${Math.round(item.region.x)},${Math.round(item.region.y)}`) : null),
           item.quote ? h('p', { className: 'rd-pipe-fb-quote' }, `「${item.quote}」`) : null,
           h('div', null, item.text))))
           : null,
-        index === current
-          ? (draft !== null && draft.phase === phase.id
-            ? h('div', { className: 'rd-pipe-draft' },
-              h('div', { className: 'rd-pipe-target' },
-                draft.quote ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeQuote')}：「${draft.quote.slice(0, 60)}${draft.quote.length > 60 ? '…' : ''}」`) : null,
-                draft.region ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeRegion')} ${draft.region.x},${draft.region.y} ${draft.region.w}×${draft.region.h}`) : null,
-                draft.artifact ? h('span', { className: 'rd-pipe-target-chip' }, draft.artifact) : null),
-              h('textarea', {
-                className: 'rd-pipe-input', rows: 3, value: draft.text ?? '', placeholder: t('pipeFeedbackPlaceholder'),
-                onChange: (event) => setDraft({ ...draft, text: event.target.value }),
-              }),
-              h('div', { className: 'rd-pipe-actions' },
-                h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: submit }, t('pipeSendComment')),
-                h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setDraft(null) }, t('pipeCancel'))))
-            : h('div', { className: 'rd-pipe-actions' },
-              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(phase) }, t('pipeFeedback')),
-              h('button', {
-                type: 'button', className: 'rd-pipe-btn primary',
-                onClick: () => act(ctxRef, sessionId, '/workflow advance', `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`),
-              }, t('pipeApprove'))))
-          : null)
+        )
       }
 
       return h('div', { className: 'rd-pipe' },
@@ -499,7 +526,7 @@ window.__ModuleLoader__.load({
       .rd-pipe-activity-item{display:flex;gap:6px;overflow-wrap:anywhere}
       .rd-pipe-activity-tool{color:var(--dsw-alias-brand-primary);flex:0 0 auto}
       .rd-pipe-view{margin-top:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;overflow:hidden;background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1))}
-      .rd-pipe-frame{position:relative;width:100%;height:460px;overflow:hidden}
+      .rd-pipe-frame{position:relative;width:100%;height:300px;overflow:hidden}
       .rd-pipe-frame-inner{display:block;width:100%;height:100%;border:0;background:#fff}
       .rd-pipe-region-layer{position:absolute;inset:0;cursor:crosshair;background:transparent}
       .rd-pipe-region-rect{position:absolute;border:1px dashed var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);pointer-events:none}
