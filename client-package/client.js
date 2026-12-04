@@ -764,7 +764,7 @@ window.__ModuleLoader__.load({
       .rd-pipe-btn.primary:disabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-caption);border-color:var(--dsw-alias-border-l1)}
       .rd-pipe-activity summary{cursor:pointer}
       .rd-pipe-btn.primary{border-color:transparent;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-inverse,var(--dsw-alias-bg-layer-1))}
-      .rd-pipe-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;min-height:100%;padding:20px 16px;color:var(--dsw-alias-label-caption);font-family:inherit;font-size:12px;line-height:18px}
+      .rd-pipe-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:100%;padding:20px 16px;color:var(--dsw-alias-label-caption);font-family:inherit;font-size:12px;line-height:18px}
       .rd-pipe-empty-title{color:var(--dsw-alias-label-primary);font-size:13px;font-weight:600}
       .rd-pipe-empty-cmd{padding:4px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px}
       .rd-pipe-footnote{color:var(--dsw-alias-label-caption);font-size:12px;line-height:17px}
@@ -795,7 +795,7 @@ window.__ModuleLoader__.load({
       .rd-pipe-openpage{margin-top:6px;align-self:flex-start}
       .rd-pipe-modes{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--dsw-alias-border-l1)}
 
-      .rd-pipe{padding:0}
+      .rd-pipe{container-type:inline-size;padding:0;box-sizing:border-box}
       .rd-pipe.is-detail{animation:rd-slide 180ms ease}
       @keyframes rd-slide{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
       @keyframes rd-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -825,7 +825,7 @@ window.__ModuleLoader__.load({
 
       .rd-pipe-head{gap:8px}
       .rd-pipe-head-main .rd-pipe-goal{margin-top:1px;font-size:11px}
-      @media (max-width: 400px) {
+      @container (max-width: 400px) {
         .rd-flow-node-hint,.rd-flow-pass{display:none}
         .rd-flow-node-label{white-space:normal;line-height:16px}
         .rd-flow-node{gap:8px;padding:6px 8px}
