@@ -17,8 +17,8 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: 'What should change in this step? The agent only reworks this step and waits for your confirmation.',
       pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
-      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeTextModeHint: 'Region picking is off: select text in the page, copy it, and paste it into the quote field below.', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
-      pipeQuote: 'Selected passage', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open',
+      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'History and branches', flowCurrentPass: 'This pass', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
+      pipeQuote: 'Selected passage', pipeArtifact: 'artifact', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open',
       pipeNoContent: 'No inline preview (path only)', pipeLoadingPage: 'Loading the comparison page…', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeRollbackConfirm: 'Roll back to this step? Downstream approvals and records are cleared, and the current branch is kept as abandoned.', pipeFeedbackOpen: 'Resolve the open change requests before confirming this step.', pipeGateMissing: 'Record a gate before confirming this phase.',
     }
@@ -34,8 +34,8 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
-      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeTextModeHint: '已切到文字模式：在页面里选中文字并复制，粘贴到下面的「引用段落」输入框。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
-      pipeQuote: '选中段落', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理',
+      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '历史与分支', flowCurrentPass: '本轮', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
+      pipeQuote: '选中段落', pipeArtifact: '产物', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理',
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
     }
@@ -117,7 +117,13 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Render one artifact: interactive HTML, image, or selectable text, plus region selection. */
+    /** Inject a tiny bridge so a sandboxed page can hand its selected text to the pane. */
+    function withQuoteBridge(html) {
+      const script = '<script>(function(){document.addEventListener("mouseup",function(){try{var s=window.getSelection();var q=s&&s.toString().trim();if(q)parent.postMessage({__rdQuote:q.slice(0,500)},"*")}catch(e){}})})();</script>'
+      return html.includes('</body>') ? html.replace('</body>', `${script}</body>`) : `${html}${script}`
+    }
+
+/** Render one artifact: interactive HTML, image, or selectable text, plus region selection. */
     function ArtifactViewer({ artifact, notes, draftRegion, tall, t, sessionId, onComment }) {
       const [drag, setDrag] = useState(null)
       const [src, setSrc] = useState('')
@@ -125,6 +131,7 @@ window.__ModuleLoader__.load({
       const [pageSrc, setPageSrc] = useState('')
       const [pageLoading, setPageLoading] = useState(false)
       const [mode, setMode] = useState('region')
+      useEffect(() => { setMode('region') }, [artifact.id])
       const dragRef = useRef(null)
       const textRef = useRef(null)
 
@@ -172,12 +179,23 @@ window.__ModuleLoader__.load({
           if (result?.ok === false) { console.error('rd-workflow: artifact read failed', result.error); return }
           const data = result?.value?.data ?? result?.data
           if (!active || !(data instanceof Uint8Array)) return
-          url = URL.createObjectURL(new Blob([data], { type: 'text/html;charset=utf-8' }))
+          const html = withQuoteBridge(new TextDecoder('utf-8').decode(data))
+          url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
           setPageSrc(url)
         }).catch((error) => { console.error('rd-workflow: artifact read failed', error) })
           .finally(() => { if (active) setPageLoading(false) })
         return () => { active = false; if (url !== '') URL.revokeObjectURL(url) }
       }, [artifact.id, artifact.kind, artifact.path, artifact.content, sessionId])
+
+      useEffect(() => {
+        const listener = (event) => {
+          if (typeof event.data?.__rdQuote !== 'string') return
+          const quote = event.data.__rdQuote.trim()
+          if (quote !== '') onComment({ quote })
+        }
+        window.addEventListener('message', listener)
+        return () => window.removeEventListener('message', listener)
+      }, [onComment])
 
       const dragHandlers = {
         onMouseDown: (event) => {
@@ -233,7 +251,7 @@ window.__ModuleLoader__.load({
 
       if (artifact.kind === 'html') {
         const source = typeof artifact.content === 'string' && artifact.content !== ''
-          ? { srcDoc: artifact.content }
+          ? { srcDoc: withQuoteBridge(artifact.content) }
           : pageSrc !== '' ? { src: pageSrc } : null
         if (source === null) {
           return h('div', { className: 'rd-pipe-artifact-empty' },
@@ -286,13 +304,29 @@ window.__ModuleLoader__.load({
     function FlowView({ flow, t, onOpen }) {
       const position = flowPosition(flow)
       const trail = flow.trail ?? [{ phase: flow.phases[position?.current ?? 0]?.id, status: 'current' }]
+      const lastCurrent = trail.reduce((found, entry, index) => (entry.status === 'current' ? index : found), 0)
+      const history = trail.slice(0, lastCurrent)
+      const currentPass = trail.slice(lastCurrent)
       const currentRef = useRef(null)
       useEffect(() => {
         const node = currentRef.current
         if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center' })
       }, [flow.current, trail.length])
-      const pending = flow.phases.filter(phase => !trail.some(entry => entry.phase === phase.id))
+      const openCount = (id) => (flow.phases.find(phase => phase.id === id)?.feedback ?? []).filter(item => item.resolved !== true).length
+      const pending = flow.phases.filter(phase => !currentPass.some(entry => entry.phase === phase.id))
       const labelOf = (id) => flow.phases.find(phase => phase.id === id)?.label ?? id
+      const node = (entry, key, index, isCurrent, compact) => h('button', {
+        key,
+        type: 'button',
+        ref: isCurrent ? currentRef : null,
+        className: `rd-flow-node is-${entry.status}${isCurrent ? ' is-current' : ''}${compact ? ' is-compact' : ''}`,
+        onClick: () => onOpen(entry.phase),
+      },
+      h('span', { className: 'rd-flow-node-dot' }, entry.status === 'done' ? '✓' : entry.status === 'abandoned' ? '↩' : '●'),
+      h('span', { className: 'rd-flow-node-label' }, compact ? labelOf(entry.phase) : `${index + 1}. ${labelOf(entry.phase)}`),
+      entry.status === 'abandoned' ? h('span', { className: 'rd-flow-node-tag' }, t('flowAbandoned')) : null,
+      openCount(entry.phase) > 0 ? h('span', { className: 'rd-flow-node-tag is-open' }, `${openCount(entry.phase)} ${t('pipeOpenState')}`) : null,
+      isCurrent ? h('span', { className: 'rd-flow-node-hint' }, t('flowOpenDetail')) : null)
       return h('div', { className: 'rd-flow' },
         h('style', null, css),
         h('div', { className: 'rd-pipe-head' },
@@ -302,32 +336,26 @@ window.__ModuleLoader__.load({
           h('div', { className: 'rd-pipe-meta' }, `${position.index}/${position.total}${flow.paused ? ` · ${t('pipePaused')}` : ''}`)),
         h('div', { className: 'rd-pipe-toolbar' },
           h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause'))),
-        h('div', { className: 'rd-flow-track' },
-          trail.map((entry, index) => {
-            const isCurrent = entry.status === 'current'
-            return h('button', {
-              key: `${entry.phase}-${index}`,
-              type: 'button',
-              ref: isCurrent ? currentRef : null,
-              className: `rd-flow-node is-${entry.status}`,
-              onClick: () => onOpen(entry.phase),
-            },
-            h('span', { className: 'rd-flow-node-dot' }, entry.status === 'done' ? '✓' : entry.status === 'abandoned' ? '↩' : '●'),
-            h('span', { className: 'rd-flow-node-label' }, index + 1 === position.index ? labelOf(entry.phase) : `${labelOf(entry.phase)}`),
-            entry.status === 'abandoned' ? h('span', { className: 'rd-flow-node-tag' }, t('flowAbandoned')) : null,
-            isCurrent ? h('span', { className: 'rd-flow-node-hint' }, t('flowOpenDetail')) : null)
-          }),
-          pending.length > 0
-            ? h(React.Fragment, null,
-              h('div', { className: 'rd-flow-section' }, t('flowPending')),
+        history.length > 0
+          ? h('details', { className: 'rd-flow-history' },
+            h('summary', null, `${t('flowHistory')} (${history.length})`),
+            history.map((entry, index) => node(entry, `h-${index}`, index, false, true)))
+          : null,
+        h('div', { className: 'rd-flow-section' }, t('flowCurrentPass')),
+        h('div', { className: 'rd-flow-track' }, currentPass.map((entry, index) => node(entry, `p-${index}`, index, entry.status === 'current', false))),
+        pending.length > 0
+          ? h(React.Fragment, null,
+            h('div', { className: 'rd-flow-section' }, t('flowPending')),
+            h('div', { className: 'rd-flow-track' },
               pending.map(phase => h('div', { key: phase.id, className: 'rd-flow-node is-pending' },
                 h('span', { className: 'rd-flow-node-dot' }, '○'),
-                h('span', { className: 'rd-flow-node-label' }, phase.label))))
-            : null),
+                h('span', { className: 'rd-flow-node-label' }, phase.label),
+                openCount(phase.id) > 0 ? h('span', { className: 'rd-flow-node-tag is-open' }, `${openCount(phase.id)} ${t('pipeOpenState')}`) : null))))
+          : null,
         flow.checkpoint ? h('div', { className: 'rd-pipe-checkpoint' }, `${t('flowCheckpoint')}: ${flow.checkpoint}`) : null)
     }
 
-/** Full pipeline workspace in the right sidebar: records, artifacts, gates. */
+    /** Full pipeline workspace in the right sidebar: records, artifacts, gates. */
     function PipelineBody({ sessionId, useProjection, t }) {
       const flow = useProjection('rdWorkflow')
       const [draft, setDraft] = useState(null)
@@ -393,8 +421,8 @@ window.__ModuleLoader__.load({
             ? h('div', { className: 'rd-pipe-draft', ref: draftRef },
               h('div', { className: 'rd-pipe-target' },
                 draft.quote ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeQuote')}：「${draft.quote.slice(0, 60)}${draft.quote.length > 60 ? '…' : ''}」`) : null,
-                draft.region ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeRegion')} ${draft.region.x},${draft.region.y} ${draft.region.w}×${draft.region.h}`) : null,
-                draft.artifact ? h('span', { className: 'rd-pipe-target-chip' }, draft.artifact) : null),
+                draft.region ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeRegion')} ${draft.region.x}%,${draft.region.y}% · ${draft.region.w}×${draft.region.h}%`) : null,
+                draft.artifact ? h('span', { className: 'rd-pipe-target-chip' }, (phase.artifacts ?? []).find(item => item.id === draft.artifact)?.label ?? t('pipeArtifact')) : null),
               h('input', {
                 className: 'rd-pipe-input', value: draft.quote ?? '', placeholder: t('pipeQuotePlaceholder'),
                 'aria-label': t('pipeQuote'),
@@ -405,7 +433,7 @@ window.__ModuleLoader__.load({
                 onChange: (event) => setDraft({ ...draft, text: event.target.value }),
               }),
               h('div', { className: 'rd-pipe-actions' },
-                h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: submit }, t('pipeSendComment')),
+                h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: (draft.text ?? '').trim() === '', onClick: submit }, t('pipeSendComment')),
                 h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setDraft(null) }, t('pipeCancel'))))
             : h('div', { className: 'rd-pipe-actions' },
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(phase) }, t('pipeFeedback')),
@@ -678,6 +706,10 @@ window.__ModuleLoader__.load({
       .rd-flow-node.is-current .rd-flow-node-dot{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-inverse,#fff)}
       .rd-flow-node.is-abandoned{margin-left:22px;border-left:2px dashed var(--dsw-alias-border-l1);border-radius:0 10px 10px 0;color:var(--dsw-alias-label-caption);font-style:italic}
       .rd-flow-node.is-pending{color:var(--dsw-alias-label-caption);opacity:.78;cursor:default}
+      .rd-flow-node.is-compact{min-height:28px;padding:4px 8px}
+      .rd-flow-history{margin-bottom:4px}
+      .rd-flow-history summary{cursor:pointer;color:var(--dsw-alias-label-caption);font-size:11px}
+      .rd-flow-node-tag.is-open{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary))}
       .rd-flow-node-hint{margin-left:auto;color:var(--dsw-alias-brand-primary);font-size:10px;font-weight:500}
       .rd-flow-section{color:var(--dsw-alias-label-caption);font-size:10px;letter-spacing:.04em;text-transform:uppercase}
       .rd-flow-back{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 6px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11px;cursor:pointer}

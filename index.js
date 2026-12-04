@@ -382,6 +382,7 @@ function reduceWorkflow(state, args) {
   if (action === 'goto') {
     const index = phaseIndex(state, args.phase)
     if (index < 0 || index === state.current) return state
+    if (args.fromUser !== true && index > state.current) return state
     if (args.fromUser === true && index > state.current) return state
     const phases = args.fromUser === true
       ? state.phases.map((phase, i) => {
@@ -455,6 +456,20 @@ function reduceWorkflow(state, args) {
     const text = typeof args.note === 'string' ? args.note.trim() : ''
     if (text === '') return state
     const reopen = phase.approved === true ? { approved: false } : {}
+    if (index !== state.current && args.fromUser === true) {
+      // Reviewing a step behind the current one reopens it: the branch after it
+      // is abandoned and the step must pass the gate again.
+      const phases = state.phases.map((item, i) => i === index
+        ? { ...item, approved: false }
+        : i > index ? { ...item, approved: false, gate: '', summary: '', plan: '', evidence: [] } : item)
+      const entryReopen = { text, source: 'user', resolved: false }
+      if (typeof args.artifact === 'string' && args.artifact !== '') entryReopen.artifact = args.artifact
+      if (typeof args.quote === 'string' && args.quote.trim() !== '') entryReopen.quote = args.quote.trim().slice(0, 500)
+      const regionReopen = normalizeRegion(args.region)
+      if (regionReopen !== undefined) entryReopen.region = regionReopen
+      const base = { ...state, phases }
+      return moveTo({ ...base, phases: base.phases.map((item, i) => i === index ? { ...item, feedback: [...item.feedback, entryReopen].slice(-FEEDBACK_LIMIT) } : item) }, index, { abandon: true })
+    }
     const entry = { text, source: args.fromUser === true ? 'user' : 'agent', resolved: false }
     if (typeof args.artifact === 'string' && args.artifact !== '') entry.artifact = args.artifact
     if (typeof args.quote === 'string' && args.quote.trim() !== '') entry.quote = args.quote.trim().slice(0, 500)
@@ -934,6 +949,14 @@ export function applyWithMode(ctx, mode = 'standard') {
             }
             const agent = exec.agent
             if (agent === undefined) throw new Error('pipeline requires an owning agent session')
+            if (args?.action === 'resolve') {
+              const current = await readState(agent.session)
+              const index = typeof args.phase === 'string' ? phaseIndex(current ?? blankState(), args.phase) : (current?.current ?? 0)
+              const items = current?.phases?.[index]?.feedback ?? []
+              if (!Number.isInteger(args.target) || args.target < 0 || args.target >= items.length) {
+                throw new Error('pipeline: resolve target is not an existing feedback index for that phase')
+              }
+            }
             // The loop appends `tool/call` before dispatch, so the projection
             // already folded this call: read the state, never apply it twice.
             return pipelineValue(await readState(agent.session))
@@ -978,7 +1001,8 @@ export function applyWithMode(ctx, mode = 'standard') {
             const suffix = state?.paused ? ' · 已暂停' : ''
             const goal = state?.goal ? `\n目标：${state.goal}` : ''
             if (action.action === 'feedback') {
-              const target = state?.phases?.[state.current]
+              const fbIndex = typeof action.phase === 'string' ? phaseIndex(state ?? blankState(), action.phase) : (state?.current ?? 0)
+              const target = state?.phases?.[fbIndex] ?? state?.phases?.[state?.current ?? 0]
               const scope = action.quote ? '（针对选中段落）' : action.region ? '（针对框选区域）' : ''
               return { kind: 'success', text: `已记录修改意见（${target?.label ?? action.phase}）${scope}${suffix}\n下一步：让 agent 只改这一步的产物，改完你确认后再 /workflow advance。` }
             }
