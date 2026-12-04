@@ -372,6 +372,7 @@ function reduceWorkflow(state, args) {
     // A phase without a recorded gate cannot pass, and only the human may
     // approve one; the model advances only an already approved phase.
     if ((state.phases[from]?.gate ?? '') === '') return state
+    if ((state.phases[from]?.feedback ?? []).some(item => item.resolved !== true)) return state
     if (args.fromUser !== true && state.phases[from]?.approved !== true) return state
     const phases = args.fromUser === true
       ? state.phases.map((phase, i) => (i === from ? { ...phase, approved: true } : phase))
@@ -383,7 +384,13 @@ function reduceWorkflow(state, args) {
     if (index < 0 || index === state.current) return state
     if (args.fromUser === true && index > state.current) return state
     const phases = args.fromUser === true
-      ? state.phases.map((phase, i) => (i === index ? { ...phase, approved: false } : phase))
+      ? state.phases.map((phase, i) => {
+        if (i === index) return { ...phase, approved: false }
+        if (i > index) {
+          return { ...phase, approved: false, gate: '', summary: '', plan: '', evidence: [] }
+        }
+        return phase
+      })
       : state.phases
     return moveTo({ ...state, phases }, index, { abandon: args.fromUser === true })
   }
@@ -447,12 +454,13 @@ function reduceWorkflow(state, args) {
   if (action === 'feedback') {
     const text = typeof args.note === 'string' ? args.note.trim() : ''
     if (text === '') return state
+    const reopen = phase.approved === true ? { approved: false } : {}
     const entry = { text, source: args.fromUser === true ? 'user' : 'agent', resolved: false }
     if (typeof args.artifact === 'string' && args.artifact !== '') entry.artifact = args.artifact
     if (typeof args.quote === 'string' && args.quote.trim() !== '') entry.quote = args.quote.trim().slice(0, 500)
     const region = normalizeRegion(args.region)
     if (region !== undefined) entry.region = region
-    return replace({ feedback: [...phase.feedback, entry].slice(-FEEDBACK_LIMIT) })
+    return replace({ feedback: [...phase.feedback, entry].slice(-FEEDBACK_LIMIT), ...reopen })
   }
   if (action === 'resolve') {
     const target = Number(args.target)
@@ -495,7 +503,7 @@ function commandToAction(rawInput) {
   if (verb === 'advance') return { action: 'advance', phase: rest[0], fromUser: true }
   if (verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
-  if (verb === 'choose') return { action: 'choose', artifact: rest[0], fromUser: true }
+  if (verb === 'choose') return { action: 'choose', phase: rest.length > 1 ? rest[0] : undefined, artifact: rest.length > 1 ? rest[1] : rest[0], fromUser: true }
   if (verb === 'feedback') {
     const raw = typeof rawInput === 'string' ? rawInput.trim() : ''
     // Keep the JSON payload byte-for-byte: joining split parts would flatten
@@ -975,10 +983,11 @@ export function applyWithMode(ctx, mode = 'standard') {
               return { kind: 'success', text: `已记录修改意见（${target?.label ?? action.phase}）${scope}${suffix}\n下一步：让 agent 只改这一步的产物，改完你确认后再 /workflow advance。` }
             }
             if (action.action === 'choose') {
-              const target = state?.phases?.[state.current]
+              const chooseIndex = typeof action.phase === 'string' ? phaseIndex(state ?? blankState(), action.phase) : (state?.current ?? 0)
+              const target = state?.phases?.[chooseIndex]
               const chosen = target?.artifacts?.find(item => item.id === action.artifact)
-              if (!chosen) return { kind: 'error', text: `没有 artifact ${action.artifact}（先看 /workflow status 里的 artifacts）` }
-              return { kind: 'success', text: `已选择：${chosen.label}（${chosen.id}）` }
+              if (!chosen) return { kind: 'error', text: `「${target?.label ?? action.phase}」没有产物 ${action.artifact}` }
+              return { kind: 'success', text: `已在「${target.label}」选择：${chosen.label}` }
             }
             if (action.action === 'advance') {
               // `command/run` is logged before the handler, so `state` already
@@ -992,6 +1001,9 @@ export function applyWithMode(ctx, mode = 'standard') {
               if (target >= 0 && !moved) {
                 if (state?.current !== target) {
                   return { kind: 'error', text: '只能确认当前阶段；这条命令指向的不是当前阶段，未做改动。' }
+                }
+                if ((state?.phases?.[target]?.feedback ?? []).some(item => item.resolved !== true)) {
+                  return { kind: 'error', text: '这一阶段还有未解决的修改意见；先处理完并让它标记为已解决，再确认。' }
                 }
                 return { kind: 'error', text: '这一阶段还没有记录「为什么能过」（gate），或已经确认过。先让 agent 用 pipeline update 补上 gate，再确认。' }
               }

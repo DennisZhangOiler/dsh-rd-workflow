@@ -270,6 +270,8 @@ test('phase records, artifacts, feedback and user approval fold from core events
   assert.equal(state.phases[0].feedback[0].source, 'user')
   assert.equal(state.phases[0].approved, false, 'feedback never approves a phase')
 
+  assert.equal(unit.apply(state, commandRun(' advance goal')), state, 'open feedback blocks confirmation')
+  state = unit.apply(state, toolCall({ action: 'resolve', phase: 'goal', target: 0 }))
   state = unit.apply(state, commandRun(' advance goal'))
   assert.equal(state.phases[0].approved, true, 'only the human command approves the gate')
   assert.equal(state.current, 1)
