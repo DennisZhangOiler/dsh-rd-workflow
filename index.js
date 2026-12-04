@@ -956,6 +956,9 @@ export function applyWithMode(ctx, mode = 'standard') {
               // reflects the attempt: a confirmed phase names itself here and
               // the fold only moved when its gate existed.
               const target = typeof action.phase === 'string' ? phaseIndex(state ?? blankState(), action.phase) : -1
+              if (target < 0) {
+                return { kind: 'error', text: '用法：/workflow advance <phase-id>（phase-id 见 /workflow status）' }
+              }
               const moved = target >= 0 && state?.phases?.[target]?.approved === true && state.current !== target
               if (target >= 0 && !moved) {
                 if (state?.current !== target) {

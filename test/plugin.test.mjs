@@ -370,6 +370,8 @@ test('workflow advance narrates success for the confirmed phase and refuses an e
   assert.match(ok.text, /已确认「目标与范围」，进入「契约与验收」（2\/7）/u)
   const wrong = await confirmedCommands.find(item => item.name === 'workflow').handler(invocation(' advance contract'))
   assert.equal(wrong.kind, 'error', 'confirming a non-current phase is refused')
+  const bogus = await confirmedCommands.find(item => item.name === 'workflow').handler(invocation(' advance bogus'))
+  assert.equal(bogus.kind, 'error', 'an unknown phase id is not a success')
 })
 
 test('a bare user advance is a no-op and reports usage', () => {
