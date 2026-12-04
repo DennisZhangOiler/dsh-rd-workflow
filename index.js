@@ -193,15 +193,25 @@ function blankState(goal) {
     current: 0,
     paused: false,
     checkpoint: '',
+    trail: [{ phase: PHASES[0].id, status: 'current' }],
   }
 }
 
-/** Mark one phase current and every earlier phase done, later ones pending. */
-function moveTo(state, index) {
+/**
+ * Move to one phase. Forward movement closes the previous trail entry as
+ * `done`; a rollback marks it `abandoned` so the flow view can draw the branch
+ * that was left behind without losing completed history.
+ */
+function moveTo(state, index, options = {}) {
+  const trail = (state.trail ?? []).map(entry => (
+    entry.status === 'current' ? { ...entry, status: options.abandon === true ? 'abandoned' : 'done' } : entry
+  ))
+  trail.push({ phase: state.phases[index].id, status: 'current' })
   return {
     ...state,
     current: index,
     paused: false,
+    trail,
     phases: state.phases.map((phase, i) => ({
       ...phase,
       status: i < index ? 'done' : i === index ? 'current' : 'pending',
@@ -374,7 +384,7 @@ function reduceWorkflow(state, args) {
     const phases = args.fromUser === true
       ? state.phases.map((phase, i) => (i === index ? { ...phase, approved: false } : phase))
       : state.phases
-    return moveTo({ ...state, phases }, index)
+    return moveTo({ ...state, phases }, index, { abandon: args.fromUser === true })
   }
   if (action === 'pause') return state.paused ? state : { ...state, paused: true }
   if (action === 'resume') return state.paused ? { ...state, paused: false } : state
@@ -555,7 +565,7 @@ function pipelineValueSchema() {
   return {
     type: 'object',
     additionalProperties: false,
-    required: ['started', 'goal', 'current', 'total', 'phase', 'paused', 'checkpoint', 'approved', 'phases'],
+    required: ['started', 'goal', 'current', 'total', 'phase', 'paused', 'checkpoint', 'approved', 'trail', 'phases'],
     properties: {
       started: { type: 'boolean' },
       goal: { type: 'string' },
@@ -565,6 +575,15 @@ function pipelineValueSchema() {
       paused: { type: 'boolean' },
       checkpoint: { type: 'string' },
       approved: { type: 'boolean' },
+      trail: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['phase', 'status'],
+          properties: { phase: { type: 'string' }, status: { type: 'string' } },
+        },
+      },
       phases: {
         type: 'array',
         items: {
@@ -647,6 +666,7 @@ function pipelineValue(state) {
     paused: state?.paused ?? false,
     checkpoint: state?.checkpoint ?? '',
     approved: phases[current]?.approved === true,
+    trail: (state?.trail ?? [{ phase: PHASES[0].id, status: 'current' }]).map(entry => ({ phase: entry.phase, status: entry.status })),
     phases: phases.map(phase => ({
       id: phase.id,
       label: phase.label,
@@ -753,6 +773,7 @@ const workflowStateSchema = z.object({
   current: z.number().int().nonnegative(),
   paused: z.boolean(),
   checkpoint: z.string(),
+  trail: z.array(z.object({ phase: z.string(), status: z.enum(['current', 'done', 'abandoned']) })),
 }).nullable()
 
 /**

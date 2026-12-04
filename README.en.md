@@ -240,7 +240,8 @@ Two drivers write the same state:
 
 In the UI:
 
-- The composer row's **流程** chip opens the **Pipeline pane in the right sidebar** (not a small floating card).
+- The composer row's **流程** chip opens the **pipeline route page** in the right sidebar: only the flow itself — completed steps checked, the current step highlighted and centred, future steps greyed, and steps abandoned by a rollback drawn as a separate branch marked "left behind".
+- Clicking a step node opens that step's **detail page** (a new page with a back control): records, artifacts, feedback, quoting/editing/discussion and the confirmation gate live there. For a UI step with a generated comparison page, the detail page embeds it full-size and supports boxed-region or selected-text feedback.
 - Each phase is a card: status, **what was done** (summary), **how it was planned** (plan), **why it may pass** (gate + evidence), **system activity** (the tools and actions that phase actually used, independent of the agent's own account), **artifacts** (e.g. three UI directions; click one to choose), and past change requests.
 - Artifacts support two targeted review modes: markdown/text lets you **select a passage**; an HTML design renders in an inline preview where you **drag a box** over the region. Feedback carries the quote or coordinates, and the agent reworks only that phase until you approve.
 - The current phase offers **Change requests** (sent to the agent, which reworks only that phase and waits for you) and **Approve and continue**; finished phases offer **Roll back to here**.

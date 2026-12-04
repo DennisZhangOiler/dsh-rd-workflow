@@ -25,6 +25,7 @@ All notable changes to this project are documented here. The format follows
   artifacts (design options, documents) and past change requests — with
   rollback, per-phase change requests, and an explicit "approve and continue"
   gate. Only the human action marks a phase approved.
+- **Flow page and step pages**: the pane now shows only the route (completed / current / future greyed, abandoned rollback branches drawn beside it). Clicking a step opens its own detail page with the records, artifacts, feedback and gate actions; UI steps embed the generated comparison page for region/text comments.
 - **System activity per phase**: tool calls are folded into a bounded activity
   log on the phase they belong to, so "what happened" is recorded even when
   the agent forgets to narrate it.

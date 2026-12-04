@@ -220,6 +220,7 @@ test('pipeline projection folds core events and never a plugin event', () => {
   const advanced = unit.apply(gated, commandRun(' advance goal'))
   assert.equal(advanced.current, 1)
   assert.equal(advanced.phases[0].approved, true)
+  assert.deepEqual(advanced.trail.map(entry => entry.status), ['done', 'current'])
   assert.equal(unit.apply(started, commandRun(' advance goal')), started, 'a phase without a gate cannot pass')
   // Invalid input and unrelated events keep the reference: no downstream work.
   assert.equal(unit.apply(advanced, toolCall({ action: 'goto', phase: 'nope' })), advanced)
@@ -238,6 +239,8 @@ test('pipeline projection folds core events and never a plugin event', () => {
   const rolledBack = unit.apply(resumed, commandRun(' rollback contract'))
   assert.equal(rolledBack.current, 1)
   assert.equal(rolledBack.phases[0].status, 'done')
+  assert.equal(rolledBack.trail.at(-1).status, 'current')
+  assert.equal(rolledBack.trail.at(-2).status, 'abandoned')
   assert.equal(rolledBack.phases[1].status, 'current')
   assert.equal(unit.apply(paused, commandRun(' pause')), paused, 'pause is idempotent')
 })
@@ -411,7 +414,7 @@ test('client bundle keeps the pipeline surfaces and writes no plugin event', () 
     'rd-flow-chip', 'rd-flow-badge',
     'sidebar.session.row.trailing', 'conversation.input.left',
     'sidebar.right.pane.tab', 'sidebar.right.pane.tab.title', 'sidebarRightTabs',
-    'openTabFromTarget', 'rd-pipe', 'useProjection', 'rd-pipe-region-layer', 'rd-pipe-region-num', 'selectionQuote', 'pipeActivity', 'pipeOpenState', 'readBytes', 'resolve',
+    'openTabFromTarget', 'rd-pipe', 'useProjection', 'rd-flow-node', 'flowAbandoned', 'rd-pipe-openpage', 'rd-pipe-region-layer', 'rd-pipe-region-num', 'selectionQuote', 'pipeActivity', 'pipeOpenState', 'readBytes', 'resolve',
     '--dsw-alias-', 'projectionValues', 'rdWorkflow',
   ]) assert.ok(client.includes(marker), `client.js is missing ${marker}`)
   assert.ok(!client.includes('rd-workflow/state'), 'client must not reference a plugin-owned event')
