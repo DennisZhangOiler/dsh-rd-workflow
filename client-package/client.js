@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: 'What should change in this step? The agent only reworks this step and waits for your confirmation.',
       pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
-      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'History and branches', flowCurrentPass: 'This pass', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowHistoryNote: 'records were cleared when the step was reopened', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeZoom: 'Scale', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
+      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'History and branches', flowCurrentPass: 'This pass', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowChosen: 'selected', flowOptions: 'options', flowHistoryNote: 'records were cleared when the step was reopened', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeZoom: 'Scale', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
       pipeQuote: 'Selected passage', pipeArtifact: 'artifact', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open', pipeCopyCmd: 'Copy the command template', pipeCopied: 'Copied', pipeConfirm: 'Roll back',
       pipeNoContent: 'No inline preview (path only)', pipeLoadingPage: 'Loading the comparison page…', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeRollbackConfirm: 'Roll back to this step? Downstream approvals and records are cleared, and the current branch is kept as abandoned.', pipeFeedbackOpen: 'Resolve the open change requests before confirming this step.', pipeGateMissing: 'Record a gate before confirming this phase.',
@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
-      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '历史与分支', flowCurrentPass: '本轮', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowHistoryNote: '重开时这些记录已清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
+      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '历史与分支', flowCurrentPass: '本轮', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '重开时这些记录已清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
       pipeQuote: '选中段落', pipeArtifact: '产物', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理', pipeCopyCmd: '复制命令模板', pipeCopied: '已复制', pipeConfirm: '确认回退',
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
@@ -351,7 +351,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'rd-pipe-head' },
           h('div', null, h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
           h('div', { className: 'rd-pipe-meta' }, `${position.index}/${position.total}${flow.paused ? ` · ${t('pipePaused')}` : ''}`)),
-        h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round(((position.index - 1) / position.total) * 100)}%` } })),
+        h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round((position.index / position.total) * 100)}%` } })),
         h('div', { className: 'rd-pipe-toolbar' },
           h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause'))),
         history.length > 0
@@ -404,7 +404,10 @@ window.__ModuleLoader__.load({
       if (!position) {
         return h('div', { className: 'rd-pipe-empty' },
           h('style', null, css),
-          h('div', { className: 'rd-pipe-empty-mark' }, '⌁'),
+          h('div', { className: 'rd-pipe-empty-mark' },
+            h('svg', { width: 22, height: 22, viewBox: '0 0 22 22', fill: 'none', 'aria-hidden': true },
+              h('circle', { cx: 11, cy: 11, r: 8, stroke: 'currentColor', strokeWidth: 1.5 }),
+              h('path', { d: 'M11 6.5v5l3 2', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }))),
           h('div', { className: 'rd-pipe-empty-title' }, t('pipeEmpty')),
           h('code', { className: 'rd-pipe-empty-cmd' }, '/workflow start <goal>'),
           h('button', {
@@ -524,7 +527,8 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rd-arte-head' },
               h('span', { className: 'rd-arte-letter' }, String.fromCharCode(65 + Math.max(0, artifacts.findIndex(item => item.id === chosen.id)))),
               h('strong', { className: 'rd-arte-title' }, chosen.label),
-              isChosen === chosen.id ? h('span', { className: 'rd-pipe-tag ok' }, t('pipeApproved')) : null),
+              isChosen === chosen.id ? h('span', { className: 'rd-pipe-tag ok' }, t('flowChosen')) : null,
+              artifacts.length > 1 ? h('span', { className: 'rd-pipe-checkpoint' }, `${Math.max(1, artifacts.findIndex(item => item.id === chosen.id) + 1)}/${artifacts.length} ${t('flowOptions')}`) : null),
             h(ArtifactViewer, {
               artifact: chosen, notes, t, sessionId, tall: true,
               draftRegion: draft !== null && draft.phase === phase.id && draft.artifact === chosen.id ? draft.region : null,
@@ -565,10 +569,10 @@ window.__ModuleLoader__.load({
         h('style', null, css),
         h('div', { className: 'rd-pipe-head' },
           h('button', { type: 'button', className: 'rd-flow-back', onClick: () => setView({ kind: 'flow' }) }, `← ${t('flowBack')}`),
-          h('div', { className: 'rd-pipe-title' }, detailPhase.label),
+          h('div', { className: 'rd-pipe-head-main' },
+            h('div', { className: 'rd-pipe-title' }, detailPhase.label),
+            h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
           h('div', { className: 'rd-pipe-meta' }, `${detailIndex + 1}/${phases.length}`)),
-        h('div', { className: 'rd-pipe-head' },
-          h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
         rollbackTarget !== null
           ? h('div', { className: 'rd-pipe-confirm' },
             h('div', null, t('pipeRollbackConfirm')),
@@ -760,7 +764,7 @@ window.__ModuleLoader__.load({
       .rd-pipe-btn.primary:disabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-caption);border-color:var(--dsw-alias-border-l1)}
       .rd-pipe-activity summary{cursor:pointer}
       .rd-pipe-btn.primary{border-color:transparent;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-inverse,var(--dsw-alias-bg-layer-1))}
-      .rd-pipe-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;min-height:60%;padding:20px 16px;color:var(--dsw-alias-label-caption);font-family:inherit;font-size:12px;line-height:18px}
+      .rd-pipe-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;min-height:100%;padding:20px 16px;color:var(--dsw-alias-label-caption);font-family:inherit;font-size:12px;line-height:18px}
       .rd-pipe-empty-title{color:var(--dsw-alias-label-primary);font-size:13px;font-weight:600}
       .rd-pipe-empty-cmd{padding:4px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px}
       .rd-pipe-footnote{color:var(--dsw-alias-label-caption);font-size:12px;line-height:17px}
@@ -796,7 +800,7 @@ window.__ModuleLoader__.load({
       @keyframes rd-slide{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
       @keyframes rd-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
       .rd-pipe-head{position:sticky;top:0;z-index:3;align-items:center;padding:12px;background:var(--dsw-alias-bg-layer-1);border-bottom:1px solid var(--dsw-alias-border-l1)}
-      .rd-pipe.is-detail .rd-pipe-head+.rd-pipe-head{border-bottom:0;padding-top:4px}
+      .rd-pipe-head-main{flex:1;min-width:0}
       .rd-pipe-list{padding:12px}
       .rd-pipe-phase{border:0;padding:0 12px 12px;background:transparent}
       .rd-pipe-footnote{padding:0 12px}
@@ -818,6 +822,17 @@ window.__ModuleLoader__.load({
       .rd-flow-pass{margin-left:6px;padding:0 6px;height:16px;border-radius:999px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-inverse,#fff);font-size:10px;line-height:16px;font-weight:600}
       .rd-pipe-draft{animation:rd-rise 140ms ease}
       .rd-pipe-empty-mark{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-brand-primary);font-size:20px}
+
+      .rd-pipe-head{gap:8px}
+      .rd-pipe-head-main .rd-pipe-goal{margin-top:1px;font-size:11px}
+      @media (max-width: 400px) {
+        .rd-flow-node-hint,.rd-flow-pass{display:none}
+        .rd-flow-node-label{white-space:normal;line-height:16px}
+        .rd-flow-node{gap:8px;padding:6px 8px}
+        .rd-pipe-row{grid-template-columns:1fr;gap:2px}
+        .rd-pipe-row strong{padding-top:0}
+        .rd-pipe-head{flex-wrap:wrap}
+      }
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
