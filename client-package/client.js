@@ -172,7 +172,7 @@ window.__ModuleLoader__.load({
           if (result?.ok === false) { console.error('rd-workflow: artifact read failed', result.error); return }
           const data = result?.value?.data ?? result?.data
           if (!active || !(data instanceof Uint8Array)) return
-          url = URL.createObjectURL(new Blob([data], { type: 'text/html' }))
+          url = URL.createObjectURL(new Blob([data], { type: 'text/html;charset=utf-8' }))
           setPageSrc(url)
         }).catch((error) => { console.error('rd-workflow: artifact read failed', error) })
           .finally(() => { if (active) setPageLoading(false) })
@@ -247,7 +247,7 @@ window.__ModuleLoader__.load({
             onClick: () => {
               try {
                 const inline = typeof artifact.content === 'string' && artifact.content !== ''
-                const url = inline ? URL.createObjectURL(new Blob([artifact.content], { type: 'text/html' })) : pageSrc
+                const url = inline ? URL.createObjectURL(new Blob([artifact.content], { type: 'text/html;charset=utf-8' })) : pageSrc
                 if (url === '') return
                 window.open(url, '_blank', 'noopener')
                 if (inline) setTimeout(() => URL.revokeObjectURL(url), 60000)
