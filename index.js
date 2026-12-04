@@ -166,7 +166,6 @@ function newState(goal) {
     current: 0,
     paused: false,
     checkpoint: '',
-    updatedAt: new Date().toISOString(),
   }
 }
 
@@ -180,7 +179,6 @@ function moveTo(state, index) {
       ...phase,
       status: i < index ? 'done' : i === index ? 'current' : 'pending',
     })),
-    updatedAt: new Date().toISOString(),
   }
 }
 
@@ -204,11 +202,11 @@ function reduceWorkflow(state, args) {
     const index = state.phases.findIndex(phase => phase.id === args.phase)
     return index < 0 || index === state.current ? state : moveTo(state, index)
   }
-  if (action === 'pause') return state.paused ? state : { ...state, paused: true, updatedAt: new Date().toISOString() }
-  if (action === 'resume') return state.paused ? { ...state, paused: false, updatedAt: new Date().toISOString() } : state
+  if (action === 'pause') return state.paused ? state : { ...state, paused: true }
+  if (action === 'resume') return state.paused ? { ...state, paused: false } : state
   if (action === 'checkpoint') {
     const note = args.note ?? ''
-    return state.checkpoint === note ? state : { ...state, checkpoint: note, updatedAt: new Date().toISOString() }
+    return state.checkpoint === note ? state : { ...state, checkpoint: note }
   }
   return state
 }
@@ -366,7 +364,6 @@ const workflowStateSchema = z.object({
   current: z.number().int().nonnegative(),
   paused: z.boolean(),
   checkpoint: z.string(),
-  updatedAt: z.string(),
 }).nullable()
 
 /**
@@ -436,7 +433,7 @@ export function applyWithMode(ctx, mode = 'standard') {
     ctx.inject(['sessionProjections', 'tools', 'commands'], (serviceCtx) => {
       const registered = serviceCtx.sessionProjections.register({
         key: 'rdWorkflow',
-        stateVersion: 1,
+        stateVersion: 2,
         stateSchema: workflowStateSchema,
         init: () => null,
         apply: foldPipeline,

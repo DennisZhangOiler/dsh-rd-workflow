@@ -27,6 +27,9 @@ window.__ModuleLoader__.load({
     /** Live client context, captured in `apply` for components that receive no ctx prop. */
     let ctxRef = null
 
+    /** In-memory `/mode` sync markers: a reload or Host restart re-sends the mode. */
+    const modeSynced = new Set()
+
     // One frame-wide menu/panel instance. The triggers live in their slots; the
     // menu and the pipeline panel live in shell.overlay so nothing is clipped.
     const store = {
@@ -53,10 +56,11 @@ window.__ModuleLoader__.load({
         if (value !== undefined) return value
       } catch {}
       try {
-        return ctx.sessions?.binding?.(sessionId)?.session?.projections?.get?.('rdWorkflow') ?? null
-      } catch {
-        return null
-      }
+        const face = ctx.sessions?.binding?.(sessionId)?.session?.projections?.faceOf?.('rdWorkflow')
+        const value = face?.getSnapshot?.()
+        if (value !== undefined) return value
+      } catch {}
+      return null
     }
 
     /** Subscribe to the projection through the session list and the retained session. */
@@ -71,6 +75,10 @@ window.__ModuleLoader__.load({
         let session
         try { session = ctx.sessions?.binding?.(sessionId)?.session } catch {}
         if (typeof session?.subscribe === 'function') disposers.push(session.subscribe(update))
+        try {
+          const face = session?.projections?.faceOf?.('rdWorkflow')
+          if (typeof face?.subscribe === 'function') disposers.push(face.subscribe(update))
+        } catch {}
         return () => {
           for (const dispose of disposers) { try { dispose() } catch {} }
         }
@@ -213,15 +221,16 @@ window.__ModuleLoader__.load({
 
         useEffect(() => {
           if (!sessionId || preset !== 'dev-workflow') return
-          try {
-            if (localStorage.getItem(`rd-mode-synced:${sessionId}`) === mode) return
-          } catch {}
+          const key = `${sessionId}:${mode}`
+          if (modeSynced.has(key)) return
           const live = ctx.sessions.binding(sessionId)?.session
           if (!live) return
           void live.command(`/mode ${mode}`).then((result) => {
-            if (result?.ok) { try { localStorage.setItem(`rd-mode-synced:${sessionId}`, mode) } catch {} }
+            // Only a command that actually matched synced the Host mode; the
+            // marker is in-memory so a page reload or Host restart re-syncs.
+            if (result?.ok && result?.value?.matched) modeSynced.add(key)
           })
-        // Sync the server's mode section to the chip once per session.
+        // Sync the server's mode section to the chip once per session mount.
         }, [sessionId, preset])
 
         if (preset !== 'dev-workflow') return null
@@ -235,7 +244,7 @@ window.__ModuleLoader__.load({
           const live = ctx.sessions.binding(sessionId)?.session
           if (!live) return
           void live.command(`/mode ${next}`).then((result) => {
-            if (result?.ok) { try { localStorage.setItem(`rd-mode-synced:${sessionId}`, next) } catch {} }
+            if (result?.ok && result?.value?.matched) modeSynced.add(`${sessionId}:${next}`)
             if (!result?.ok || !result?.value?.matched) {
               setMode(previous); setFailed(true)
               try { localStorage.setItem(`rd-mode:${sessionId}`, previous) } catch {}

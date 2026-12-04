@@ -75,7 +75,7 @@ plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.
 
 #### Option C: GitHub Release tarball
 
-Download from [v0.9.3](https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/tag/v0.11.0):
+Download from [v0.11.0](https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/tag/v0.11.0):
 
 ```text
 plugin_manager action=install_bundle target=https://github.com/DennisZhangOiler/dsh-rd-workflow/releases/download/v0.11.0/denniszhangoiler-dsh-rd-workflow-0.11.0.tgz

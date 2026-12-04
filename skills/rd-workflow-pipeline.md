@@ -59,7 +59,8 @@ or push unless the user allows it.
 
 ## Pause, stop, rollback
 
-The sidebar shows the pipeline and sends `/workflow` commands.
+The composer pipeline chip opens the panel and sends `/workflow` commands; the
+sidebar badge is a read-only progress indicator.
 
 - **pause** — finish only the current safe step, do not start a new phase,
   report what is done and what is pending, then stop.
@@ -81,5 +82,6 @@ checkpoint, stop and ask.
 
 Light/Standard may skip the `ui` phase (no design work) and checkpointing when
 nothing risky is rewritten. Deep always uses the phases, the UI selection gate,
-and checkpoints. Skipping a phase is recorded (`skipped`) with the reason, never
-silent.
+and checkpoints. A phase you skip is stated with its reason in the report and in
+`WORKFLOW-STATE.md`, never silently; the tool has no `skipped` action, so the
+projection keeps that phase `pending`.
