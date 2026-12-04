@@ -240,9 +240,11 @@ Two drivers write the same state:
 
 In the UI:
 
-- The composer row's **流程** chip shows `Pipeline n/m`; clicking it opens the floating panel (goal, phases, checkpoint, pause/resume/step actions).
-- Each sidebar session row gets a compact `n/m` badge; sessions without a pipeline render nothing.
-- After a pause the model should not open a new phase; rollback is user-initiated, confirms the checkpoint to restore, then continues.
+- The composer row's **流程** chip opens the **Pipeline pane in the right sidebar** (not a small floating card).
+- Each phase is a card: status, **what was done** (summary), **how it was planned** (plan), **why it may pass** (gate + evidence), **artifacts** (e.g. three UI directions; click one to choose), and past change requests.
+- The current phase offers **Change requests** (sent to the agent, which reworks only that phase and waits for you) and **Approve and continue**; finished phases offer **Roll back to here**.
+- The sidebar session row keeps a compact `n/m` badge.
+- Only the human `/workflow advance` (the pane's confirm button) marks a phase approved and moves on; a model `advance` never self-approves.
 
 The pipeline state folds from core `tool/call` and `command/run` events, never from a plugin-owned event type, so uninstall or a DSH upgrade never blocks a session from reopening.
 

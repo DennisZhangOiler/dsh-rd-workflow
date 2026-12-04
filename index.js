@@ -136,8 +136,7 @@ const SKILLS = [
 
 /**
  * Model-facing tool name. DSH already owns `workflow` for the scripted
- * orchestration tool (`@deepseek-ai/dsh-tool-workflow`, mounted by this same
- * preset), so the pipeline tool uses its own name.
+ * orchestration tool, so the pipeline tool uses its own name.
  */
 const PIPELINE_TOOL = 'pipeline'
 
@@ -145,9 +144,9 @@ const PIPELINE_TOOL = 'pipeline'
 const PIPELINE_COMMAND = 'workflow'
 
 /** Actions the model may request through the `pipeline` tool. */
-const PIPELINE_ACTIONS = ['status', 'start', 'advance', 'goto', 'pause', 'resume', 'checkpoint']
+const PIPELINE_ACTIONS = ['status', 'start', 'advance', 'goto', 'pause', 'resume', 'checkpoint', 'update', 'artifact', 'choose']
 
-/** Default pipeline shown in the sidebar and used by the `pipeline` tool. */
+/** Default pipeline shown in the sidebar pane and used by the `pipeline` tool. */
 const PHASES = [
   { id: 'goal', label: '目标与范围' },
   { id: 'contract', label: '契约与验收' },
@@ -158,11 +157,28 @@ const PHASES = [
   { id: 'deliver', label: '交付' },
 ]
 
-/** One pipeline state: whole value, so the projection fold is trivially cheap. */
-function newState(goal) {
+/** One phase record: status plus everything the sidebar pane renders. */
+function blankPhase(phase, index) {
+  return {
+    id: phase.id,
+    label: phase.label,
+    status: index === 0 ? 'current' : 'pending',
+    summary: '',
+    plan: '',
+    gate: '',
+    evidence: [],
+    artifacts: [],
+    chosen: null,
+    approved: false,
+    feedback: [],
+  }
+}
+
+/** One whole pipeline state: the projection folds this value, never deltas. */
+function blankState(goal) {
   return {
     goal: goal ?? '',
-    phases: PHASES.map((phase, index) => ({ ...phase, status: index === 0 ? 'current' : 'pending' })),
+    phases: PHASES.map(blankPhase),
     current: 0,
     paused: false,
     checkpoint: '',
@@ -182,25 +198,85 @@ function moveTo(state, index) {
   }
 }
 
+/** Index of one phase id, or -1 when the id is unknown. */
+function phaseIndex(state, id) {
+  if (typeof id !== 'string') return -1
+  return state.phases.findIndex(phase => phase.id === id)
+}
+
+/** Split `.filter(Boolean)` result into the command verb and its arguments. */
+function commandParts(rawInput) {
+  return typeof rawInput === 'string'
+    ? rawInput.trim().split(/\s+/u).filter(Boolean)
+    : []
+}
+
+/**
+ * Normalize the evidence list of one phase record; accepts plain labels or
+ * `{label, path}` objects and drops empties.
+ */
+function normalizeEvidence(raw) {
+  const out = []
+  for (const item of Array.isArray(raw) ? raw : []) {
+    if (typeof item === 'string' && item.trim() !== '') {
+      out.push({ label: item.trim() })
+      continue
+    }
+    if (typeof item !== 'object' || item === null) continue
+    if (typeof item.label !== 'string' || item.label.trim() === '') continue
+    const entry = { label: item.label.trim() }
+    if (typeof item.path === 'string' && item.path !== '') entry.path = item.path
+    out.push(entry)
+  }
+  return out
+}
+
+/**
+ * Normalize artifact declarations. Ids are derived from the current artifact
+ * count so the fold stays deterministic across replays.
+ */
+function normalizeArtifacts(raw, startAt) {
+  const out = []
+  for (const item of Array.isArray(raw) ? raw : []) {
+    if (typeof item !== 'object' || item === null) continue
+    const label = typeof item.label === 'string' ? item.label.trim() : ''
+    if (label === '') continue
+    const artifact = { id: `a${startAt + out.length + 1}`, label, kind: typeof item.kind === 'string' ? item.kind : 'note' }
+    if (typeof item.path === 'string') artifact.path = item.path
+    if (typeof item.note === 'string') artifact.note = item.note
+    out.push(artifact)
+  }
+  return out
+}
+
 /**
  * Apply one normalized action and return the next whole state. A no-op action
  * returns the same reference so the projection publishes nothing downstream.
- * @param {object|null} state - current pipeline state.
- * @param {{action: string, goal?: string, phase?: string, note?: string}} args - validated action.
- * @returns {object|null} the next state, or the same reference for a no-op.
+ * `fromUser` marks an action that came from the human `/workflow` command:
+ * only those may record a phase as approved, so the model cannot approve its
+ * own gate.
  */
 function reduceWorkflow(state, args) {
   const action = args.action
   if (action === 'status') return state
-  if (action === 'start') return newState(args.goal)
-  if (!state) state = newState(args.goal)
+  if (action === 'start') return blankState(args.goal)
+  if (state === null || state === undefined) state = blankState(args.goal)
+
   if (action === 'advance') {
     if (state.current >= state.phases.length - 1) return state
-    return moveTo(state, state.current + 1)
+    const from = state.current
+    const phases = args.fromUser === true
+      ? state.phases.map((phase, i) => (i === from ? { ...phase, approved: true } : phase))
+      : state.phases
+    return moveTo({ ...state, phases }, from + 1)
   }
   if (action === 'goto') {
-    const index = state.phases.findIndex(phase => phase.id === args.phase)
-    return index < 0 || index === state.current ? state : moveTo(state, index)
+    const index = phaseIndex(state, args.phase)
+    if (index < 0 || index === state.current) return state
+    const phases = args.fromUser === true
+      ? state.phases.map((phase, i) => (i === index ? { ...phase, approved: false } : phase))
+      : state.phases
+    return moveTo({ ...state, phases }, index)
   }
   if (action === 'pause') return state.paused ? state : { ...state, paused: true }
   if (action === 'resume') return state.paused ? { ...state, paused: false } : state
@@ -208,48 +284,89 @@ function reduceWorkflow(state, args) {
     const note = args.note ?? ''
     return state.checkpoint === note ? state : { ...state, checkpoint: note }
   }
+
+  const index = phaseIndex(state, args.phase ?? state.phases[state.current]?.id)
+  if (index < 0) return state
+  const phase = state.phases[index]
+  const replace = (patch) => ({ ...state, phases: state.phases.map((item, i) => (i === index ? { ...item, ...patch } : item)) })
+
+  if (action === 'update') {
+    const patch = {}
+    let changed = false
+    for (const key of ['summary', 'plan', 'gate']) {
+      if (typeof args[key] === 'string' && args[key] !== phase[key]) {
+        patch[key] = args[key]
+        changed = true
+      }
+    }
+    if (Array.isArray(args.evidence)) {
+      const merged = [...phase.evidence]
+      for (const entry of normalizeEvidence(args.evidence)) {
+        if (merged.some(existing => existing.label === entry.label && existing.path === entry.path)) continue
+        merged.push(entry)
+        changed = true
+      }
+      if (changed) patch.evidence = merged
+    }
+    return changed ? replace(patch) : state
+  }
+  if (action === 'artifact') {
+    const added = normalizeArtifacts(args.artifacts, phase.artifacts.length)
+    return added.length === 0 ? state : replace({ artifacts: [...phase.artifacts, ...added] })
+  }
+  if (action === 'choose') {
+    if (!phase.artifacts.some(artifact => artifact.id === args.artifact)) return state
+    return phase.chosen === args.artifact ? state : replace({ chosen: args.artifact })
+  }
+  if (action === 'feedback') {
+    const text = typeof args.note === 'string' ? args.note.trim() : ''
+    if (text === '') return state
+    const entry = { text, source: args.fromUser === true ? 'user' : 'agent' }
+    if (typeof args.artifact === 'string' && args.artifact !== '') entry.artifact = args.artifact
+    return replace({ feedback: [...phase.feedback, entry] })
+  }
   return state
 }
 
 /**
  * Validate one `pipeline` tool argument object before it may change the
  * pipeline. The projection fold and the tool both use it, so an invalid call
- * can never advance the phase shown in the sidebar.
- * @param {unknown} args - raw model arguments.
- * @returns {{action: string, goal?: string, phase?: string, note?: string}|undefined} normalized action.
+ * can never change the state shown in the sidebar.
  */
 function normalizePipelineAction(args) {
   if (typeof args !== 'object' || args === null || Array.isArray(args)) return undefined
   const { action } = args
   if (!PIPELINE_ACTIONS.includes(action)) return undefined
   if (action === 'goto' && !PHASES.some(phase => phase.id === args.phase)) return undefined
+  if (action === 'update' && !['summary', 'plan', 'gate', 'evidence'].some(key => key in args)) return undefined
+  if (action === 'artifact' && !Array.isArray(args.artifacts)) return undefined
+  if (action === 'choose' && typeof args.artifact !== 'string') return undefined
   const normalized = { action }
-  if (typeof args.goal === 'string') normalized.goal = args.goal
-  if (typeof args.phase === 'string') normalized.phase = args.phase
-  if (typeof args.note === 'string') normalized.note = args.note
+  for (const key of ['goal', 'phase', 'note', 'summary', 'plan', 'gate', 'artifact']) {
+    if (typeof args[key] === 'string') normalized[key] = args[key]
+  }
+  if (Array.isArray(args.evidence)) normalized.evidence = args.evidence
+  if (Array.isArray(args.artifacts)) normalized.artifacts = args.artifacts
   return normalized
 }
 
 /**
- * Map one `/workflow` command line onto the same action vocabulary as the tool.
- * @param {unknown} rawInput - text after the command name, separator included.
- * @returns {{action: string, goal?: string, phase?: string}|undefined} normalized action.
+ * Map one `/workflow` command line onto the same action vocabulary as the
+ * tool. Only these actions carry `fromUser`, so user approval and user
+ * feedback are distinguishable from model reports.
  */
 function commandToAction(rawInput) {
-  const parts = typeof rawInput === 'string' ? rawInput.trim().split(/\s+/u).filter(Boolean) : []
-  const [verb, ...rest] = parts
+  const [verb, ...rest] = commandParts(rawInput)
   if (verb === undefined || verb === 'status') return { action: 'status' }
-  if (verb === 'start') return { action: 'start', goal: rest.join(' ') }
-  if (verb === 'advance' || verb === 'pause' || verb === 'resume') return { action: verb }
-  if (verb === 'rollback') return { action: 'goto', phase: rest[0] }
+  if (verb === 'start') return { action: 'start', goal: rest.join(' '), fromUser: true }
+  if (verb === 'advance' || verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
+  if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
+  if (verb === 'feedback') return { action: 'feedback', phase: rest[0], note: rest.slice(1).join(' '), fromUser: true }
+  if (verb === 'choose') return { action: 'choose', artifact: rest[0], fromUser: true }
   return undefined
 }
 
-/**
- * Parse the raw JSON `arguments` string of one `tool/call` event.
- * @param {unknown} raw - the logged argument text.
- * @returns {unknown} parsed arguments, or undefined when unparseable.
- */
+/** Parse the raw JSON `arguments` string of one `tool/call` event. */
 function parseToolArguments(raw) {
   if (typeof raw !== 'string') return undefined
   try {
@@ -264,9 +381,6 @@ function parseToolArguments(raw) {
  * — the model's `pipeline` tool calls and the human's `/workflow` command
  * records — never from a plugin-owned event type, so a session keeps reopening
  * after the bundle is removed or DSH is upgraded.
- * @param {object|null} state - state covering every prior event.
- * @param {{type: string, data?: any}} event - one committed session event.
- * @returns {object|null} the next state (same reference when uninterested).
  */
 function foldPipeline(state, event) {
   const data = event?.data
@@ -282,14 +396,15 @@ function foldPipeline(state, event) {
 }
 
 /**
- * JSON Schema for the tool's canonical value: a readable view of one state.
- * @returns {object} the JSON Schema object.
+ * JSON Schema for the tool's canonical value: the whole pipeline plus every
+ * phase record the model may need to read back.
  */
 function pipelineValueSchema() {
+  const strings = { type: 'array', items: { type: 'string' } }
   return {
     type: 'object',
     additionalProperties: false,
-    required: ['started', 'goal', 'current', 'total', 'phase', 'paused', 'checkpoint', 'phases'],
+    required: ['started', 'goal', 'current', 'total', 'phase', 'paused', 'checkpoint', 'approved', 'phases'],
     properties: {
       started: { type: 'boolean' },
       goal: { type: 'string' },
@@ -298,16 +413,39 @@ function pipelineValueSchema() {
       phase: { type: 'string' },
       paused: { type: 'boolean' },
       checkpoint: { type: 'string' },
+      approved: { type: 'boolean' },
       phases: {
         type: 'array',
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['id', 'label', 'status'],
+          required: ['id', 'label', 'status', 'summary', 'plan', 'gate', 'approved', 'chosen', 'evidence', 'artifacts', 'feedback'],
           properties: {
             id: { type: 'string' },
             label: { type: 'string' },
             status: { type: 'string' },
+            summary: { type: 'string' },
+            plan: { type: 'string' },
+            gate: { type: 'string' },
+            approved: { type: 'boolean' },
+            chosen: { type: 'string' },
+            evidence: strings,
+            feedback: strings,
+            artifacts: {
+              type: 'array',
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['id', 'label', 'kind', 'path', 'note'],
+                properties: {
+                  id: { type: 'string' },
+                  label: { type: 'string' },
+                  kind: { type: 'string' },
+                  path: { type: 'string' },
+                  note: { type: 'string' },
+                },
+              },
+            },
           },
         },
       },
@@ -315,52 +453,92 @@ function pipelineValueSchema() {
   }
 }
 
-/**
- * Project one pipeline state onto the tool's canonical value.
- * @param {object|null} state - current pipeline state.
- * @returns {object} the tool value.
- */
+/** Project one pipeline state onto the tool's canonical value. */
 function pipelineValue(state) {
-  const phases = state?.phases ?? PHASES.map((phase, index) => ({
-    ...phase,
-    status: index === 0 ? 'current' : 'pending',
-  }))
-  const current = state?.current ?? 0
+  const phases = state?.phases ?? PHASES.map(blankPhase)
+  const current = Math.min(Math.max(state?.current ?? 0, 0), phases.length - 1)
   return {
     started: state !== null && state !== undefined,
     goal: state?.goal ?? '',
     current,
     total: phases.length,
-    phase: phases[current]?.label ?? phases[0]?.label ?? '',
+    phase: phases[current]?.label ?? '',
     paused: state?.paused ?? false,
     checkpoint: state?.checkpoint ?? '',
-    phases: phases.map(phase => ({ id: phase.id, label: phase.label, status: phase.status })),
+    approved: phases[current]?.approved === true,
+    phases: phases.map(phase => ({
+      id: phase.id,
+      label: phase.label,
+      status: phase.status,
+      summary: phase.summary,
+      plan: phase.plan,
+      gate: phase.gate,
+      approved: phase.approved === true,
+      chosen: phase.chosen ?? '',
+      evidence: phase.evidence.map(item => (item.path ? `${item.label} (${item.path})` : item.label)),
+      feedback: phase.feedback.map(item => item.text).slice(-5),
+      artifacts: phase.artifacts.map(item => ({
+        id: item.id,
+        label: item.label,
+        kind: item.kind,
+        path: item.path ?? '',
+        note: item.note ?? '',
+      })),
+    })),
   }
 }
 
-/**
- * Render one pipeline value as the model-facing tool result text.
- * @param {object} value - the tool's canonical value.
- * @returns {string} human-readable pipeline summary.
- */
+/** Render one pipeline value as the model-facing tool result text. */
 function renderPipelineValue(value) {
   const lines = [
     value.started
-      ? `Pipeline ${value.current + 1}/${value.total}: ${value.phase}${value.paused ? ' (paused)' : ''}`
+      ? `Pipeline ${value.current + 1}/${value.total}: ${value.phase}${value.paused ? ' (paused)' : ''}${value.approved ? ' [user-approved]' : ''}`
       : `Pipeline not started (${value.total} phases available).`,
   ]
   if (value.goal) lines.push(`Goal: ${value.goal}`)
-  lines.push(value.phases.map(phase => `${phase.status === 'done' ? '[x]' : phase.status === 'current' ? '[>]' : '[ ]'} ${phase.id} ${phase.label}`).join('\n'))
+  for (const phase of value.phases) {
+    const mark = phase.status === 'done' ? '[x]' : phase.status === 'current' ? '[>]' : '[ ]'
+    const details = []
+    if (phase.summary) details.push(`summary: ${phase.summary}`)
+    if (phase.gate) details.push(`gate: ${phase.gate}`)
+    if (phase.approved) details.push('approved')
+    if (phase.chosen) details.push(`chosen: ${phase.chosen}`)
+    if (phase.artifacts.length > 0) details.push(`artifacts: ${phase.artifacts.map(item => `${item.id}=${item.label}`).join(', ')}`)
+    if (phase.feedback.length > 0) details.push(`feedback: ${phase.feedback.join(' | ')}`)
+    lines.push(`${mark} ${phase.id} ${phase.label}${details.length > 0 ? ` — ${details.join('; ')}` : ''}`)
+  }
   if (value.checkpoint) lines.push(`Checkpoint: ${value.checkpoint}`)
   return lines.join('\n')
 }
 
+/** Zod schema for one artifact record. */
+const artifactSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  kind: z.string(),
+  path: z.string().optional(),
+  note: z.string().optional(),
+})
+
+/** Zod schema for one phase record and its client view. */
+const phaseSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  status: z.enum(['pending', 'current', 'done', 'skipped']),
+  summary: z.string(),
+  plan: z.string(),
+  gate: z.string(),
+  evidence: z.array(z.object({ label: z.string(), path: z.string().optional() })),
+  artifacts: z.array(artifactSchema),
+  chosen: z.string().nullable(),
+  approved: z.boolean(),
+  feedback: z.array(z.object({ text: z.string(), source: z.string(), artifact: z.string().optional() })),
+})
+
 /** Zod schema for the projection state and its client view. */
 const workflowStateSchema = z.object({
   goal: z.string(),
-  phases: z.array(z.object({
-    id: z.string(), label: z.string(), status: z.enum(['pending', 'current', 'done', 'skipped']),
-  })),
+  phases: z.array(phaseSchema),
   current: z.number().int().nonnegative(),
   paused: z.boolean(),
   checkpoint: z.string(),
@@ -433,7 +611,7 @@ export function applyWithMode(ctx, mode = 'standard') {
     ctx.inject(['sessionProjections', 'tools', 'commands'], (serviceCtx) => {
       const registered = serviceCtx.sessionProjections.register({
         key: 'rdWorkflow',
-        stateVersion: 2,
+        stateVersion: 3,
         stateSchema: workflowStateSchema,
         init: () => null,
         apply: foldPipeline,
@@ -461,8 +639,37 @@ export function applyWithMode(ctx, mode = 'standard') {
             properties: {
               action: { type: 'string', enum: PIPELINE_ACTIONS, description: 'Pipeline operation.' },
               goal: { type: 'string', description: 'Goal text for action=start.' },
-              phase: { type: 'string', enum: PHASES.map(item => item.id), description: 'Target phase id for action=goto.' },
-              note: { type: 'string', description: 'Checkpoint note for action=checkpoint.' },
+              phase: { type: 'string', enum: PHASES.map(item => item.id), description: 'Phase id the record action targets; defaults to the current phase.' },
+              note: { type: 'string', description: 'Checkpoint note, or the feedback text for a feedback action.' },
+              summary: { type: 'string', description: 'Phase record (action=update): what this phase did.' },
+              plan: { type: 'string', description: 'Phase record (action=update): how this phase was planned.' },
+              gate: { type: 'string', description: 'Phase record (action=update): why this phase may pass.' },
+              evidence: {
+                type: 'array',
+                description: 'Phase record (action=update): evidence proving the gate.',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['label'],
+                  properties: { label: { type: 'string' }, path: { type: 'string' } },
+                },
+              },
+              artifacts: {
+                type: 'array',
+                description: 'Phase output (action=artifact): designs, documents, or files the user reviews.',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['label'],
+                  properties: {
+                    label: { type: 'string' },
+                    kind: { type: 'string', description: 'design | doc | file | note' },
+                    path: { type: 'string' },
+                    note: { type: 'string' },
+                  },
+                },
+              },
+              artifact: { type: 'string', description: 'Artifact id (action=choose) the user selected.' },
             },
           },
           output: {
@@ -502,11 +709,11 @@ export function applyWithMode(ctx, mode = 'standard') {
       serviceCtx.effect(
         () => serviceCtx.commands.register({
           name: PIPELINE_COMMAND,
-          description: 'Workflow pipeline: status, advance, pause, resume, rollback <phase>, or start <goal>',
-          input: { hint: '[status|advance|pause|resume|rollback <phase>|start <goal>]' },
+          description: 'Workflow pipeline: status, advance, pause, resume, rollback <phase>, start <goal>, feedback <phase> <note>, or choose <artifact-id>',
+          input: { hint: '[status|advance|pause|resume|rollback <phase>|start <goal>|feedback <phase> <note>|choose <artifact-id>]' },
           handler: async (invocation) => {
             const action = commandToAction(invocation.rawInput)
-            const usage = '用法：/workflow status|advance|pause|resume|rollback <phase>|start <goal>'
+            const usage = '用法：/workflow status|advance|pause|resume|rollback <phase>|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
             if (action === undefined) return { kind: 'error', text: usage }
             if (action.action === 'goto' && !PHASES.some(item => item.id === action.phase)) {
               return { kind: 'error', text: '用法：/workflow rollback <phase-id>（phase-id 见 /workflow status）' }
@@ -518,11 +725,27 @@ export function applyWithMode(ctx, mode = 'standard') {
             const position = `（${(state?.current ?? 0) + 1}/${PHASES.length}）`
             const suffix = state?.paused ? ' · 已暂停' : ''
             const goal = state?.goal ? `\n目标：${state.goal}` : ''
+            if (action.action === 'feedback') {
+              const target = state?.phases?.[state.current]
+              return { kind: 'success', text: `已记录修改意见（${target?.label ?? action.phase}）${suffix}\n下一步：让 agent 只改这一步的产物，改完你确认后再 /workflow advance。` }
+            }
+            if (action.action === 'choose') {
+              const target = state?.phases?.[state.current]
+              const chosen = target?.artifacts?.find(item => item.id === action.artifact)
+              if (!chosen) return { kind: 'error', text: `没有 artifact ${action.artifact}（先看 /workflow status 里的 artifacts）` }
+              return { kind: 'success', text: `已选择：${chosen.label}（${chosen.id}）` }
+            }
             if (action.action === 'status') {
-              const phases = (state?.phases ?? newState().phases)
-                .map(item => `${item.id}:${item.label}(${item.status})`)
-                .join('、')
-              return { kind: 'success', text: `流程${position}${suffix}\n${phases}${goal}` }
+              const lines = (state?.phases ?? blankState().phases).map(item => {
+                const details = [item.id, item.label, item.status]
+                if (item.approved) details.push('approved')
+                if (item.summary) details.push(`summary=${item.summary}`)
+                if (item.gate) details.push(`gate=${item.gate}`)
+                if (item.artifacts.length > 0) details.push(`artifacts=${item.artifacts.map(a => `${a.id}:${a.label}`).join(',')}`)
+                if (item.feedback.length > 0) details.push(`feedback=${item.feedback.length}`)
+                return details.join(' | ')
+              })
+              return { kind: 'success', text: `流程${position}${suffix}\n${lines.join('\n')}${goal}` }
             }
             return { kind: 'success', text: `流程：${current?.label ?? ''}${position}${suffix}${goal}` }
           },

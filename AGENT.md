@@ -114,12 +114,14 @@ contract: AC/DoD and evidence stay in the contract or the current task docs.
 
 Deep or structured multi-phase work keeps a live seven-phase pipeline in the session: `goal` → `contract` → `ui` → `build` → `test` → `accept` → `deliver`. Load `rd-workflow-pipeline` before starting it.
 
-- Drive it with the `pipeline` tool: `status`, `start`, `advance`, `goto`, `pause`, `resume`, `checkpoint`. Do not call it `workflow`: that name belongs to DSH's scripted orchestration tool in the same preset.
+- Drive it with the `pipeline` tool: `status`, `start`, `advance`, `goto`, `pause`, `resume`, `checkpoint`, `update`, `artifact`, `choose`. Do not call it `workflow`: that name belongs to DSH's scripted orchestration tool in the same preset.
+- Keep each phase record complete — `update` summary/plan/gate/evidence, `artifact` for what the user reviews — because the right-sidebar pipeline pane is the user's review surface. Advance a phase only after the user approves it there; only the human `/workflow advance` marks a phase approved.
 - The human drives the same state with `/workflow status|advance|pause|resume|rollback <phase>|start <goal>`. Never create a third tracker; the tool, the command and `WORKFLOW-STATE.md` describe one state.
 - Advance only when the phase gate is true. A phase you skip is stated in the report and in `WORKFLOW-STATE.md` with its reason, never silently; the projection keeps it `pending` rather than inventing a `skipped` write.
 - Pause means: finish only the current safe step, start no new phase, report done/pending, stop. Rollback is user-initiated: confirm the target, restore the checkpoint (back up first), update `WORKFLOW-STATE.md`, then `pipeline` `goto`.
 - The projection is derived from core `tool/call` and `command/run` events. Never append a plugin-owned session event type: an unknown stored event can stop a session from reopening after uninstall or upgrade.
-- The composer chip, the floating panel and the sidebar `n/m` badge render this state; no plugin code writes DOM or duplicates the state on the client.
+- The composer chip opens the right-sidebar pipeline pane, and the sidebar `n/m` badge renders a compact summary; no plugin code writes DOM or duplicates the state on the client.
+- The pane's change requests and rollback arrive as real user messages plus a `/workflow` command; only the pane's approve action marks a phase approved, so never claim user approval without it.
 
 ## Agent Teams
 

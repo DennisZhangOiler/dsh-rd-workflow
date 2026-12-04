@@ -11,6 +11,12 @@ window.__ModuleLoader__.load({
       flowPause: 'Pause', flowResume: 'Resume', flowRollback: 'Step back', flowAdvance: 'Next step',
       flowCurrent: 'Current', flowCheckpoint: 'Checkpoint', flowNotStarted: 'Pipeline not started',
       flowClose: 'Close', flowPhase: 'Phase', flowUiHint: 'pick a design skill',
+      pipeTitle: 'Pipeline', pipeOpen: 'Pipeline', pipeEmpty: 'No pipeline yet — start one with /workflow start <goal>.',
+      pipeNoGoal: 'No goal set', pipeApproved: 'approved', pipeRollback: 'Roll back to here',
+      pipeSummary: 'Done', pipePlan: 'Plan', pipeGate: 'Gate', pipeFeedback: 'Change requests',
+      pipeFeedbackPlaceholder: 'What should change in this step? The agent only reworks this step and waits for your confirmation.',
+      pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
+      pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
     }
     const ZH = {
       label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
@@ -18,13 +24,181 @@ window.__ModuleLoader__.load({
       flowPause: '暂停', flowResume: '继续', flowRollback: '回退一步', flowAdvance: '下一步',
       flowCurrent: '当前', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
       flowClose: '关闭', flowPhase: '阶段', flowUiHint: '可选设计插件',
+      pipeTitle: '流程', pipeOpen: '流程', pipeEmpty: '还没有流程 —— 发 /workflow start <目标> 开始。',
+      pipeNoGoal: '未设置目标', pipeApproved: '已确认', pipeRollback: '回退到此步',
+      pipeSummary: '做了什么', pipePlan: '怎么规划', pipeGate: '为什么能过', pipeFeedback: '修改意见',
+      pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
+      pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
+      pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
     }
     const COPY = {
       zh: ZH, en: EN, ja: EN, es: EN, fr: EN, de: EN, ru: EN, pt: EN,
     }
     const MODES = ['light', 'standard', 'deep']
 
+    /** Right-sidebar tab identity for the pipeline pane. */
+    const PIPELINE_KIND = 'rd-pipeline'
+    const PIPELINE_ID = '@denniszhangoiler/dsh-rd-workflow-client/pipeline'
+
     /** Live client context, captured in `apply` for components that receive no ctx prop. */
+    /** Open the pipeline pane in the right sidebar, for a slot trigger element. */
+    function openPipelinePane(ctx, element) {
+      try {
+        const target = ctx.sidebarRight?.commandTarget?.(element)
+        if (target === undefined) {
+          ctx.sidebarRight?.openTab?.(PIPELINE_KIND)
+          return true
+        }
+        ctx.sidebarRight.openTabFromTarget(PIPELINE_KIND, target)
+        return true
+      } catch (error) {
+        console.error('rd-workflow: cannot open the pipeline pane', error)
+        return false
+      }
+    }
+
+    /** Run a `/workflow` line without requiring a retained session scope. */
+    function runCommand(ctx, sessionId, line) {
+      try {
+        const remote = ctx.remote
+        if (remote?.commands?.execute) {
+          void remote.commands.execute(sessionId, line, []).catch(() => {})
+          return
+        }
+        void ctx.sessions?.binding?.(sessionId)?.session?.command?.(line)
+      } catch {}
+    }
+
+    /** Wake the agent with one user message; the pane's buttons never act silently. */
+    function runPrompt(ctx, sessionId, text) {
+      try {
+        const remote = ctx.remote
+        if (remote?.session?.prompt) {
+          const clientTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+          void remote.session.prompt({
+            requestId: crypto.randomUUID(), sessionId, mode: 'submit',
+            content: [{ type: 'text', text }], clientTimeZone,
+          }).catch(() => {})
+          return
+        }
+        void ctx.sessions?.binding?.(sessionId)?.session?.prompt?.([{ type: 'text', text }], 'submit')
+      } catch {}
+    }
+
+    /** Record a pipeline action and (optionally) tell the agent why it happened. */
+    function act(ctx, sessionId, line, message) {
+      if (line) runCommand(ctx, sessionId, line)
+      if (message) runPrompt(ctx, sessionId, message)
+    }
+
+    /** Full pipeline workspace in the right sidebar: records, artifacts, gate actions. */
+    function PipelineBody({ sessionId, useProjection, t }) {
+      // The right-sidebar tab is session-scoped, so the framework supplies the
+      // live projection hook; it updates on every committed fold.
+      const flow = useProjection('rdWorkflow')
+      const [draftPhase, setDraftPhase] = useState(null)
+      const [draftText, setDraftText] = useState('')
+      const position = flowPosition(flow)
+      if (!position) return h('div', { className: 'rd-pipe-empty' }, h('style', null, css), t('pipeEmpty'))
+      const phases = flow.phases
+      const current = position.current
+      const pauseResume = () => act(ctxRef, sessionId, flow.paused ? '/workflow resume' : '/workflow pause')
+      const rollback = (phase) => act(ctxRef, sessionId, `/workflow rollback ${phase.id}`,
+        `【流程回退】我回退到「${phase.label}」阶段，请恢复该阶段的检查点（必要时先备份当前状态），确认后从该阶段继续。`)
+      const approve = (phase) => act(ctxRef, sessionId, '/workflow advance',
+        `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`)
+      const choose = (phase, artifact) => act(ctxRef, sessionId, `/workflow choose ${artifact.id}`)
+      const submitFeedback = () => {
+        const text = draftText.trim()
+        if (text === '' || draftPhase === null) return
+        const phase = phases.find(item => item.id === draftPhase)
+        if (!phase) return
+        const chosen = (phase.artifacts ?? []).find(item => item.id === phase.chosen)
+        act(ctxRef, sessionId, `/workflow feedback ${phase.id} ${text.replace(/\s+/gu, ' ')}`,
+          `【流程反馈 · ${phase.label}${chosen ? ` · ${chosen.label}` : ''}】${text}\n请只修改「${phase.label}」这一阶段的产物，改完停在当前阶段等我确认。`)
+        setDraftPhase(null)
+        setDraftText('')
+      }
+      const record = (label, value) => value
+        ? h('p', { className: 'rd-pipe-row' }, h('strong', null, `${label}：`), value)
+        : null
+      const phaseCard = (phase, index) => h('section', {
+        key: phase.id,
+        className: `rd-pipe-phase is-${phase.status}${index === current ? ' is-current' : ''}`,
+      },
+      h('header', { className: 'rd-pipe-phase-head' },
+        h('span', { className: 'rd-pipe-dot' }, index < current ? '✓' : index === current ? '●' : '○'),
+        h('span', { className: 'rd-pipe-phase-label' }, `${index + 1}. ${phase.label}`),
+        phase.approved ? h('span', { className: 'rd-pipe-tag ok' }, t('pipeApproved')) : null,
+        index < current ? h('button', { type: 'button', className: 'rd-pipe-link', onClick: () => rollback(phase) }, t('pipeRollback')) : null),
+      record(t('pipeSummary'), phase.summary),
+      record(t('pipePlan'), phase.plan),
+      record(t('pipeGate'), phase.gate),
+      (phase.evidence ?? []).length > 0
+        ? h('ul', { className: 'rd-pipe-evidence' }, phase.evidence.map((item, i) => h('li', { key: i }, item)))
+        : null,
+      (phase.artifacts ?? []).length > 0
+        ? h('div', { className: 'rd-pipe-artifacts' }, phase.artifacts.map(artifact => h('button', {
+          key: artifact.id,
+          type: 'button',
+          className: `rd-pipe-artifact${phase.chosen === artifact.id ? ' is-chosen' : ''}`,
+          title: artifact.note || artifact.path || artifact.label,
+          onClick: () => choose(phase, artifact),
+        },
+        h('span', null, `${phase.chosen === artifact.id ? '✓ ' : ''}${artifact.label}`),
+        artifact.path ? h('span', { className: 'rd-pipe-artifact-path' }, artifact.path) : null)))
+        : null,
+      (phase.feedback ?? []).length > 0
+        ? h('div', { className: 'rd-pipe-feedback' }, phase.feedback.map((item, i) => h('p', { key: i, className: 'rd-pipe-feedback-item' }, `“${item.text}”`)))
+        : null,
+      index === current
+        ? (draftPhase === phase.id
+          ? h('div', { className: 'rd-pipe-draft' },
+            h('textarea', {
+              className: 'rd-pipe-input', rows: 3, value: draftText, placeholder: t('pipeFeedbackPlaceholder'),
+              onChange: (event) => setDraftText(event.target.value),
+            }),
+            h('div', { className: 'rd-pipe-actions' },
+              h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: submitFeedback }, t('pipeSend')),
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => { setDraftPhase(null); setDraftText('') } }, t('pipeCancel'))))
+          : h('div', { className: 'rd-pipe-actions' },
+            h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => { setDraftPhase(phase.id); setDraftText('') } }, t('pipeFeedback')),
+            h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: () => approve(phase) }, t('pipeApprove'))))
+        : null)
+      return h('div', { className: 'rd-pipe' },
+        h('style', null, css),
+        h('div', { className: 'rd-pipe-head' },
+          h('div', null,
+            h('div', { className: 'rd-pipe-title' }, t('pipeTitle')),
+            h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
+          h('div', { className: 'rd-pipe-meta' }, `${position.index}/${position.total}${flow.paused ? ` · ${t('pipePaused')}` : ''}`)),
+        h('div', { className: 'rd-pipe-toolbar' },
+          h('button', { type: 'button', className: 'rd-pipe-btn', onClick: pauseResume }, flow.paused ? t('flowResume') : t('flowPause')),
+          flow.checkpoint ? h('span', { className: 'rd-pipe-checkpoint' }, `${t('flowCheckpoint')}: ${flow.checkpoint}`) : null),
+        h('div', { className: 'rd-pipe-list' }, phases.map(phaseCard)),
+        h('div', { className: 'rd-pipe-footnote' }, t('pipeFootnote')))
+    }
+
+    /** Tab title chip for the pipeline pane. */
+    function PipelineTitle({ t }) {
+      return h('span', null, t('pipeTitle'))
+    }
+
+    /** Session-header entry that opens the pipeline pane in the right sidebar. */
+    function makePipelineButton(ctx) {
+      return function PipelineButton({ sessionId, t }) {
+        const flow = useFlow(ctx, sessionId)
+        const position = flowPosition(flow)
+        if (!position) return null
+        const open = (event) => { openPipelinePane(ctx, event.currentTarget) }
+        return h('button', {
+          type: 'button', className: 'rd-pipe-open', title: t('pipeOpen'),
+          'aria-label': `${t('pipeOpen')} (${position.index}/${position.total})`,
+          onClick: open,
+        }, h('style', null, css), h('span', null, `${t('pipeOpen')} ${position.index}/${position.total}`))
+      }
+    }
+
     let ctxRef = null
 
     /** In-memory `/mode` sync markers: a reload or Host restart re-sends the mode. */
@@ -144,6 +318,47 @@ window.__ModuleLoader__.load({
       .rd-flow-btn:disabled{opacity:.45;cursor:default}
       .rd-flow-btn.primary{border-color:transparent;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-inverse,var(--dsw-alias-bg-layer-1))}
       .rd-flow-current{margin-top:8px;font-size:12px;color:var(--dsw-alias-label-caption)}
+      .rd-pipe{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;height:100%;padding:12px;overflow:auto;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px}
+      .rd-pipe-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+      .rd-pipe-title{font-size:13px;font-weight:600}
+      .rd-pipe-goal{margin-top:2px;color:var(--dsw-alias-label-secondary);font-size:12px;overflow-wrap:anywhere}
+      .rd-pipe-meta{color:var(--dsw-alias-label-caption);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .rd-pipe-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .rd-pipe-checkpoint{color:var(--dsw-alias-label-caption);font-size:11px;overflow-wrap:anywhere}
+      .rd-pipe-list{display:flex;flex-direction:column;gap:8px}
+      .rd-pipe-phase{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:10px;background:var(--dsw-alias-bg-layer-1)}
+      .rd-pipe-phase.is-current{border-color:var(--dsw-alias-brand-primary)}
+      .rd-pipe-phase.is-pending{opacity:.72}
+      .rd-pipe-phase-head{display:flex;align-items:center;gap:8px}
+      .rd-pipe-dot{display:inline-flex;align-items:center;justify-content:center;width:14px;color:var(--dsw-alias-label-caption)}
+      .rd-pipe-phase.is-current .rd-pipe-dot{color:var(--dsw-alias-brand-primary)}
+      .rd-pipe-phase-label{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .rd-pipe-tag{margin-left:auto;padding:0 6px;height:18px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-caption);font-size:11px;line-height:18px}
+      .rd-pipe-tag.ok{color:var(--dsw-alias-state-success-primary,var(--dsw-alias-brand-primary))}
+      .rd-pipe-link{margin-left:auto;border:0;background:transparent;color:var(--dsw-alias-label-caption);font-family:inherit;font-size:11px;cursor:pointer;padding:0 2px}
+      .rd-pipe-link:hover{color:var(--dsw-alias-label-primary)}
+      .rd-pipe-row{margin:6px 0 0;color:var(--dsw-alias-label-secondary);font-size:12px;overflow-wrap:anywhere}
+      .rd-pipe-row strong{color:var(--dsw-alias-label-primary);font-weight:500}
+      .rd-pipe-evidence{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary);font-size:11px}
+      .rd-pipe-artifacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+      .rd-pipe-artifact{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:100%;padding:5px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;cursor:pointer;text-align:left}
+      .rd-pipe-artifact:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .rd-pipe-artifact.is-chosen{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-interactive-bg-hover)}
+      .rd-pipe-artifact-mark{color:var(--dsw-alias-brand-primary)}
+      .rd-pipe-artifact-path{color:var(--dsw-alias-label-caption);font-size:10px;overflow-wrap:anywhere}
+      .rd-pipe-feedback{margin-top:8px;display:flex;flex-direction:column;gap:2px}
+      .rd-pipe-feedback-item{margin:0;color:var(--dsw-alias-label-caption);font-size:11px;overflow-wrap:anywhere}
+      .rd-pipe-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+      .rd-pipe-draft{display:flex;flex-direction:column;gap:6px;margin-top:10px;width:100%}
+      .rd-pipe-input{box-sizing:border-box;width:100%;min-height:64px;padding:6px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:18px;resize:vertical}
+      .rd-pipe-btn{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer}
+      .rd-pipe-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .rd-pipe-btn:disabled{opacity:.45;cursor:default}
+      .rd-pipe-btn.primary{border-color:transparent;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-inverse,var(--dsw-alias-bg-layer-1))}
+      .rd-pipe-empty{padding:16px;color:var(--dsw-alias-label-caption);font-family:inherit;font-size:12px;line-height:18px}
+      .rd-pipe-footnote{color:var(--dsw-alias-label-caption);font-size:11px;line-height:16px}
+      .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
+      .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
     `
 
     const glyph = (id, size = 14) => {
@@ -287,20 +502,15 @@ window.__ModuleLoader__.load({
         const text = `${position.index}/${position.total}`
         const aria = `${t('flowAria')}: ${position.phase?.label ?? ''} (${text})${position.paused ? ` · ${t('flowResume')}` : ''}`
         const toggle = () => {
-          if (open) { store.update({ flowOpen: false, flowSession: null }); return }
-          const rect = trigger.current?.getBoundingClientRect()
-          const width = 320
-          const height = 380
-          const left = rect ? Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) : 12
-          const top = rect ? (rect.top >= height + 8 ? rect.top - height - 6 : rect.bottom + 6) : 120
-          store.update({ flowOpen: true, flowSession: sessionId, flowLeft: left, flowTop: top, open: false })
+          store.update({ open: false })
+          openPipelinePane(ctx, trigger.current)
         }
         return h(React.Fragment, null,
           h('style', { key: 'rd-flow-css' }, css),
           h('button', {
             ref: trigger, type: 'button', className: `rd-flow-chip${position.paused ? ' is-paused' : ''}`,
             title: `${t('flowLabel')} · ${position.phase?.label ?? ''}${flow?.goal ? ` · ${flow.goal}` : ''}`,
-            'aria-label': aria, 'aria-haspopup': 'dialog', 'aria-expanded': open,
+            'aria-label': aria, 'aria-haspopup': 'dialog',
             disabled: !sessionId, onClick: toggle,
           },
           flowGlyph,
@@ -384,10 +594,36 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'sessions', 'locale'],
+      inject: ['slots', 'sessions', 'locale', 'remote', 'remote.commands', 'remote.session', 'sidebarRightTabs', 'sidebarRight'],
       apply(ctx) {
         ctxRef = ctx
+        const t = ctx.locale.bind('rd.mode')
         ctx.effect(() => ctx.locale.register('rd.mode', COPY), 'rd-workflow.mode-locale')
+        // Right-sidebar pipeline tab: the type, its body, and its chip title.
+        if (typeof ctx.sidebarRightTabs?.register === 'function') {
+          ctx.effect(() => {
+            try {
+              return ctx.sidebarRightTabs.register({
+                id: PIPELINE_ID,
+                kind: PIPELINE_KIND,
+                priority: 'extension',
+                title: () => t('pipeTitle'),
+              })
+            } catch (error) {
+              console.error('rd-workflow: pipeline tab type registration failed', error)
+              return () => {}
+            }
+          }, 'rd-workflow.pipeline-tab')
+        }
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+          name: 'sidebar.right.pane.tab', key: PIPELINE_ID, locale: 'rd.mode',
+        }, PipelineBody)), 'rd-workflow.pipeline-tab-body')
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
+          name: 'sidebar.right.pane.tab.title', key: PIPELINE_ID, locale: 'rd.mode',
+        }, PipelineTitle)), 'rd-workflow.pipeline-tab-title')
+        ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
+          name: 'conversation.session.header.actions', id: 'rd-pipeline-open', order: 20, locale: 'rd.mode',
+        }, makePipelineButton(ctx)))
         ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
           name: 'conversation.input.left', id: 'rd-mode', order: 30, locale: 'rd.mode',
         }, makeControl(ctx)))
@@ -397,9 +633,6 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay', id: 'rd-mode-menu', order: 40, locale: 'rd.mode',
         }, ModeMenu))
-        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-          name: 'shell.overlay', id: 'rd-flow-panel', order: 60, locale: 'rd.mode',
-        }, FlowPanel))
         ctx.slots.inject('sidebar.session.row.trailing', () => ctx.slots.register({
           name: 'sidebar.session.row.trailing', id: 'rd-flow-badge', order: 20, locale: 'rd.mode',
         }, makeFlowBadge(ctx)))

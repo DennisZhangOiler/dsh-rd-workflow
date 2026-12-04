@@ -12,15 +12,19 @@ All notable changes to this project are documented here. The format follows
   `build` → `test` → `accept` → `deliver`) that the model drives with the
   `pipeline` tool and the human drives with `/workflow`:
   - `pipeline` tool actions: `status`, `start`, `advance`, `goto`, `pause`,
-    `resume`, `checkpoint`.
+    `resume`, `checkpoint`, plus phase records: `update` (summary/plan/gate/
+    evidence), `artifact` (what the user reviews), `choose` (recorded pick).
   - `/workflow` command: `status`, `advance`, `pause`, `resume`,
-    `rollback <phase>`, `start <goal>`.
+    `rollback <phase>`, `start <goal>`, `feedback <phase> <note>`,
+    `choose <artifact-id>`.
   - `rdWorkflow` session projection, so the state is folded once and rendered
     without rescanning the log.
-- **Composer pipeline chip and floating panel**: the chip shows
-  `流程 n/m` (and a pause marker) next to the intensity chip; the panel lists
-  the phases, the goal and the checkpoint, and sends pause/resume/step
-  actions through the same `/workflow` command.
+- **Right-sidebar pipeline pane**: the composer chip opens a session-scoped
+  pane in the right sidebar. Every phase card carries the record the user
+  reviews — what was done, how it was planned, why it may pass, evidence,
+  artifacts (design options, documents) and past change requests — with
+  rollback, per-phase change requests, and an explicit "approve and continue"
+  gate. Only the human action marks a phase approved.
 - **Sidebar progress badge**: a compact non-interactive `n/m` badge on each
   session row that has a pipeline.
 - `rd-workflow-pipeline` playbook wired into `prompt.md` (phases, UI

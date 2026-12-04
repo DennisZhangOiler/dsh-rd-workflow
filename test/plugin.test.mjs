@@ -210,7 +210,7 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(projections.length, 1)
   const unit = projections[0]
   assert.equal(unit.key, 'rdWorkflow')
-  assert.equal(unit.stateVersion, 2)
+  assert.equal(unit.stateVersion, 3)
   assert.equal(unit.init(), null)
 
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))
@@ -237,6 +237,39 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(unit.apply(paused, commandRun(' pause')), paused, 'pause is idempotent')
 })
 
+test('phase records, artifacts, feedback and user approval fold from core events', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'G' }))
+  state = unit.apply(state, toolCall({ action: 'update', phase: 'goal', summary: 'read docs', plan: 'read AGENTS.md', gate: 'scope stated', evidence: ['AGENTS.md'] }))
+  assert.equal(state.phases[0].summary, 'read docs')
+  assert.equal(state.phases[0].gate, 'scope stated')
+  assert.deepEqual(state.phases[0].evidence, [{ label: 'AGENTS.md' }])
+  // Same record again is a no-op reference.
+  const repeated = unit.apply(state, toolCall({ action: 'update', phase: 'goal', summary: 'read docs' }))
+  assert.equal(repeated, state)
+
+  state = unit.apply(state, toolCall({ action: 'artifact', artifacts: [{ label: '方案 A', kind: 'design' }, { label: '方案 B', kind: 'design', path: 'docs/ui/b.png' }] }))
+  assert.deepEqual(state.phases[0].artifacts.map(item => item.id), ['a1', 'a2'])
+  assert.equal(state.phases[0].artifacts[1].path, 'docs/ui/b.png')
+
+  state = unit.apply(state, commandRun(' choose a2'))
+  assert.equal(state.phases[0].chosen, 'a2')
+  assert.equal(unit.apply(state, commandRun(' choose a9')), state)
+
+  state = unit.apply(state, commandRun(' feedback goal 方案B再亮一点'))
+  assert.equal(state.phases[0].feedback.length, 1)
+  assert.equal(state.phases[0].feedback[0].source, 'user')
+  assert.equal(state.phases[0].approved, false, 'feedback never approves a phase')
+
+  state = unit.apply(state, commandRun(' advance'))
+  assert.equal(state.phases[0].approved, true, 'only the human command approves the gate')
+  assert.equal(state.current, 1)
+  const modelAdvance = unit.apply(state, toolCall({ action: 'advance' }))
+  assert.equal(modelAdvance.current, 2)
+  assert.equal(modelAdvance.phases[1].approved, false, 'a model advance never self-approves')
+})
+
 test('pipeline tool returns the folded value and rejects invalid actions', async () => {
   const { tools } = mountPipeline()
   const tool = tools.find(item => item.name === 'pipeline')
@@ -261,13 +294,16 @@ test('workflow command validates input before changing the pipeline', async () =
 test('client bundle keeps the pipeline surfaces and writes no plugin event', () => {
   const client = readFileSync(new URL('client-package/client.js', root), 'utf8')
   for (const marker of [
-    'rd-flow-chip', 'rd-flow-panel', 'rd-flow-badge',
+    'rd-flow-chip', 'rd-flow-badge',
     'sidebar.session.row.trailing', 'conversation.input.left',
+    'sidebar.right.pane.tab', 'sidebar.right.pane.tab.title', 'sidebarRightTabs',
+    'openTabFromTarget', 'rd-pipe', 'useProjection',
     '--dsw-alias-', 'projectionValues', 'rdWorkflow',
   ]) assert.ok(client.includes(marker), `client.js is missing ${marker}`)
   assert.ok(!client.includes('rd-workflow/state'), 'client must not reference a plugin-owned event')
   assert.ok(!client.includes('__rdFlowStore'), 'no debug global')
-  for (const line of ['/workflow pause', '/workflow resume', '/workflow rollback', '/workflow advance']) {
+  assert.ok(!client.includes('__rdCmdResult'), 'no command debug global')
+  for (const line of ['/workflow pause', '/workflow resume', '/workflow rollback', '/workflow advance', '/workflow feedback', '/workflow choose']) {
     assert.ok(client.includes(line), `client.js is missing ${line}`)
   }
 })

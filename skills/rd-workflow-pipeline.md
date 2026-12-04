@@ -22,6 +22,38 @@ Start with the `pipeline` tool (action `start`) and the goal. Call `advance`
 only when the gate is true; call `goto` when the user changes phase. Keep
 `WORKFLOW-STATE.md` in step with the same phase ids.
 
+## Phase records (the sidebar pane)
+
+The pipeline pane in the right sidebar is the user's workspace, not a progress
+bar. Keep every phase record complete with the `pipeline` tool, because the
+pane is what the user reads before approving a gate:
+
+- `update` — set the current phase's `summary` (what was done), `plan` (how it
+  was planned), `gate` (why it may pass), and `evidence` (files, commands,
+  links that prove it). Add evidence incrementally; repeats are ignored.
+- `artifact` — register what the user reviews in this phase: design options,
+  documents, diffs, previews. Give each a short `label`, a `kind`
+  (`design` / `doc` / `file` / `note`) and a workspace `path` when one exists.
+  Users pick one with `/workflow choose <artifact-id>`.
+- `feedback` — record a user's change request on this phase (the pane's
+  feedback box writes it through `/workflow feedback <phase> <note>`).
+- `advance` — move on only when the phase gate is true **and** the user has
+  approved it in the pane. User approval is recorded by the human
+  `/workflow advance` (or the pane's confirm button); a model `advance` does
+  not mark a phase approved.
+
+The working loop for a reviewable phase (UI design, a contract, a diff):
+
+1. Do the phase work, then `update` the record and register its `artifact`s.
+2. Stop and ask the user to review in the pane. Do not start the next phase.
+3. Read the feedback that arrives (the user's message quotes the phase and
+   artifact). Revise only that phase's artifacts, re-register changed artifacts
+   with `artifact`, update the record, and ask for confirmation again.
+4. After the user approves, `advance`. Rejected work stays in the record.
+
+Rollback is user-initiated: restore the checkpoint, then `goto` the target
+phase and redo from there; keep earlier records that are still valid.
+
 ## UI phase and plugin selection
 
 When triage says **UI design** (or the user asks for a redesign):

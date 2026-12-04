@@ -7,10 +7,12 @@
 ### 新增
 
 - **流程管线（pipeline）**：7 个阶段 —— 目标与范围 → 契约与验收 → UI 设计 → 开发实现 → 测试验证 → 验收确认 → 交付。
-  - 模型用 `pipeline` 工具推进：`status` / `start` / `advance` / `goto` / `pause` / `resume` / `checkpoint`。
-  - 人用 `/workflow` 命令：`status` / `advance` / `pause` / `resume` / `rollback <phase>` / `start <goal>`。
+  - 模型用 `pipeline` 工具推进：`status` / `start` / `advance` / `goto` / `pause` / `resume` / `checkpoint`，以及阶段记录 `update`（summary/plan/gate/evidence）/ `artifact` / `choose`。
+  - 人用 `/workflow` 命令：`status` / `advance` / `pause` / `resume` / `rollback <phase>` / `start <goal>` / `feedback <phase> <意见>` / `choose <artifact-id>`。
   - 两边写入同一份状态：`rdWorkflow` 会话投影，侧边栏和面板都读它。
-- **composer 管线 chip + 浮动面板**：强度 chip 旁边显示 `流程 n/m`（暂停时显示 ⏸）；点开面板可以看目标、阶段、检查点，并直接暂停/继续/回退/下一步。
+- **右侧栏「流程」面板**：composer 的 `流程 n/m` chip 在右侧栏打开完整管线页。每个阶段是一张卡片，记录 **做了什么 / 怎么规划 / 为什么能过 / 证据 / 产物**（如三套 UI 方案，可点选），并保留历史修改意见。
+  - 当前阶段可以 **提修改意见**（只给这一步，改完等你确认）或 **确认通过，下一步**；已完成阶段可以 **回退到此步**。
+  - 只有人的确认动作会把阶段标记为 approved；模型自己推进不算通过。
 - **侧边栏进度徽标**：有管线的会话行显示 `n/m`（无状态时不渲染）。
 - **`rd-workflow-pipeline` playbook 接进 `prompt.md`**：阶段 gate、UI 设计 skill 选择、检查点、暂停/恢复/回退规则。
 
