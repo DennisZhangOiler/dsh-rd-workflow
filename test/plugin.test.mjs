@@ -210,7 +210,7 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(projections.length, 1)
   const unit = projections[0]
   assert.equal(unit.key, 'rdWorkflow')
-  assert.equal(unit.stateVersion, 4)
+  assert.equal(unit.stateVersion, 5)
   assert.equal(unit.init(), null)
 
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))
