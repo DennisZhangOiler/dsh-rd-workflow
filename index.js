@@ -355,6 +355,7 @@ function reduceWorkflow(state, args) {
 
   if (action === 'advance') {
     if (state.current >= state.phases.length - 1) return state
+    if (typeof args.phase === 'string' && phaseIndex(state, args.phase) !== state.current) return state
     const from = state.current
     // A phase without a recorded gate cannot pass, and only the human may
     // approve one; the model advances only an already approved phase.
@@ -926,7 +927,7 @@ export function applyWithMode(ctx, mode = 'standard') {
           input: { hint: '[status|advance|pause|resume|rollback <phase>|start <goal>|feedback <phase> <note>|choose <artifact-id>]' },
           handler: async (invocation) => {
             const action = commandToAction(invocation.rawInput)
-            const usage = '用法：/workflow status|advance|pause|resume|rollback <phase>|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
+            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
             if (action === undefined) return { kind: 'error', text: usage }
             if (action.action === 'goto' && !PHASES.some(item => item.id === action.phase)) {
               return { kind: 'error', text: '用法：/workflow rollback <phase-id>（phase-id 见 /workflow status）' }
@@ -972,9 +973,12 @@ export function applyWithMode(ctx, mode = 'standard') {
               })
               return { kind: 'success', text: `流程${position}${suffix}\n${lines.join('\n')}${goal}` }
             }
-            if (action.action === 'advance' && typeof action.phase === 'string') {
+            if (action.action === 'advance') {
+              if (typeof action.phase !== 'string') {
+                return { kind: 'error', text: '用法：/workflow advance <phase-id>（确认当前阶段；phase-id 见 /workflow status）' }
+              }
               const confirmed = state?.phases?.[phaseIndex(state ?? blankState(), action.phase)]
-              return { kind: 'success', text: `已确认「${confirmed?.label ?? action.phase}」${position}，进入「${current?.label ?? ''}」${goal}` }
+              return { kind: 'success', text: `已确认「${confirmed?.label ?? action.phase}」，进入「${current?.label ?? ''}」${position}${goal}` }
             }
             return { kind: 'success', text: `流程：${current?.label ?? ''}${position}${suffix}${goal}` }
           },

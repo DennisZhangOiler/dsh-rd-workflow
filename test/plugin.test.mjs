@@ -367,7 +367,9 @@ test('workflow advance narrates success for the confirmed phase and refuses an e
   const { commands: confirmedCommands } = mountPipeline({ state: confirmed })
   const ok = await confirmedCommands.find(item => item.name === 'workflow').handler(invocation(' advance goal'))
   assert.equal(ok.kind, 'success')
-  assert.match(ok.text, /已确认「目标与范围」/u)
+  assert.match(ok.text, /已确认「目标与范围」，进入「契约与验收」（2\/7）/u)
+  const wrong = await confirmedCommands.find(item => item.name === 'workflow').handler(invocation(' advance contract'))
+  assert.equal(wrong.kind, 'error', 'confirming a non-current phase is refused')
 })
 
 test('pipeline tool returns the folded value and rejects invalid actions', async () => {

@@ -241,7 +241,7 @@ Deep 或结构化的多阶段任务在会话里走一条 7 阶段管线；轻量
 两种驱动方式，写的是同一份状态：
 
 - **模型**用 `pipeline` 工具：`status` / `start` / `advance` / `goto` / `pause` / `resume` / `checkpoint`。
-- **人**用 `/workflow` 命令：`status` / `advance` / `pause` / `resume` / `rollback <phase>` / `start <goal>`。
+- **人**用 `/workflow` 命令：`status` / `advance <phase>` / `pause` / `resume` / `rollback <phase>` / `start <goal>`。
 
 界面上：
 

@@ -51,7 +51,7 @@ pane is what the user reads before approving a gate:
 - `advance` — move on only when the phase gate is true **and** the user has
   approved it in the pane. A model `advance` on an unapproved phase is
   *refused* (state unchanged): the pane's confirm button or a user
-  `/workflow advance` is the only approval path. Ask the user to review and
+  `/workflow advance <phase-id>` is the only approval path. Ask the user to review and
   confirm; never claim a phase passed on your own.
 
 The working loop for a reviewable phase (UI design, a contract, a diff):

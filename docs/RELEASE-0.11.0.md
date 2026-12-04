@@ -8,7 +8,7 @@
 
 - **流程管线（pipeline）**：7 个阶段 —— 目标与范围 → 契约与验收 → UI 设计 → 开发实现 → 测试验证 → 验收确认 → 交付。
   - 模型用 `pipeline` 工具推进：`status` / `start` / `advance` / `goto` / `pause` / `resume` / `checkpoint`，以及阶段记录 `update`（summary/plan/gate/evidence）/ `artifact` / `choose`。
-  - 人用 `/workflow` 命令：`status` / `advance` / `pause` / `resume` / `rollback <phase>` / `start <goal>` / `feedback <phase> <意见>` / `choose <artifact-id>`。
+  - 人用 `/workflow` 命令：`status` / `advance <phase>` / `pause` / `resume` / `rollback <phase>` / `start <goal>` / `feedback <phase> <意见>` / `choose <artifact-id>`。
   - 两边写入同一份状态：`rdWorkflow` 会话投影，侧边栏和面板都读它。
 - **右侧栏「流程」面板**：composer 的 `流程 n/m` chip 在右侧栏打开完整管线页。每个阶段是一张卡片，记录 **做了什么 / 怎么规划 / 为什么能过 / 证据 / 产物**（如三套 UI 方案，可点选），并保留历史修改意见。
   - 当前阶段可以 **提修改意见**（只给这一步，改完等你确认）或 **确认通过，下一步**；已完成阶段可以 **回退到此步**。
