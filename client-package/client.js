@@ -344,17 +344,19 @@ window.__ModuleLoader__.load({
       entry.status === 'abandoned' ? h('span', { className: 'rd-flow-node-tag' }, t('flowAbandoned')) : null,
       !compact && openCount(entry.phase) > 0 ? h('span', { className: 'rd-flow-node-tag is-open' }, `${openCount(entry.phase)} ${t('pipeOpenState')}`) : null,
       compact ? h('span', { className: 'rd-flow-node-tag' }, t('flowHistoryReadonly')) : null,
-      isCurrent ? h('span', { className: 'rd-flow-node-hint' }, t('flowOpenDetail')) : null)
+      isCurrent ? h('span', { className: 'rd-flow-node-hint' }, t('flowOpenDetail')) : null,
+      isCurrent ? h('span', { className: 'rd-flow-pass' }, t('flowCurrentPass')) : null)
       return h('div', { className: 'rd-flow' },
         h('style', null, css),
         h('div', { className: 'rd-pipe-head' },
           h('div', null, h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
           h('div', { className: 'rd-pipe-meta' }, `${position.index}/${position.total}${flow.paused ? ` · ${t('pipePaused')}` : ''}`)),
+        h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round(((position.index - 1) / position.total) * 100)}%` } })),
         h('div', { className: 'rd-pipe-toolbar' },
           h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause'))),
         history.length > 0
           ? h('details', { className: 'rd-flow-history' },
-            h('summary', null, `${t('flowHistory')} (${history.length})`),
+            h('summary', null, `${t('flowHistory')} (${history.length}) · ${t('flowHistoryNote')}`),
             h('div', { className: 'rd-flow-section' }, t('flowHistoryNote')),
             history.map((entry, index) => node(entry, `h-${index}`, index, false, true)))
           : null,
@@ -402,6 +404,7 @@ window.__ModuleLoader__.load({
       if (!position) {
         return h('div', { className: 'rd-pipe-empty' },
           h('style', null, css),
+          h('div', { className: 'rd-pipe-empty-mark' }, '⌁'),
           h('div', { className: 'rd-pipe-empty-title' }, t('pipeEmpty')),
           h('code', { className: 'rd-pipe-empty-cmd' }, '/workflow start <goal>'),
           h('button', {
@@ -518,6 +521,10 @@ window.__ModuleLoader__.load({
           : null,
         chosen
           ? h(React.Fragment, null,
+            h('div', { className: 'rd-arte-head' },
+              h('span', { className: 'rd-arte-letter' }, String.fromCharCode(65 + Math.max(0, artifacts.findIndex(item => item.id === chosen.id)))),
+              h('strong', { className: 'rd-arte-title' }, chosen.label),
+              isChosen === chosen.id ? h('span', { className: 'rd-pipe-tag ok' }, t('pipeApproved')) : null),
             h(ArtifactViewer, {
               artifact: chosen, notes, t, sessionId, tall: true,
               draftRegion: draft !== null && draft.phase === phase.id && draft.artifact === chosen.id ? draft.region : null,
@@ -783,6 +790,34 @@ window.__ModuleLoader__.load({
       .rd-pipe-view.is-tall .rd-pipe-frame{height:56vh}
       .rd-pipe-openpage{margin-top:6px;align-self:flex-start}
       .rd-pipe-modes{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+
+      .rd-pipe{padding:0}
+      .rd-pipe.is-detail{animation:rd-slide 180ms ease}
+      @keyframes rd-slide{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+      @keyframes rd-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+      .rd-pipe-head{position:sticky;top:0;z-index:3;align-items:center;padding:12px;background:var(--dsw-alias-bg-layer-1);border-bottom:1px solid var(--dsw-alias-border-l1)}
+      .rd-pipe.is-detail .rd-pipe-head+.rd-pipe-head{border-bottom:0;padding-top:4px}
+      .rd-pipe-list{padding:12px}
+      .rd-pipe-phase{border:0;padding:0 12px 12px;background:transparent}
+      .rd-pipe-footnote{padding:0 12px}
+      .rd-pipe-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;margin:8px 0 0;font-size:13px;line-height:20px}
+      .rd-pipe-row strong{font-size:11px;font-weight:600;color:var(--dsw-alias-label-caption);padding-top:2px}
+      .rd-pipe-row.is-empty{opacity:.7}
+      .rd-pipe-evidence{display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:6px 0 0;list-style:none}
+      .rd-pipe-evidence li{padding:1px 8px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:11px}
+      .rd-pipe-activity{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:17px;color:var(--dsw-alias-label-caption)}
+      .rd-pipe-activity summary{font-family:inherit;font-size:11px;color:var(--dsw-alias-label-caption);cursor:pointer;padding:6px 0}
+      .rd-pipe-view{border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06)}
+      .rd-pipe-modes{background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-interactive-bg-hover));border-bottom:1px solid var(--dsw-alias-border-l1);align-items:center}
+      .rd-arte-head{display:flex;align-items:center;gap:8px;margin:10px 0 8px}
+      .rd-arte-letter{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-inverse,#fff);font-size:11px;font-weight:700}
+      .rd-arte-title{font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .rd-flow-progress{height:2px;border-radius:999px;background:var(--dsw-alias-border-l1);overflow:hidden;margin:4px 0 8px}
+      .rd-flow-progress span{display:block;height:100%;background:var(--dsw-alias-brand-primary);transition:width 240ms ease}
+      .rd-flow-node.is-current{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,transparent)}
+      .rd-flow-pass{margin-left:6px;padding:0 6px;height:16px;border-radius:999px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-inverse,#fff);font-size:10px;line-height:16px;font-weight:600}
+      .rd-pipe-draft{animation:rd-rise 140ms ease}
+      .rd-pipe-empty-mark{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-brand-primary);font-size:20px}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
