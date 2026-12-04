@@ -458,6 +458,7 @@ function reduceWorkflow(state, args) {
     const text = typeof args.note === 'string' ? args.note.trim() : ''
     if (text === '') return state
     const reopen = phase.approved === true ? { approved: false } : {}
+    const chosen = typeof args.choose === 'string' && phase.artifacts.some(artifact => artifact.id === args.choose) ? { chosen: args.choose } : {}
     if (index !== state.current && args.fromUser === true) {
       // Reviewing a step behind the current one reopens it: the branch after it
       // is abandoned and the step must pass the gate again.
@@ -470,11 +471,11 @@ function reduceWorkflow(state, args) {
       const regionReopen = normalizeRegion(args.region)
       if (regionReopen !== undefined) entryReopen.region = regionReopen
       const base = { ...state, phases }
-      return moveTo({ ...base, phases: base.phases.map((item, i) => i === index ? { ...item, feedback: [...item.feedback, entryReopen].slice(-FEEDBACK_LIMIT) } : item) }, index, { abandon: true })
+      return moveTo({ ...base, phases: base.phases.map((item, i) => i === index ? { ...item, feedback: [...item.feedback, entryReopen].slice(-FEEDBACK_LIMIT), ...chosen } : item) }, index, { abandon: true })
     }
     const entry = { text, source: args.fromUser === true ? 'user' : 'agent', resolved: false }
     if (typeof args.artifact === 'string' && args.artifact !== '') entry.artifact = args.artifact
-    const choose = typeof args.choose === 'string' && args.choose !== '' ? { chosen: args.choose } : {}
+    const choose = typeof args.choose === 'string' && phase.artifacts.some(a => a.id === args.choose) ? { chosen: args.choose } : {}
     if (typeof args.quote === 'string' && args.quote.trim() !== '') entry.quote = args.quote.trim().slice(0, 500)
     const region = normalizeRegion(args.region)
     if (region !== undefined) entry.region = region
