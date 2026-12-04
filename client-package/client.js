@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
       pipeActivity: 'What happened', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
       pipeQuote: 'Selected passage', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open',
       pipeNoContent: 'No inline preview (path only)', pipeComment: 'Your change request', pipeSendComment: 'Send request',
-      pipeApproveHint: 'Only this button marks the phase approved.',
+      pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeGateMissing: 'Record a gate before confirming this phase.',
     }
     const ZH = {
       label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
@@ -37,7 +37,7 @@ window.__ModuleLoader__.load({
       pipeActivity: '系统记录（实际做了什么）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
       pipeQuote: '选中段落', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理',
       pipeNoContent: '没有内联预览（仅有路径）', pipeComment: '修改意见', pipeSendComment: '提交意见',
-      pipeApproveHint: '只有这个按钮会把阶段标记为已确认。',
+      pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
     }
     const COPY = {
       zh: ZH, en: EN, ja: EN, es: EN, fr: EN, de: EN, ru: EN, pt: EN,
@@ -121,6 +121,7 @@ window.__ModuleLoader__.load({
     function ArtifactViewer({ artifact, notes, t, sessionId, onComment }) {
       const [drag, setDrag] = useState(null)
       const [src, setSrc] = useState('')
+      const [ratio, setRatio] = useState('')
       const dragRef = useRef(null)
       const textRef = useRef(null)
 
@@ -134,6 +135,10 @@ window.__ModuleLoader__.load({
         let active = true
         let url = ''
         void remote.readBytes(sessionId, artifact.path, {}).then((result) => {
+          if (result?.ok === false) {
+            console.error('rd-workflow: image read failed', result.error)
+            return
+          }
           const data = result?.value?.data ?? result?.data
           if (!active || !(data instanceof Uint8Array)) return
           const lower = artifact.path.toLowerCase()
@@ -145,7 +150,7 @@ window.__ModuleLoader__.load({
           setSrc(url)
         }).catch((error) => { console.error('rd-workflow: image read failed', error) })
         return () => { active = false; if (url !== '') URL.revokeObjectURL(url) }
-      }, [artifact, sessionId])
+      }, [artifact.id, artifact.kind, artifact.path, artifact.content, sessionId])
 
       const dragHandlers = {
         onMouseDown: (event) => {
@@ -194,7 +199,21 @@ window.__ModuleLoader__.load({
         return frame(h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', srcDoc: artifact.content, title: artifact.label }))
       }
       if (artifact.kind === 'image' && src !== '') {
-        return frame(h('img', { className: 'rd-pipe-frame-inner', src, alt: artifact.label, style: { objectFit: 'contain' } }))
+        return h('div', { className: 'rd-pipe-view' },
+          h('div', {
+            className: 'rd-pipe-frame is-image',
+            style: ratio === '' ? undefined : { height: 'auto', aspectRatio: ratio },
+          },
+          h('img', {
+            className: 'rd-pipe-frame-inner', src, alt: artifact.label, style: { objectFit: 'fill', height: 'auto' },
+            onLoad: (event) => {
+              const node = event.currentTarget
+              if (node.naturalWidth > 0 && node.naturalHeight > 0) setRatio(`${node.naturalWidth} / ${node.naturalHeight}`)
+            },
+          }),
+          h('div', { className: 'rd-pipe-region-layer', ...dragHandlers }),
+          ...marks,
+          draw))
       }
       if (typeof artifact.content === 'string' && artifact.content !== '') {
         return h('div', { className: 'rd-pipe-view' },
@@ -262,7 +281,7 @@ window.__ModuleLoader__.load({
                 draft.region ? h('span', { className: 'rd-pipe-target-chip' }, `${t('pipeRegion')} ${draft.region.x},${draft.region.y} ${draft.region.w}×${draft.region.h}`) : null,
                 draft.artifact ? h('span', { className: 'rd-pipe-target-chip' }, draft.artifact) : null),
               h('textarea', {
-                className: 'rd-pipe-input', rows: 3, value: draft.text ?? '', placeholder: t('pipeFeedbackPlaceholder'),
+                className: 'rd-pipe-input', rows: 3, value: draft.text ?? '', placeholder: t('pipeFeedbackPlaceholder'), 'aria-label': t('pipeComment'),
                 onChange: (event) => setDraft({ ...draft, text: event.target.value }),
               }),
               h('div', { className: 'rd-pipe-actions' },
@@ -271,15 +290,17 @@ window.__ModuleLoader__.load({
             : h('div', { className: 'rd-pipe-actions' },
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(phase) }, t('pipeFeedback')),
               h('button', {
-                type: 'button', className: 'rd-pipe-btn primary',
+                type: 'button', className: 'rd-pipe-btn primary', disabled: !phase.gate,
+                title: phase.gate ? '' : t('pipeGateMissing'),
                 onClick: () => act(ctxRef, sessionId, '/workflow advance', `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`),
               }, t('pipeApprove'))))
           : null,
-        recordRow(t('pipeSummary'), phase.summary),
-        recordRow(t('pipePlan'), phase.plan),
-        recordRow(t('pipeGate'), phase.gate),
+        recordRow(t('pipeSummary'), phase.summary, index === current ? t('pipeUnrecorded') : ''),
+        recordRow(t('pipePlan'), phase.plan, index === current ? t('pipeUnrecorded') : ''),
+        recordRow(t('pipeGate'), phase.gate, index === current ? t('pipeUnrecorded') : ''),
         (phase.evidence ?? []).length > 0
-          ? h('ul', { className: 'rd-pipe-evidence' }, phase.evidence.map((item, i) => h('li', { key: i }, item)))
+          ? h('ul', { className: 'rd-pipe-evidence' }, phase.evidence.map((item, i) => h('li', { key: i },
+            `${item.label}${item.path ? ` · ${item.path}` : ''}`)))
           : null,
         (phase.activity ?? []).length > 0
           ? h('div', { className: 'rd-pipe-activity' },
@@ -337,8 +358,10 @@ window.__ModuleLoader__.load({
     }
 
     /** One record row of a phase card. */
-    function recordRow(label, value) {
-      return value ? h('p', { className: 'rd-pipe-row' }, h('strong', null, `${label}：`), value) : null
+    function recordRow(label, value, placeholder) {
+      if (value) return h('p', { className: 'rd-pipe-row' }, h('strong', null, `${label}：`), value)
+      if (placeholder) return h('p', { className: 'rd-pipe-row is-empty' }, h('strong', null, `${label}：`), placeholder)
+      return null
     }
 
     /** Tab title chip for the pipeline pane. */
@@ -501,6 +524,7 @@ window.__ModuleLoader__.load({
       .rd-pipe-link:hover{color:var(--dsw-alias-label-primary)}
       .rd-pipe-row{margin:6px 0 0;color:var(--dsw-alias-label-secondary);font-size:12px;overflow-wrap:anywhere}
       .rd-pipe-row strong{color:var(--dsw-alias-label-primary);font-weight:500}
+      .rd-pipe-row.is-empty{color:var(--dsw-alias-label-caption);font-style:italic}
       .rd-pipe-evidence{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary);font-size:11px}
       .rd-pipe-artifacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
       .rd-pipe-artifact{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:100%;padding:5px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;cursor:pointer;text-align:left}
@@ -776,7 +800,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'sessions', 'locale', 'remote', 'remote.commands', 'remote.session', 'sidebarRightTabs', 'sidebarRight'],
+      inject: ['slots', 'sessions', 'locale', 'remote', 'remote.commands', 'remote.session', 'remote.workspaceFiles', 'sidebarRightTabs', 'sidebarRight'],
       apply(ctx) {
         ctxRef = ctx
         const t = ctx.locale.bind('rd.mode')

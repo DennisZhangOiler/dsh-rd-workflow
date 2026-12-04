@@ -481,8 +481,11 @@ function commandToAction(rawInput) {
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
   if (verb === 'choose') return { action: 'choose', artifact: rest[0], fromUser: true }
   if (verb === 'feedback') {
-    const body = rest.join(' ')
-    if (body.trim().startsWith('{')) {
+    const raw = typeof rawInput === 'string' ? rawInput.trim() : ''
+    // Keep the JSON payload byte-for-byte: joining split parts would flatten
+    // intentional runs of spaces inside a user's comment.
+    const body = raw.replace(/^feedback\s*/u, '')
+    if (body.startsWith('{')) {
       try {
         const parsed = JSON.parse(body)
         if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -500,7 +503,7 @@ function commandToAction(rawInput) {
         // Fall through to the plain-text grammar.
       }
     }
-    return { action: 'feedback', phase: rest[0], note: rest.slice(1).join(' '), fromUser: true }
+    return { action: 'feedback', phase: rest[0], note: body.replace(/^\S*\s*/u, ''), fromUser: true }
   }
   return undefined
 }
