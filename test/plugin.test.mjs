@@ -147,14 +147,14 @@ test('contributed text has no machine-specific paths or secrets', () => {
   }
 })
 
-function mountPipeline() {
+function mountPipeline(options = {}) {
   const sections = []
   const skills = []
   const effects = []
   const tools = []
   const commands = []
   const projections = []
-  const handle = { stateOf: () => null, dispose: async () => {} }
+  const handle = { stateOf: () => options.state ?? null, dispose: async () => {} }
   const ctx = {
     systemPrompt: {
       section(section) { sections.push(section); return () => {} },
@@ -216,9 +216,11 @@ test('pipeline projection folds core events and never a plugin event', () => {
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))
   assert.equal(started.goal, 'Ship 0.11.0')
   assert.equal(started.current, 0)
-  const advanced = unit.apply(started, commandRun(' advance'))
+  const gated = unit.apply(started, toolCall({ action: 'update', phase: 'goal', gate: 'scope stated' }))
+  const advanced = unit.apply(gated, commandRun(' advance'))
   assert.equal(advanced.current, 1)
   assert.equal(advanced.phases[0].approved, true)
+  assert.equal(unit.apply(started, commandRun(' advance')), started, 'a phase without a gate cannot pass')
   // Invalid input and unrelated events keep the reference: no downstream work.
   assert.equal(unit.apply(advanced, toolCall({ action: 'goto', phase: 'nope' })), advanced)
   assert.equal(unit.apply(advanced, toolCall({ action: 'bogus' })), advanced)
@@ -226,7 +228,8 @@ test('pipeline projection folds core events and never a plugin event', () => {
   const otherTool = unit.apply(advanced, { type: 'tool/call', data: { name: 'workflow', arguments: '{"action":"start"}' } })
   assert.equal(otherTool.phases[1].activity[0].tool, 'workflow', 'non-pipeline tools join the activity log')
 
-  const viaCommand = unit.apply(advanced, commandRun(' advance'))
+  const gatedContract = unit.apply(advanced, toolCall({ action: 'update', phase: 'contract', gate: 'ok' }))
+  const viaCommand = unit.apply(gatedContract, commandRun(' advance'))
   assert.equal(viaCommand.current, 2)
   const paused = unit.apply(viaCommand, commandRun(' pause'))
   assert.equal(paused.paused, true)
@@ -269,7 +272,8 @@ test('phase records, artifacts, feedback and user approval fold from core events
   assert.equal(state.current, 1)
   const blocked = unit.apply(state, toolCall({ action: 'advance' }))
   assert.equal(blocked, state, 'a model advance cannot skip the user gate')
-  const afterUser = unit.apply(state, commandRun(' advance'))
+  const gatedContract = unit.apply(state, toolCall({ action: 'update', phase: 'contract', gate: 'AC written' }))
+  const afterUser = unit.apply(gatedContract, commandRun(' advance'))
   assert.equal(afterUser.current, 2)
   assert.equal(afterUser.phases[1].approved, true)
   assert.equal(unit.apply(afterUser, toolCall({ action: 'advance' })), afterUser, 'the next gate also waits for the user')
@@ -321,6 +325,33 @@ test('structured feedback keeps quotes and regions, and resolve closes it', () =
   assert.equal(resolved.phases[0].feedback[0].resolved, true)
   assert.equal(unit.apply(resolved, toolCall({ action: 'resolve', phase: 'goal', target: 0 })), resolved)
   assert.equal(unit.apply(state, toolCall({ action: 'resolve', phase: 'goal', target: 9 })), state)
+})
+
+test('tool value exposes regions and evidence objects with capped records', async () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'G' }))
+  state = unit.apply(state, toolCall({ action: 'update', phase: 'goal', gate: 'ok', evidence: [{ label: 'README', path: 'README.md' }, 'npm test'] }))
+  state = unit.apply(state, { type: 'command/run', data: { name: 'workflow', args: ` feedback ${JSON.stringify({ phase: 'goal', text: '这里再具体点', region: { x: 10, y: 20, w: 30, h: 15 } })}` } })
+  const value = (await (mountPipeline({ state }).tools.find(item => item.name === 'pipeline')
+    .execute({ action: 'status' }, { agent: { session: {} } })))
+  assert.deepEqual(value.phases[0].feedback[0].region, { x: 10, y: 20, w: 30, h: 15 })
+  assert.deepEqual(value.phases[0].evidence, ['README (README.md)', 'npm test'])
+
+  // Caps: 30 artifacts and 105 feedback items keep the last 24 / 100.
+  let capped = state
+  capped = unit.apply(capped, toolCall({ action: 'artifact', artifacts: Array.from({ length: 30 }, (_, i) => ({ label: `A${i}` })) }))
+  assert.equal(capped.phases[0].artifacts.length, 24)
+  for (let i = 0; i < 105; i++) {
+    capped = unit.apply(capped, { type: 'command/run', data: { name: 'workflow', args: ` feedback goal f${i}` } })
+  }
+  assert.equal(capped.phases[0].feedback.length, 100)
+})
+
+test('client locale dictionaries keep unique keys', () => {
+  const client = readFileSync(new URL('client-package/client.js', root), 'utf8')
+  assert.equal((client.match(/\bpipeOpen:/gu) ?? []).length, 2, 'pipeOpen is defined per locale')
+  assert.equal((client.match(/\bpipeOpenState:/gu) ?? []).length, 2, 'pipeOpenState is defined per locale')
 })
 
 test('pipeline tool returns the folded value and rejects invalid actions', async () => {

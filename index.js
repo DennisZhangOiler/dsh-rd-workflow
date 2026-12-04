@@ -356,8 +356,9 @@ function reduceWorkflow(state, args) {
   if (action === 'advance') {
     if (state.current >= state.phases.length - 1) return state
     const from = state.current
-    // Only the human may approve a gate; the model advances a phase it cannot
-    // approve only after the user already approved it from the pane.
+    // A phase without a recorded gate cannot pass, and only the human may
+    // approve one; the model advances only an already approved phase.
+    if ((state.phases[from]?.gate ?? '') === '') return state
     if (args.fromUser !== true && state.phases[from]?.approved !== true) return state
     const phases = args.fromUser === true
       ? state.phases.map((phase, i) => (i === from ? { ...phase, approved: true } : phase))
@@ -945,6 +946,9 @@ export function applyWithMode(ctx, mode = 'standard') {
               const chosen = target?.artifacts?.find(item => item.id === action.artifact)
               if (!chosen) return { kind: 'error', text: `没有 artifact ${action.artifact}（先看 /workflow status 里的 artifacts）` }
               return { kind: 'success', text: `已选择：${chosen.label}（${chosen.id}）` }
+            }
+            if (action.action === 'advance' && ((state?.phases?.[state?.current ?? 0]?.gate ?? '') === '')) {
+              return { kind: 'error', text: '这一阶段还没有记录「为什么能过」（gate）。先让 agent 调用 pipeline update 补上，再确认通过。' }
             }
             if (action.action === 'status') {
               const lines = (state?.phases ?? blankState().phases).map(item => {

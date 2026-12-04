@@ -118,7 +118,7 @@ window.__ModuleLoader__.load({
     }
 
     /** Render one artifact: interactive HTML, image, or selectable text, plus region selection. */
-    function ArtifactViewer({ artifact, notes, t, sessionId, onComment }) {
+    function ArtifactViewer({ artifact, notes, draftRegion, t, sessionId, onComment }) {
       const [drag, setDrag] = useState(null)
       const [src, setSrc] = useState('')
       const [ratio, setRatio] = useState('')
@@ -127,6 +127,8 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (artifact.kind !== 'image') return undefined
+        setSrc('')
+        setRatio('')
         const inline = typeof artifact.content === 'string' ? artifact.content : ''
         if (/^(data:|https?:)/u.test(inline)) { setSrc(inline); return undefined }
         if (!artifact.path) return undefined
@@ -187,7 +189,9 @@ window.__ModuleLoader__.load({
       }, h('span', { className: 'rd-pipe-region-num' }, `#${note.index}`)))
       const draw = drag !== null
         ? h('div', { className: 'rd-pipe-region-rect', style: { left: `${drag.x}%`, top: `${drag.y}%`, width: `${drag.w}%`, height: `${drag.h}%` } })
-        : null
+        : draftRegion
+          ? h('div', { className: 'rd-pipe-region-rect is-draft', style: { left: `${draftRegion.x}%`, top: `${draftRegion.y}%`, width: `${draftRegion.w}%`, height: `${draftRegion.h}%` } })
+          : null
       const frame = (inner) => h('div', { className: 'rd-pipe-view' },
         h('div', { className: 'rd-pipe-frame' },
           inner,
@@ -202,7 +206,7 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'rd-pipe-view' },
           h('div', {
             className: 'rd-pipe-frame is-image',
-            style: ratio === '' ? undefined : { height: 'auto', aspectRatio: ratio },
+            style: { height: 'auto', aspectRatio: ratio === '' ? '16 / 9' : ratio },
           },
           h('img', {
             className: 'rd-pipe-frame-inner', src, alt: artifact.label, style: { objectFit: 'fill', height: 'auto' },
@@ -293,7 +297,8 @@ window.__ModuleLoader__.load({
                 type: 'button', className: 'rd-pipe-btn primary', disabled: !phase.gate,
                 title: phase.gate ? '' : t('pipeGateMissing'),
                 onClick: () => act(ctxRef, sessionId, '/workflow advance', `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`),
-              }, t('pipeApprove'))))
+              }, t('pipeApprove')),
+              phase.gate ? null : h('div', { className: 'rd-pipe-hint' }, t('pipeGateMissing'))))
           : null,
         recordRow(t('pipeSummary'), phase.summary, index === current ? t('pipeUnrecorded') : ''),
         recordRow(t('pipePlan'), phase.plan, index === current ? t('pipeUnrecorded') : ''),
@@ -324,6 +329,7 @@ window.__ModuleLoader__.load({
           ? h(React.Fragment, null,
             h(ArtifactViewer, {
               artifact: chosen, notes, t, sessionId,
+              draftRegion: draft !== null && draft.phase === phase.id && draft.artifact === chosen.id ? draft.region : null,
               onComment: (target) => openDraft(phase, { artifact: chosen.id, ...target }),
             }),
             h('div', { className: 'rd-pipe-hint' }, t('pipeSelectHint')))
@@ -554,6 +560,7 @@ window.__ModuleLoader__.load({
       .rd-pipe-frame-inner{display:block;width:100%;height:100%;border:0;background:#fff}
       .rd-pipe-region-layer{position:absolute;inset:0;cursor:crosshair;background:transparent}
       .rd-pipe-region-rect{position:absolute;border:1px dashed var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);pointer-events:none}
+      .rd-pipe-region-rect.is-draft{border-style:solid;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 18%,transparent)}
       .rd-pipe-region-num{position:absolute;top:-16px;left:-1px;padding:0 4px;border-radius:4px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-inverse,#fff);font-size:10px;line-height:14px}
       .rd-pipe-pre{margin:0;padding:10px;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:12px;line-height:18px;color:var(--dsw-alias-label-primary)}
       .rd-pipe-artifact-empty{padding:10px;color:var(--dsw-alias-label-caption);font-size:11px}
