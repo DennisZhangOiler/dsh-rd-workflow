@@ -17,8 +17,8 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: 'What should change in this step? The agent only reworks this step and waits for your confirmation.',
       pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
-      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'History and branches', flowCurrentPass: 'This pass', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
-      pipeQuote: 'Selected passage', pipeArtifact: 'artifact', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open', pipeCopyCmd: 'Copy the start command',
+      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'History and branches', flowCurrentPass: 'This pass', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
+      pipeQuote: 'Selected passage', pipeArtifact: 'artifact', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open', pipeCopyCmd: 'Copy the start command', pipeCopied: 'Copied', pipeConfirm: 'Roll back',
       pipeNoContent: 'No inline preview (path only)', pipeLoadingPage: 'Loading the comparison page…', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeRollbackConfirm: 'Roll back to this step? Downstream approvals and records are cleared, and the current branch is kept as abandoned.', pipeFeedbackOpen: 'Resolve the open change requests before confirming this step.', pipeGateMissing: 'Record a gate before confirming this phase.',
     }
@@ -34,8 +34,8 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
-      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '历史与分支', flowCurrentPass: '本轮', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
-      pipeQuote: '选中段落', pipeArtifact: '产物', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理', pipeCopyCmd: '复制启动命令',
+      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '历史与分支', flowCurrentPass: '本轮', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
+      pipeQuote: '选中段落', pipeArtifact: '产物', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理', pipeCopyCmd: '复制启动命令', pipeCopied: '已复制', pipeConfirm: '确认回退',
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
     }
@@ -314,7 +314,9 @@ window.__ModuleLoader__.load({
         if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center' })
       }, [flow.current, trail.length])
       const openCount = (id) => (flow.phases.find(phase => phase.id === id)?.feedback ?? []).filter(item => item.resolved !== true).length
-      const pending = flow.phases.filter(phase => !trailIds.has(phase.id))
+      const redoIds = new Set(history.filter(entry => entry.status === 'abandoned').map(entry => entry.phase))
+      const pending = flow.phases.filter(phase => !trailIds.has(phase.id) && !redoIds.has(phase.id))
+      const redo = flow.phases.filter(phase => redoIds.has(phase.id))
       const labelOf = (id) => flow.phases.find(phase => phase.id === id)?.label ?? id
       const globalIndex = (id) => flow.phases.findIndex(phase => phase.id === id)
       const node = (entry, key, index, isCurrent, compact) => h(compact ? 'div' : 'button', {
@@ -326,14 +328,13 @@ window.__ModuleLoader__.load({
       h('span', { className: 'rd-flow-node-dot' }, entry.status === 'done' ? '✓' : entry.status === 'abandoned' ? '↩' : '●'),
       h('span', { className: 'rd-flow-node-label' }, `${globalIndex(entry.phase) + 1}. ${labelOf(entry.phase)}`),
       entry.status === 'abandoned' ? h('span', { className: 'rd-flow-node-tag' }, t('flowAbandoned')) : null,
-      openCount(entry.phase) > 0 ? h('span', { className: 'rd-flow-node-tag is-open' }, `${openCount(entry.phase)} ${t('pipeOpenState')}`) : null,
+      !compact && openCount(entry.phase) > 0 ? h('span', { className: 'rd-flow-node-tag is-open' }, `${openCount(entry.phase)} ${t('pipeOpenState')}`) : null,
+      compact ? h('span', { className: 'rd-flow-node-tag' }, t('flowHistoryReadonly')) : null,
       isCurrent ? h('span', { className: 'rd-flow-node-hint' }, t('flowOpenDetail')) : null)
       return h('div', { className: 'rd-flow' },
         h('style', null, css),
         h('div', { className: 'rd-pipe-head' },
-          h('div', null,
-            h('div', { className: 'rd-pipe-title' }, t('pipeTitle')),
-            h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
+          h('div', null, h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
           h('div', { className: 'rd-pipe-meta' }, `${position.index}/${position.total}${flow.paused ? ` · ${t('pipePaused')}` : ''}`)),
         h('div', { className: 'rd-pipe-toolbar' },
           h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause'))),
@@ -344,6 +345,15 @@ window.__ModuleLoader__.load({
           : null,
         h('div', { className: 'rd-flow-section' }, t('flowCurrentPass')),
         h('div', { className: 'rd-flow-track' }, currentPass.map((entry, index) => node(entry, `p-${index}`, index, entry.status === 'current', false))),
+        redo.length > 0
+          ? h(React.Fragment, null,
+            h('div', { className: 'rd-flow-section' }, t('flowRedo')),
+            h('div', { className: 'rd-flow-track' },
+              redo.map(phase => h('div', { key: `redo-${phase.id}`, className: 'rd-flow-node is-redo' },
+                h('span', { className: 'rd-flow-node-dot' }, '↺'),
+                h('span', { className: 'rd-flow-node-label' }, phase.label),
+                h('span', { className: 'rd-flow-node-tag is-open' }, t('flowRedoTag'))))))
+          : null,
         pending.length > 0
           ? h(React.Fragment, null,
             h('div', { className: 'rd-flow-section' }, t('flowPending')),
@@ -369,6 +379,8 @@ window.__ModuleLoader__.load({
         inputRef.current?.focus?.()
       }, [draft?.phase, draft?.artifact, draft?.quote, draft?.region])
       const [view, setView] = useState({ kind: 'flow' })
+      const [copied, setCopied] = useState(false)
+      const [rollbackTarget, setRollbackTarget] = useState(null)
       useEffect(() => { setView({ kind: 'flow' }) }, [sessionId])
       const position = flowPosition(flow)
       if (!position) {
@@ -378,8 +390,14 @@ window.__ModuleLoader__.load({
           h('code', { className: 'rd-pipe-empty-cmd' }, '/workflow start <goal>'),
           h('button', {
             type: 'button', className: 'rd-pipe-btn primary',
-            onClick: () => { try { void navigator.clipboard?.writeText('/workflow start ') } catch (error) { console.error('rd-workflow: clipboard unavailable', error) } },
-          }, t('pipeCopyCmd')))
+            onClick: () => {
+              try {
+                void navigator.clipboard?.writeText('/workflow start ')
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1500)
+              } catch (error) { console.error('rd-workflow: clipboard unavailable', error) }
+            },
+          }, copied ? t('pipeCopied') : t('pipeCopyCmd')))
       }
       const phases = flow.phases
       const current = position.current
@@ -419,12 +437,11 @@ window.__ModuleLoader__.load({
           className: `rd-pipe-phase is-${phase.status}${index === current ? ' is-current' : ''}`,
         },
         h('header', { className: 'rd-pipe-phase-head' },
-          h('span', { className: 'rd-pipe-dot' }, index < current ? '✓' : index === current ? '●' : '○'),
+          h('span', { className: 'rd-pipe-dot' }, trailStatus === 'done' ? '✓' : trailStatus === 'current' ? '●' : trailStatus === 'abandoned' ? '↩' : '○'),
           h('span', { className: 'rd-pipe-phase-label' }, `${index + 1}. ${phase.label}`),
           phase.approved ? h('span', { className: 'rd-pipe-tag ok' }, t('pipeApproved')) : null,
           index < current ? h('button', { type: 'button', className: 'rd-pipe-link', onClick: () => {
-          if (!window.confirm(t('pipeRollbackConfirm'))) return
-          act(ctxRef, sessionId, `/workflow rollback ${phase.id}`, `【流程回退】我回退到「${phase.label}」阶段，请恢复该阶段的检查点（必要时先备份当前状态），确认后从该阶段继续。`)
+          setRollbackTarget(phase.id)
         } }, t('pipeRollback')) : null),
         true
           ? (draft !== null && draft.phase === phase.id
@@ -525,6 +542,17 @@ window.__ModuleLoader__.load({
           h('div', { className: 'rd-pipe-meta' }, `${detailIndex + 1}/${phases.length}`)),
         h('div', { className: 'rd-pipe-head' },
           h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
+        rollbackTarget !== null
+          ? h('div', { className: 'rd-pipe-confirm' },
+            h('div', null, t('pipeRollbackConfirm')),
+            h('div', { className: 'rd-pipe-actions' },
+              h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: () => {
+                const target = phases.find(item => item.id === rollbackTarget)
+                setRollbackTarget(null)
+                if (target) act(ctxRef, sessionId, `/workflow rollback ${target.id}`, `【流程回退】我回退到「${target.label}」阶段，请恢复该阶段的检查点（必要时先备份当前状态），确认后从该阶段继续。`)
+              } }, t('pipeConfirm')),
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(null) }, t('pipeCancel'))))
+          : null,
         detailCard,
         h('div', { className: 'rd-pipe-footnote' }, `${t('pipeFootnote')} ${t('pipeApproveHint')}`))
     }
@@ -703,7 +731,7 @@ window.__ModuleLoader__.load({
       .rd-pipe-btn.primary:disabled{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-caption);border-color:var(--dsw-alias-border-l1)}
       .rd-pipe-activity summary{cursor:pointer}
       .rd-pipe-btn.primary{border-color:transparent;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-inverse,var(--dsw-alias-bg-layer-1))}
-      .rd-pipe-empty{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:20px 16px;color:var(--dsw-alias-label-caption);font-family:inherit;font-size:12px;line-height:18px}
+      .rd-pipe-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;min-height:60%;padding:20px 16px;color:var(--dsw-alias-label-caption);font-family:inherit;font-size:12px;line-height:18px}
       .rd-pipe-empty-title{color:var(--dsw-alias-label-primary);font-size:13px;font-weight:600}
       .rd-pipe-empty-cmd{padding:4px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px}
       .rd-pipe-footnote{color:var(--dsw-alias-label-caption);font-size:12px;line-height:17px}
@@ -719,7 +747,10 @@ window.__ModuleLoader__.load({
       .rd-flow-node.is-current .rd-flow-node-dot{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-inverse,#fff)}
       .rd-flow-node.is-abandoned{margin-left:22px;border-left:2px dashed var(--dsw-alias-border-l1);border-radius:0 10px 10px 0;color:var(--dsw-alias-label-caption);font-style:italic}
       .rd-flow-node.is-pending{color:var(--dsw-alias-label-caption);opacity:.78;cursor:default}
-      .rd-flow-node.is-compact{min-height:28px;padding:4px 8px}
+      .rd-flow-node.is-compact{min-height:28px;padding:4px 8px;cursor:default}
+      .rd-flow-node.is-compact:hover{background:transparent}
+      .rd-flow-node.is-redo{color:var(--dsw-alias-label-caption);border:1px dashed var(--dsw-alias-border-l1);opacity:.85}
+      .rd-pipe-confirm{margin:8px 0;padding:10px;border:1px solid var(--dsw-alias-state-warning-primary,var(--dsw-alias-border-l1));border-radius:10px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px}
       .rd-flow-history{margin-bottom:4px}
       .rd-flow-history summary{cursor:pointer;color:var(--dsw-alias-label-caption);font-size:11px}
       .rd-flow-node-tag.is-open{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary))}
@@ -828,19 +859,6 @@ window.__ModuleLoader__.load({
 
         useEffect(() => () => { if (store.state.open && store.state.sessionId === sessionId) store.update({ open: false }) }, [sessionId])
 
-        useEffect(() => {
-          if (!sessionId || preset !== 'dev-workflow' || mode === 'standard') return
-          const key = `${sessionId}:${mode}`
-          if (modeSynced.has(key)) return
-          const live = ctx.sessions.binding(sessionId)?.session
-          if (!live) return
-          void live.command(`/mode ${mode}`).then((result) => {
-            // Only a command that actually matched synced the Host mode; the
-            // marker is in-memory so a page reload or Host restart re-syncs.
-            if (result?.ok && result?.value?.matched) modeSynced.add(key)
-          })
-        // Sync the server's mode section to the chip once per session mount.
-        }, [sessionId, preset])
 
         if (preset !== 'dev-workflow') return null
 
