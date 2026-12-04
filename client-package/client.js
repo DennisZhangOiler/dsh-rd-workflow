@@ -452,14 +452,6 @@ window.__ModuleLoader__.load({
       return readFlow(ctx, sessionId) ?? value
     }
 
-    /** Run a `/workflow` line in the session that owns the panel. */
-    function runWorkflow(ctx, sessionId, line) {
-      try {
-        const live = ctx.sessions?.binding?.(sessionId)?.session
-        if (typeof live?.command === 'function') void live.command(line)
-      } catch {}
-    }
-
     /** Locale-independent short pipeline label shared by the chip and the badge. */
     function flowPosition(flow) {
       if (!flow || !Array.isArray(flow.phases) || flow.phases.length === 0) return null
@@ -730,62 +722,6 @@ window.__ModuleLoader__.load({
           h('span', { className: 'rd-flow-chip-label' }, `${t('flowLabel')} ${text}`),
           position.paused ? h('span', { className: 'rd-mode-label' }, '⏸') : null))
       }
-    }
-
-    /** Floating pipeline panel: goal, phases, pause/resume, rollback and advance. */
-    function FlowPanel({ t }) {
-      const state = useStore()
-      const flow = useFlow(ctxRef, state.flowSession)
-      const ref = useRef(null)
-      useEffect(() => {
-        if (!state.flowOpen) return undefined
-        const onPointer = (event) => {
-          if (ref.current?.contains(event.target)) return
-          if (event.target?.closest?.('.rd-flow-chip')) return
-          store.update({ flowOpen: false, flowSession: null })
-        }
-        const onKey = (event) => {
-          if (event.key === 'Escape') store.update({ flowOpen: false, flowSession: null })
-        }
-        document.addEventListener('mousedown', onPointer)
-        document.addEventListener('keydown', onKey)
-        return () => {
-          document.removeEventListener('mousedown', onPointer)
-          document.removeEventListener('keydown', onKey)
-        }
-      }, [state.flowOpen])
-      if (!state.flowOpen) return null
-      const position = flowPosition(flow)
-      const phases = flow?.phases ?? []
-      const current = position?.phase
-      const command = (line) => runWorkflow(ctxRef, state.flowSession, line)
-      return h(React.Fragment, null,
-        h('style', { key: 'rd-flow-css' }, css),
-        h('div', {
-          ref, className: 'rd-flow-panel', role: 'dialog', 'aria-modal': 'false', 'aria-label': t('flowAria'),
-          style: { left: state.flowLeft, top: state.flowTop },
-        },
-        h('div', { className: 'rd-flow-head' },
-          h('span', { className: 'rd-flow-title' }, t('flowLabel')),
-          h('button', { type: 'button', className: 'rd-flow-x', 'aria-label': t('flowClose'), onClick: () => store.update({ flowOpen: false, flowSession: null }) }, '×')),
-        h('div', { className: 'rd-flow-goal' }, flow?.goal || t('flowNoGoal')),
-        position === null
-          ? h('div', { className: 'rd-flow-goal' }, t('flowNotStarted'))
-          : h('ol', { className: 'rd-flow-phases' }, phases.map((phase, index) => h('li', {
-            key: phase.id, className: `rd-flow-phase is-${index === flow.current ? 'current' : phase.status}`,
-          }, h('span', { className: 'rd-flow-dot' }, index < flow.current ? '✓' : index === flow.current ? '●' : '○'),
-             h('span', null, phase.label),
-             phase.id === 'ui' ? h('span', { className: 'rd-flow-hint' }, t('flowUiHint')) : null))),
-        flow?.checkpoint ? h('div', { className: 'rd-flow-note' }, `${t('flowCheckpoint')}: ${flow.checkpoint}`) : null,
-        h('div', { className: 'rd-flow-actions' },
-          h('button', { type: 'button', className: 'rd-flow-btn', disabled: !position, onClick: () => command(flow?.paused ? '/workflow resume' : '/workflow pause') },
-            flow?.paused ? t('flowResume') : t('flowPause')),
-          h('button', {
-            type: 'button', className: 'rd-flow-btn', disabled: !position || position.current === 0,
-            onClick: () => command(`/workflow rollback ${phases[Math.max(0, (flow?.current ?? 0) - 1)]?.id ?? ''}`),
-          }, t('flowRollback')),
-          h('button', { type: 'button', className: 'rd-flow-btn primary', disabled: !position, onClick: () => command('/workflow advance') }, t('flowAdvance'))),
-        current ? h('div', { className: 'rd-flow-current' }, `${t('flowCurrent')}: ${current.label}`) : null))
     }
 
     /** Non-interactive progress badge in one sidebar session row. */

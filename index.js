@@ -355,6 +355,7 @@ function reduceWorkflow(state, args) {
 
   if (action === 'advance') {
     if (state.current >= state.phases.length - 1) return state
+    if (args.fromUser === true && typeof args.phase !== 'string') return state
     if (typeof args.phase === 'string' && phaseIndex(state, args.phase) !== state.current) return state
     const from = state.current
     // A phase without a recorded gate cannot pass, and only the human may
@@ -957,6 +958,9 @@ export function applyWithMode(ctx, mode = 'standard') {
               const target = typeof action.phase === 'string' ? phaseIndex(state ?? blankState(), action.phase) : -1
               const moved = target >= 0 && state?.phases?.[target]?.approved === true && state.current !== target
               if (target >= 0 && !moved) {
+                if (state?.current !== target) {
+                  return { kind: 'error', text: '只能确认当前阶段；这条命令指向的不是当前阶段，未做改动。' }
+                }
                 return { kind: 'error', text: '这一阶段还没有记录「为什么能过」（gate），或已经确认过。先让 agent 用 pipeline update 补上 gate，再确认。' }
               }
             }

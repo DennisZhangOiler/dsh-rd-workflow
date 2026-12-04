@@ -217,10 +217,10 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(started.goal, 'Ship 0.11.0')
   assert.equal(started.current, 0)
   const gated = unit.apply(started, toolCall({ action: 'update', phase: 'goal', gate: 'scope stated' }))
-  const advanced = unit.apply(gated, commandRun(' advance'))
+  const advanced = unit.apply(gated, commandRun(' advance goal'))
   assert.equal(advanced.current, 1)
   assert.equal(advanced.phases[0].approved, true)
-  assert.equal(unit.apply(started, commandRun(' advance')), started, 'a phase without a gate cannot pass')
+  assert.equal(unit.apply(started, commandRun(' advance goal')), started, 'a phase without a gate cannot pass')
   // Invalid input and unrelated events keep the reference: no downstream work.
   assert.equal(unit.apply(advanced, toolCall({ action: 'goto', phase: 'nope' })), advanced)
   assert.equal(unit.apply(advanced, toolCall({ action: 'bogus' })), advanced)
@@ -229,7 +229,7 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(otherTool.phases[1].activity[0].tool, 'workflow', 'non-pipeline tools join the activity log')
 
   const gatedContract = unit.apply(advanced, toolCall({ action: 'update', phase: 'contract', gate: 'ok' }))
-  const viaCommand = unit.apply(gatedContract, commandRun(' advance'))
+  const viaCommand = unit.apply(gatedContract, commandRun(' advance contract'))
   assert.equal(viaCommand.current, 2)
   const paused = unit.apply(viaCommand, commandRun(' pause'))
   assert.equal(paused.paused, true)
@@ -267,13 +267,13 @@ test('phase records, artifacts, feedback and user approval fold from core events
   assert.equal(state.phases[0].feedback[0].source, 'user')
   assert.equal(state.phases[0].approved, false, 'feedback never approves a phase')
 
-  state = unit.apply(state, commandRun(' advance'))
+  state = unit.apply(state, commandRun(' advance goal'))
   assert.equal(state.phases[0].approved, true, 'only the human command approves the gate')
   assert.equal(state.current, 1)
   const blocked = unit.apply(state, toolCall({ action: 'advance' }))
   assert.equal(blocked, state, 'a model advance cannot skip the user gate')
   const gatedContract = unit.apply(state, toolCall({ action: 'update', phase: 'contract', gate: 'AC written' }))
-  const afterUser = unit.apply(gatedContract, commandRun(' advance'))
+  const afterUser = unit.apply(gatedContract, commandRun(' advance contract'))
   assert.equal(afterUser.current, 2)
   assert.equal(afterUser.phases[1].approved, true)
   assert.equal(unit.apply(afterUser, toolCall({ action: 'advance' })), afterUser, 'the next gate also waits for the user')
@@ -370,6 +370,16 @@ test('workflow advance narrates success for the confirmed phase and refuses an e
   assert.match(ok.text, /已确认「目标与范围」，进入「契约与验收」（2\/7）/u)
   const wrong = await confirmedCommands.find(item => item.name === 'workflow').handler(invocation(' advance contract'))
   assert.equal(wrong.kind, 'error', 'confirming a non-current phase is refused')
+})
+
+test('a bare user advance is a no-op and reports usage', () => {
+  const { projections, commands } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'G' }))
+  state = unit.apply(state, toolCall({ action: 'update', phase: 'goal', gate: 'ok' }))
+  assert.equal(unit.apply(state, commandRun(' advance')), state, 'no phase id means no movement')
+  return commands.find(item => item.name === 'workflow').handler({ agent: { session: {} }, rawInput: ' advance' })
+    .then((result) => assert.equal(result.kind, 'error'))
 })
 
 test('pipeline tool returns the folded value and rejects invalid actions', async () => {

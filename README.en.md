@@ -245,7 +245,7 @@ In the UI:
 - Artifacts support two targeted review modes: markdown/text lets you **select a passage**; an HTML design renders in an inline preview where you **drag a box** over the region. Feedback carries the quote or coordinates, and the agent reworks only that phase until you approve.
 - The current phase offers **Change requests** (sent to the agent, which reworks only that phase and waits for you) and **Approve and continue**; finished phases offer **Roll back to here**.
 - The sidebar session row keeps a compact `n/m` badge.
-- Only the human `/workflow advance` (the pane's confirm button) marks a phase approved and moves on; a model `advance` never self-approves.
+- Only the human `/workflow advance <phase-id>` (the pane's confirm button) marks a phase approved and moves on; a model `advance` never self-approves.
 
 The pipeline state folds from core `tool/call` and `command/run` events, never from a plugin-owned event type, so uninstall or a DSH upgrade never blocks a session from reopening.
 
