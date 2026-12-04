@@ -414,7 +414,7 @@ test('client bundle keeps the pipeline surfaces and writes no plugin event', () 
     'rd-flow-chip', 'rd-flow-badge',
     'sidebar.session.row.trailing', 'conversation.input.left',
     'sidebar.right.pane.tab', 'sidebar.right.pane.tab.title', 'sidebarRightTabs',
-    'openTabFromTarget', 'rd-pipe', 'useProjection', 'rd-flow-node', 'flowAbandoned', 'rd-pipe-openpage', 'rd-pipe-modes', 'pipeModeText', 'pipeTextModeHint', 'rd-pipe-region-layer', 'rd-pipe-region-num', 'selectionQuote', 'pipeActivity', 'pipeOpenState', 'readBytes', 'resolve',
+    'openTabFromTarget', 'rd-pipe', 'useProjection', 'rd-flow-node', 'flowAbandoned', 'rd-pipe-openpage', 'rd-pipe-modes', 'pipeModeText', 'pipeTextModeHint', 'pipeLoadingPage', 'setPageLoading', 'rd-pipe-region-layer', 'rd-pipe-region-num', 'selectionQuote', 'pipeActivity', 'pipeOpenState', 'readBytes', 'resolve',
     '--dsw-alias-', 'projectionValues', 'rdWorkflow',
   ]) assert.ok(client.includes(marker), `client.js is missing ${marker}`)
   assert.ok(!client.includes('rd-workflow/state'), 'client must not reference a plugin-owned event')

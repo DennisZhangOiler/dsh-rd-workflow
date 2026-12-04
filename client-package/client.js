@@ -19,7 +19,7 @@ window.__ModuleLoader__.load({
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
       pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeTextModeHint: 'Region picking is off: select text in the page, copy it, and paste it into the quote field below.', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
       pipeQuote: 'Selected passage', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open',
-      pipeNoContent: 'No inline preview (path only)', pipeComment: 'Your change request', pipeSendComment: 'Send request',
+      pipeNoContent: 'No inline preview (path only)', pipeLoadingPage: 'Loading the comparison page…', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeGateMissing: 'Record a gate before confirming this phase.',
     }
     const ZH = {
@@ -36,7 +36,7 @@ window.__ModuleLoader__.load({
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
       pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeTextModeHint: '已切到文字模式：在页面里选中文字并复制，粘贴到下面的「引用段落」输入框。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
       pipeQuote: '选中段落', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理',
-      pipeNoContent: '没有内联预览（仅有路径）', pipeComment: '修改意见', pipeSendComment: '提交意见',
+      pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
     }
     const COPY = {
@@ -123,6 +123,7 @@ window.__ModuleLoader__.load({
       const [src, setSrc] = useState('')
       const [ratio, setRatio] = useState('')
       const [pageSrc, setPageSrc] = useState('')
+      const [pageLoading, setPageLoading] = useState(false)
       const [mode, setMode] = useState('region')
       const dragRef = useRef(null)
       const textRef = useRef(null)
@@ -158,12 +159,15 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (artifact.kind !== 'html') return undefined
+        setPageSrc('')
+        setPageLoading(false)
         if (typeof artifact.content === 'string' && artifact.content !== '') return undefined
         if (!artifact.path) return undefined
         const remote = ctxRef?.remote?.workspaceFiles
         if (typeof remote?.readBytes !== 'function') return undefined
         let active = true
         let url = ''
+        setPageLoading(true)
         void remote.readBytes(sessionId, artifact.path, {}).then((result) => {
           if (result?.ok === false) { console.error('rd-workflow: artifact read failed', result.error); return }
           const data = result?.value?.data ?? result?.data
@@ -171,6 +175,7 @@ window.__ModuleLoader__.load({
           url = URL.createObjectURL(new Blob([data], { type: 'text/html' }))
           setPageSrc(url)
         }).catch((error) => { console.error('rd-workflow: artifact read failed', error) })
+          .finally(() => { if (active) setPageLoading(false) })
         return () => { active = false; if (url !== '') URL.revokeObjectURL(url) }
       }, [artifact.id, artifact.kind, artifact.path, artifact.content, sessionId])
 
@@ -226,21 +231,26 @@ window.__ModuleLoader__.load({
           mode === 'text' ? null : marks,
           mode === 'text' ? null : draw))
 
-      if (artifact.kind === 'html' && typeof artifact.content === 'string' && artifact.content !== '') {
+      if (artifact.kind === 'html') {
         const source = typeof artifact.content === 'string' && artifact.content !== ''
           ? { srcDoc: artifact.content }
           : pageSrc !== '' ? { src: pageSrc } : null
-        if (source === null) return h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent'), artifact.path ? ` · ${artifact.path}` : '')
+        if (source === null) {
+          return h('div', { className: 'rd-pipe-artifact-empty' },
+            pageLoading ? t('pipeLoadingPage') : t('pipeNoContent'),
+            artifact.path ? ` · ${artifact.path}` : '')
+        }
         return h(React.Fragment, null,
           frame(h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source })),
           h('button', {
             type: 'button', className: 'rd-pipe-btn rd-pipe-openpage',
             onClick: () => {
               try {
-                const url = typeof artifact.content === 'string' && artifact.content !== ''
-                  ? URL.createObjectURL(new Blob([artifact.content], { type: 'text/html' }))
-                  : pageSrc
-                if (url !== '') window.open(url, '_blank', 'noopener')
+                const inline = typeof artifact.content === 'string' && artifact.content !== ''
+                const url = inline ? URL.createObjectURL(new Blob([artifact.content], { type: 'text/html' })) : pageSrc
+                if (url === '') return
+                window.open(url, '_blank', 'noopener')
+                if (inline) setTimeout(() => URL.revokeObjectURL(url), 60000)
               } catch (error) { console.error('rd-workflow: cannot open the comparison page', error) }
             },
           }, t('flowOpenPage')))
