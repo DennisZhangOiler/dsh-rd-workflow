@@ -354,6 +354,22 @@ test('client locale dictionaries keep unique keys', () => {
   assert.equal((client.match(/\bpipeOpenState:/gu) ?? []).length, 2, 'pipeOpenState is defined per locale')
 })
 
+test('workflow advance narrates success for the confirmed phase and refuses an empty gate', async () => {
+  const { commands } = mountPipeline()
+  const command = commands.find(item => item.name === 'workflow')
+  const invocation = (rawInput) => ({ agent: { session: {} }, rawInput })
+  const blocked = await command.handler(invocation(' advance goal'))
+  assert.equal(blocked.kind, 'error', 'a phase without a gate cannot be confirmed')
+  const confirmed = { goal: 'G', current: 1, paused: false, checkpoint: '', phases: [
+    { id: 'goal', label: '目标与范围', status: 'done', approved: true, gate: 'ok', summary: '', plan: '', evidence: [], artifacts: [], chosen: null, feedback: [], activity: [] },
+    { id: 'contract', label: '契约与验收', status: 'current', approved: false, gate: '', summary: '', plan: '', evidence: [], artifacts: [], chosen: null, feedback: [], activity: [] },
+  ] }
+  const { commands: confirmedCommands } = mountPipeline({ state: confirmed })
+  const ok = await confirmedCommands.find(item => item.name === 'workflow').handler(invocation(' advance goal'))
+  assert.equal(ok.kind, 'success')
+  assert.match(ok.text, /已确认「目标与范围」/u)
+})
+
 test('pipeline tool returns the folded value and rejects invalid actions', async () => {
   const { tools } = mountPipeline()
   const tool = tools.find(item => item.name === 'pipeline')

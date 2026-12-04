@@ -296,7 +296,7 @@ window.__ModuleLoader__.load({
               h('button', {
                 type: 'button', className: 'rd-pipe-btn primary', disabled: !phase.gate,
                 title: phase.gate ? '' : t('pipeGateMissing'),
-                onClick: () => act(ctxRef, sessionId, '/workflow advance', `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`),
+                onClick: () => act(ctxRef, sessionId, `/workflow advance ${phase.id}`, `【流程确认】「${phase.label}」阶段我已确认通过，请进入下一阶段。`),
               }, t('pipeApprove')),
               phase.gate ? null : h('div', { className: 'rd-pipe-hint' }, t('pipeGateMissing'))))
           : null,

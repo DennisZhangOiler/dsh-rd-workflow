@@ -368,6 +368,7 @@ function reduceWorkflow(state, args) {
   if (action === 'goto') {
     const index = phaseIndex(state, args.phase)
     if (index < 0 || index === state.current) return state
+    if (args.fromUser === true && index > state.current) return state
     const phases = args.fromUser === true
       ? state.phases.map((phase, i) => (i === index ? { ...phase, approved: false } : phase))
       : state.phases
@@ -478,7 +479,8 @@ function commandToAction(rawInput) {
   const [verb, ...rest] = commandParts(rawInput)
   if (verb === undefined || verb === 'status') return { action: 'status' }
   if (verb === 'start') return { action: 'start', goal: rest.join(' '), fromUser: true }
-  if (verb === 'advance' || verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
+  if (verb === 'advance') return { action: 'advance', phase: rest[0], fromUser: true }
+  if (verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
   if (verb === 'choose') return { action: 'choose', artifact: rest[0], fromUser: true }
   if (verb === 'feedback') {
@@ -947,8 +949,15 @@ export function applyWithMode(ctx, mode = 'standard') {
               if (!chosen) return { kind: 'error', text: `没有 artifact ${action.artifact}（先看 /workflow status 里的 artifacts）` }
               return { kind: 'success', text: `已选择：${chosen.label}（${chosen.id}）` }
             }
-            if (action.action === 'advance' && ((state?.phases?.[state?.current ?? 0]?.gate ?? '') === '')) {
-              return { kind: 'error', text: '这一阶段还没有记录「为什么能过」（gate）。先让 agent 调用 pipeline update 补上，再确认通过。' }
+            if (action.action === 'advance') {
+              // `command/run` is logged before the handler, so `state` already
+              // reflects the attempt: a confirmed phase names itself here and
+              // the fold only moved when its gate existed.
+              const target = typeof action.phase === 'string' ? phaseIndex(state ?? blankState(), action.phase) : -1
+              const moved = target >= 0 && state?.phases?.[target]?.approved === true && state.current !== target
+              if (target >= 0 && !moved) {
+                return { kind: 'error', text: '这一阶段还没有记录「为什么能过」（gate），或已经确认过。先让 agent 用 pipeline update 补上 gate，再确认。' }
+              }
             }
             if (action.action === 'status') {
               const lines = (state?.phases ?? blankState().phases).map(item => {
@@ -962,6 +971,10 @@ export function applyWithMode(ctx, mode = 'standard') {
                 return details.join(' | ')
               })
               return { kind: 'success', text: `流程${position}${suffix}\n${lines.join('\n')}${goal}` }
+            }
+            if (action.action === 'advance' && typeof action.phase === 'string') {
+              const confirmed = state?.phases?.[phaseIndex(state ?? blankState(), action.phase)]
+              return { kind: 'success', text: `已确认「${confirmed?.label ?? action.phase}」${position}，进入「${current?.label ?? ''}」${goal}` }
             }
             return { kind: 'success', text: `流程：${current?.label ?? ''}${position}${suffix}${goal}` }
           },
