@@ -423,7 +423,7 @@ test('client bundle keeps the pipeline surfaces and writes no plugin event', () 
   assert.ok(!client.includes('__rdFlowStore'), 'no debug global')
   assert.ok(!client.includes('__rdCmdResult'), 'no command debug global')
   assert.ok(!client.includes("mode: 'submit'"), 'prompts use the documented queue mode')
-  for (const line of ['/workflow pause', '/workflow resume', '/workflow rollback', '/workflow advance', '/workflow feedback', '/workflow choose']) {
+  for (const line of ['/workflow pause', '/workflow resume', '/workflow rollback', '/workflow advance', '/workflow feedback']) {
     assert.ok(client.includes(line), `client.js is missing ${line}`)
   }
 })

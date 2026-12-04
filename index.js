@@ -375,7 +375,9 @@ function reduceWorkflow(state, args) {
     if ((state.phases[from]?.feedback ?? []).some(item => item.resolved !== true)) return state
     if (args.fromUser !== true && state.phases[from]?.approved !== true) return state
     const phases = args.fromUser === true
-      ? state.phases.map((phase, i) => (i === from ? { ...phase, approved: true } : phase))
+      ? state.phases.map((phase, i) => (i === from
+        ? { ...phase, approved: true, ...(typeof args.choose === 'string' ? { chosen: args.choose } : {}) }
+        : phase))
       : state.phases
     return moveTo({ ...state, phases }, from + 1)
   }
@@ -472,10 +474,11 @@ function reduceWorkflow(state, args) {
     }
     const entry = { text, source: args.fromUser === true ? 'user' : 'agent', resolved: false }
     if (typeof args.artifact === 'string' && args.artifact !== '') entry.artifact = args.artifact
+    const choose = typeof args.choose === 'string' && args.choose !== '' ? { chosen: args.choose } : {}
     if (typeof args.quote === 'string' && args.quote.trim() !== '') entry.quote = args.quote.trim().slice(0, 500)
     const region = normalizeRegion(args.region)
     if (region !== undefined) entry.region = region
-    return replace({ feedback: [...phase.feedback, entry].slice(-FEEDBACK_LIMIT), ...reopen })
+    return replace({ feedback: [...phase.feedback, entry].slice(-FEEDBACK_LIMIT), ...reopen, ...choose })
   }
   if (action === 'resolve') {
     const target = Number(args.target)
@@ -515,7 +518,7 @@ function commandToAction(rawInput) {
   const [verb, ...rest] = commandParts(rawInput)
   if (verb === undefined || verb === 'status') return { action: 'status' }
   if (verb === 'start') return { action: 'start', goal: rest.join(' '), fromUser: true }
-  if (verb === 'advance') return { action: 'advance', phase: rest[0], fromUser: true }
+  if (verb === 'advance') return { action: 'advance', phase: rest[0], choose: rest[1], fromUser: true }
   if (verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
   if (verb === 'choose') return { action: 'choose', phase: rest.length > 1 ? rest[0] : undefined, artifact: rest.length > 1 ? rest[1] : rest[0], fromUser: true }
@@ -535,6 +538,7 @@ function commandToAction(rawInput) {
             artifact: typeof parsed.artifact === 'string' ? parsed.artifact : undefined,
             quote: typeof parsed.quote === 'string' ? parsed.quote : undefined,
             region: parsed.region,
+            choose: typeof parsed.choose === 'string' ? parsed.choose : undefined,
             fromUser: true,
           }
         }
