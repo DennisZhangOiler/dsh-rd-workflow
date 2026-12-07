@@ -45,6 +45,7 @@ const check = (name, ok, detail = '') => {
 {
   const id = await fork('e2e · 全流程')
   const order = ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']
+  await run(id, '/workflow choose ui a1')
   let last = null
   for (const phase of order) last = await run(id, `/workflow advance ${phase}`)
   const state = await stateOf(id)
@@ -56,7 +57,9 @@ const check = (name, ok, detail = '') => {
 // 2. rollback, switch to an abandoned branch, confirm, switch back
 {
   const id = await fork('e2e · 回退与分支')
-  for (const phase of ['goal', 'contract', 'ui']) await run(id, `/workflow advance ${phase}`)
+  for (const phase of ['goal', 'contract']) await run(id, `/workflow advance ${phase}`)
+  await run(id, '/workflow choose ui a1')
+  await run(id, '/workflow advance ui')
   await run(id, '/workflow rollback contract')
   let state = await stateOf(id)
   const branchIndex = state.trail.findIndex(entry => entry.phase === 'build' && entry.status === 'abandoned' && entry.snapshot !== undefined)

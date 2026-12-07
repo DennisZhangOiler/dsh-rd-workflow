@@ -224,6 +224,8 @@ test('goal history keeps at most twenty workflows and drops the oldest', () => {
     for (const id of ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']) {
       state = unit.apply(state, toolCall({ action: 'update', phase: id, gate: `${id}-${goal}` }))
     }
+    state = unit.apply(state, toolCall({ action: 'artifact', phase: 'ui', artifacts: [{ label: 'A', kind: 'html', content: '<h1>A</h1>' }, { label: 'B', kind: 'html', content: '<h1>B</h1>' }] }))
+    state = unit.apply(state, toolCall({ action: 'choose', phase: 'ui', artifact: 'a1' }))
     for (const id of ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']) {
       state = unit.apply(state, commandRun(` advance ${id}`))
     }
@@ -297,6 +299,8 @@ test('every phase can be confirmed once a gate is recorded', () => {
   for (const id of ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']) {
     state = unit.apply(state, toolCall({ action: 'update', phase: id, gate: `${id} gate`, summary: `${id} summary` }))
   }
+  state = unit.apply(state, toolCall({ action: 'artifact', phase: 'ui', artifacts: [{ label: 'A', kind: 'html', content: '<h1>A</h1>' }, { label: 'B', kind: 'html', content: '<h1>B</h1>' }] }))
+  state = unit.apply(state, toolCall({ action: 'choose', phase: 'ui', artifact: 'a1' }))
   for (let step = 0; step < 7; step += 1) {
     const id = ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver'][step]
     state = unit.apply(state, commandRun(` advance ${id}`))

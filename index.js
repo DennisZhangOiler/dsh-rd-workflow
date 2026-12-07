@@ -489,6 +489,7 @@ function reduceWorkflow(state, args) {
     // approve one; the model advances only an already approved phase.
     if ((state.phases[from]?.gate ?? '') === '') return state
     if ((state.phases[from]?.feedback ?? []).some(item => item.resolved !== true)) return state
+    if ((state.phases[from]?.artifacts ?? []).length >= 2 && (state.phases[from]?.chosen ?? '') === '') return state
     if (args.fromUser !== true && state.phases[from]?.approved !== true) return state
     const phases = args.fromUser === true
       ? state.phases.map((phase, i) => (i === from

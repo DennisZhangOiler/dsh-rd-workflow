@@ -129,20 +129,20 @@ try {
   await openFlow()
   await ev(`(()=>{const n=document.querySelector('.rd-flow-node.is-current');if(n)n.click();return true})()`)
   await sleep(1800)
-  const overlay = await ev(`(()=>{const o=document.querySelector('.rd-overlay');if(!o)return null;const r=o.getBoundingClientRect();const body=document.querySelector('.rd-cmp-body');const cols=[...document.querySelectorAll('.rd-cmp-col')];return {w:r.width,h:r.height,cols:cols.length,widths:cols.map(c=>Math.round(c.getBoundingClientRect().width)),fits:cols.every(c=>c.getBoundingClientRect().right<=window.innerWidth+1),noHScroll:body?body.scrollWidth<=body.clientWidth+1:false,innerWidth:window.innerWidth}})()`)
+  const overlay = await ev(`(()=>{const o=document.querySelector('.rd-compare');if(!o)return null;const r=o.getBoundingClientRect();const body=document.querySelector('.rd-compare-body');const cols=[...document.querySelectorAll('.rd-compare-option')];return {w:r.width,h:r.height,cols:cols.length,previews:document.querySelectorAll('.rd-cmp-preview').length,widths:cols.map(c=>Math.round(c.getBoundingClientRect().width)),fits:cols.every(c=>c.getBoundingClientRect().right<=window.innerWidth+1),noHScroll:body?body.scrollWidth<=body.clientWidth+1:false,innerWidth:window.innerWidth}})()`)
   check('UI step auto-opens full-screen compare', overlay !== null && overlay.w >= 1200, JSON.stringify(overlay))
   check('options are side by side and fit the screen', overlay !== null && overlay.cols >= 2 && overlay.fits && overlay.noHScroll, JSON.stringify(overlay))
 
   // 2) viewport matrix + mobile single column
-  await ev(`(()=>{const b=[...document.querySelectorAll('.rd-cmp-viewport')].find(x=>/手机|Mobile/.test(x.innerText||''));if(b)b.click();return true})()`)
+  await ev(`(()=>{const b=[...document.querySelectorAll('.rd-compare-viewport')].find(x=>/手机|Mobile/.test(x.innerText||''));if(b)b.click();return true})()`)
   await sleep(400)
-  const tracks = await ev(`(()=>{const g=document.querySelector('.rd-cmp-grid');if(!g)return null;return {tracks:getComputedStyle(g).gridTemplateColumns.split(' ').length,cols:document.querySelectorAll('.rd-cmp-col').length,widths:[...document.querySelectorAll('.rd-cmp-col')].map(c=>Math.round(c.getBoundingClientRect().width))}})()`)
-  check('mobile viewport stacks options', tracks !== null && tracks.tracks === 1 && tracks.cols >= 2, JSON.stringify(tracks))
+  const mobile = await ev(`(()=>{const g=document.querySelector('.rd-compare-body');if(!g)return null;return {tracks:getComputedStyle(g).gridTemplateColumns.split(' ').length,cols:document.querySelectorAll('.rd-compare-option').length}})()`)
+  check('mobile viewport stacks options', mobile !== null && mobile.tracks === 1 && mobile.cols >= 2, JSON.stringify(mobile))
 
   // 3) choosing B persists to the projection
   const before = await sessionState(uiTitle)
   const target = before?.wf?.phases?.[2]?.artifacts?.[1]
-  await ev(`(()=>{const col=document.querySelectorAll('.rd-cmp-col')[1];if(!col)return false;const b=[...col.querySelectorAll('button')].find(x=>/选择此方案|Choose this option/.test(x.innerText||''));if(b)b.click();return true})()`)
+  await ev(`(()=>{const col=document.querySelectorAll('.rd-compare-option')[1];if(!col)return false;const b=[...col.querySelectorAll('button')].find(x=>/选择此方案|Choose this option/.test(x.innerText||''));if(b)b.click();return true})()`)
   await sleep(1800)
   const after = await sessionState(uiTitle)
   check('choice is persisted to the projection', target !== undefined && after?.wf?.phases?.[2]?.chosen === target.id, `${after?.wf?.phases?.[2]?.chosen} vs ${target?.id}`)
