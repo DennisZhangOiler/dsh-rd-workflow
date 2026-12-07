@@ -46,4 +46,4 @@ DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:functions
 - 完成流程自动归档：goal、交接摘要、七阶段记录、产物路径、分支；
 - `/workflow start` 新目标保留历史（最多 20 条）；`/workflow history` 可列出；
 - UI：closed 页「目标历史」→ 归档列表 → 归档详情（交接摘要+阶段记录）；closed 阶段行可点进只读详情；
-- E2E：`e2e:ui` 断言目标历史列表与归档阶段；单测覆盖 finish 归档、start 保留历史。
+- E2E：`e2e:ui` 断言目标历史列表、归档阶段/产物 chip/分支 trail；`e2e:functions` 断言 `/workflow history` 输出；单测覆盖 finish 归档、start 保留历史、**20 条上限淘汰最旧**。

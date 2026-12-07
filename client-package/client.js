@@ -798,6 +798,11 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rd-doc-body' },
               h('div', { className: 'rd-doc-label' }, t('flowHandoff')),
               h('pre', { className: 'rd-closed-handoff' }, entry.handoff || t('pipeUnrecorded')),
+              h('div', { className: 'rd-archive-branches' },
+                `${t('flowBranchRows')}：`,
+                (entry.trail ?? []).filter(item => item.status === 'abandoned').length === 0
+                  ? '—'
+                  : (entry.trail ?? []).filter(item => item.status === 'abandoned').map(item => phases.find(phase => phase.id === item.phase)?.label ?? item.phase).join('、')),
               (entry.phases ?? []).map(phase => h('div', { key: phase.id, className: 'rd-archive-phase' },
                 h('div', { className: 'rd-archive-title' }, phase.label, h('em', null, phase.approved ? t('pipeApproved') : phase.status)),
                 phase.summary ? h('div', { className: 'rd-doc-text' }, phase.summary) : null,
@@ -1773,6 +1778,8 @@ window.__ModuleLoader__.load({
       .rd-archive-gate{font-size:11px;color:#8a93a6;margin-top:4px}
       .rd-closed-row{cursor:pointer;font-family:inherit;background:#fff}
       .rd-closed-row:hover{border-color:#2563eb;background:#f8fbff}
+
+      .rd-archive-branches{font-size:11px;color:#8a93a6;margin:6px 0 2px}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}

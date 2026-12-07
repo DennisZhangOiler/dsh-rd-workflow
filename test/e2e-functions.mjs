@@ -49,6 +49,8 @@ const check = (name, ok, detail = '') => {
   for (const phase of order) last = await run(id, `/workflow advance ${phase}`)
   const state = await stateOf(id)
   check('full run finishes and closes with a handoff', state?.finished === true && state?.closed === true && /交接摘要/u.test(state?.handoff ?? '') && state?.phases?.every(phase => phase.approved === true), `current=${state?.current} result=${last?.kind}`)
+  const history = await run(id, '/workflow history')
+  check('history command lists archived goals', history?.kind === 'success' && /目标历史/u.test(history?.text ?? '') && /七阶段样例/u.test(history?.text ?? ''), (history?.text ?? '').split('\n')[0])
 }
 
 // 2. rollback, switch to an abandoned branch, confirm, switch back

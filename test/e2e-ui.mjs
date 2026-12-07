@@ -139,8 +139,10 @@ try {
   check('goal history lists archived workflows', historyRows >= 1, `rows=${historyRows}`)
   await ev(`(()=>{const r=document.querySelector('.rd-history-row');if(r)r.click();return true})()`)
   await sleep(700)
-  const archived = await ev(`({phases:document.querySelectorAll('.rd-archive-phase').length,handoff:document.querySelectorAll('.rd-closed-handoff').length})`)
+  const archived = await ev(`({phases:document.querySelectorAll('.rd-archive-phase').length,handoff:document.querySelectorAll('.rd-closed-handoff').length,chips:[...document.querySelectorAll('.rd-doc-chip')].map(c=>c.innerText),branches:document.querySelector('.rd-archive-branches')?.innerText})`)
   check('archived workflow opens with its phases', archived.phases >= 1 && archived.handoff >= 1, JSON.stringify(archived))
+  check('archived workflow keeps artifact labels/paths', archived.chips.length >= 1 && archived.chips.some(chip => /（html）|（markdown）/u.test(chip) || chip.includes('/')), JSON.stringify(archived.chips.slice(0, 3)))
+  check('archived workflow shows its branch trail', typeof archived.branches === 'string' && archived.branches !== '', archived.branches)
   check('no uncaught page exceptions', exceptions.length === 0, JSON.stringify(exceptions.slice(0, 3)))
   ws.close()
 } finally {

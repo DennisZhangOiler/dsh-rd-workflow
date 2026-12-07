@@ -205,6 +205,24 @@ test('pipeline tool owns a distinct name and the registry contracts', () => {
   assert.match(command.input.hint, /rollback/u)
 })
 
+test('goal history keeps at most twenty workflows and drops the oldest', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = null
+  for (let goal = 0; goal < 21; goal += 1) {
+    state = unit.apply(state, commandRun(` start goal-${goal}`))
+    for (const id of ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']) {
+      state = unit.apply(state, toolCall({ action: 'update', phase: id, gate: `${id}-${goal}` }))
+    }
+    for (const id of ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']) {
+      state = unit.apply(state, commandRun(` advance ${id}`))
+    }
+  }
+  assert.equal(state.history.length, 20, 'history is capped at twenty entries')
+  assert.equal(state.history[0].goal, 'goal-1', 'the oldest entry is dropped')
+  assert.equal(state.history[19].goal, 'goal-20')
+})
+
 test('finished workflows are archived and survive a new goal', () => {
   const { projections } = mountPipeline()
   const unit = projections[0]
