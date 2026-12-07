@@ -26,3 +26,9 @@ DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:functions
 
 - 真实 agent 的多轮回复质量与自动 resolve 时机（依赖模型，E2E 只验证命令/存储）；
 - 真实项目 dogfood（在隔离实例跑一个小项目，下一步）。
+
+## Dogfood（真实小项目，隔离实例）
+
+- 会话「Dogfood · 番茄钟」：agent 用 pipeline 跑完 7 阶段；UI 阶段注册 2 套 HTML 方案；开发阶段产出 demo-timer/index.html 并注册 path artifact；测试/验收/交付 gate 齐全；
+- 通过 UI 确认 7/7，`finished=true`；路线显示「已完成」，方案墙/大屏 overlay 正常；
+- 产物文件已移入 `.oil-ui/dogfood/demo-timer`（不污染仓库）；隔离实例的会话 cwd 是仓库，后续 dogfood 建议单独工作区。
