@@ -674,13 +674,16 @@ window.__ModuleLoader__.load({
               }, h('b', null, String.fromCharCode(65 + i)), h('span', { className: 'rd-doc-tab-sep' }, '·'), artifact.label))),
               h('div', { className: 'rd-doc-canvas' },
                 detailChosen
-                  ? h('div', { className: 'rd-doc-canvasbar' },
+                  ? h('div', {
+                    className: 'rd-doc-canvasbar',
+                    onMouseEnter: () => setDocMenu(true),
+                    onMouseLeave: () => setDocMenu(false),
+                  },
                     h('b', null, String.fromCharCode(65 + Math.max(0, detailArtifacts.findIndex(item => item.id === detailChosen.id)))),
                     h('span', null, detailChosen.label),
                     h('span', { className: 'rd-doc-canvasbar-static' },
                       `${t('flowBarRegion')} · ${t('flowBarText')} · `,
                       h('span', { className: 'rd-doc-canvasbar-pct' }, `${docZoom}%`)),
-                    h('button', { type: 'button', className: 'rd-doc-canvasbar-more', 'aria-label': t('flowOptions'), onClick: () => setDocMenu(open => !open) }, '⋯'),
                     docMenu
                       ? h('div', { className: 'rd-doc-canvasmenu' },
                         h('div', { className: 'rd-doc-canvasmenu-row' },
@@ -1354,6 +1357,8 @@ window.__ModuleLoader__.load({
       .rd-doc-canvasmenu-row:first-child{margin-top:0}
       .rd-doc-canvasmenu .rd-pipe-btn{height:24px;padding:0 8px;border-radius:6px;font-size:11px}
       .rd-doc-canvasbar .rd-doc-canvasbar-right{display:none}
+
+      .rd-doc .rd-pipe-openpage{display:none}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
