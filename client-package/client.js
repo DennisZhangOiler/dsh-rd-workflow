@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: 'What should change in this step? The agent only reworks this step and waits for your confirmation.',
       pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
-      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'Previous pass', flowCurrentPass: 'This pass', flowHeadline: 'Workflow route', pipeArtifactHint: 'UI artifact — usually belongs to the UI step', flowBranchRow: 'branch', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowChosen: 'selected', flowOptions: 'options', flowHistoryNote: 'read-only; reopening clears downstream records', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeZoom: 'Scale', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
+      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'Previous pass', flowCurrentPass: 'This pass', flowHeadline: 'Workflow route', flowKicker: 'Pipeline · Route', flowLegendDone: 'Done', flowLegendCurrent: 'Current', flowLegendBranch: 'Abandoned', flowLegendPending: 'Not started', pipeArtifactHint: 'UI artifact — usually belongs to the UI step', flowBranchRow: 'branch', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowChosen: 'selected', flowOptions: 'options', flowHistoryNote: 'read-only; reopening clears downstream records', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeZoom: 'Scale', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
       pipeQuote: 'Selected passage', pipeArtifact: 'artifact', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open', pipeCopyCmd: 'Copy the command template', pipeNoSession: 'This conversation does not use the R&D workflow preset. Open a 研发流程 conversation, or start one with /workflow start <goal>.', pipeCopied: 'Copied', pipeConfirm: 'Roll back',
       pipeNoContent: 'No inline preview (path only)', pipeLoadingPage: 'Loading the comparison page…', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeRollbackConfirm: 'Roll back to this step? Downstream approvals and records are cleared, and the current branch is kept as abandoned.', pipeFeedbackOpen: 'Resolve the open change requests before confirming this step.', pipeGateMissing: 'Record a gate before confirming this phase.',
@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
-      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '上一轮路径', flowCurrentPass: '本轮', flowHeadline: '流程路线', pipeArtifactHint: '界面类产物，通常应放在 UI 设计阶段', flowBranchRow: '分支', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '只读；重开时下游记录会清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
+      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '上一轮路径', flowCurrentPass: '本轮', flowHeadline: '流程路线', flowKicker: 'Pipeline · Route', flowLegendDone: '已完成', flowLegendCurrent: '当前', flowLegendBranch: '已放弃', flowLegendPending: '未开始', pipeArtifactHint: '界面类产物，通常应放在 UI 设计阶段', flowBranchRow: '分支', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '只读；重开时下游记录会清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
       pipeQuote: '选中段落', pipeArtifact: '产物', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理', pipeCopyCmd: '复制命令模板', pipeNoSession: '当前会话没有启用「研发流程」预设。请切到研发流程会话，或在新会话里发 /workflow start <目标>。', pipeCopied: '已复制', pipeConfirm: '确认回退',
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
@@ -372,14 +372,21 @@ window.__ModuleLoader__.load({
           entry.status === 'abandoned' ? h('span', { className: 'rd-flow-status is-branch' }, t('flowAbandoned')) : null)))
       return h('div', { className: 'rd-flow' },
         h('style', null, css),
+        h('div', { className: 'rd-flow-top' },
         h('div', { className: 'rd-pipe-head' },
           h('div', null,
+            h('div', { className: 'rd-flow-kicker' }, t('flowKicker')),
             h('div', { className: 'rd-flow-headline' }, t('flowHeadline')),
             h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
           h('div', { className: 'rd-flow-headright' },
-            h('span', { className: 'rd-flow-counter' }, `${position.index}/${position.total}`),
+            h('span', { className: 'rd-flow-counter' }, `${String(position.index).padStart(2, '0')}/${String(position.total).padStart(2, '0')}`),
             h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause')))),
-        h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round((position.index / position.total) * 100)}%` } })),
+        h('div', { className: 'rd-flow-legend' },
+          h('span', null, h('i', { className: 'is-done' }), t('flowLegendDone')),
+          h('span', null, h('i', { className: 'is-current' }), t('flowLegendCurrent')),
+          h('span', null, h('i', { className: 'is-branch' }), t('flowLegendBranch')),
+          h('span', null, h('i', { className: 'is-pending' }), t('flowLegendPending'))),
+        h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round((position.index / position.total) * 100)}%` } }))),
         h('div', { className: 'rd-graph' },
           history.length > 0
             ? h('div', { className: 'rd-graph-branch' },
@@ -919,6 +926,45 @@ window.__ModuleLoader__.load({
         .rd-flow-node{padding:8px;gap:8px}
         .rd-flow-node.is-branch{margin-left:36px}
       }
+
+      /* Metro direction: one coloured line, stations as cards */
+      .rd-flow{--rd-accent:var(--dsw-alias-state-business-primary,#2563eb);background:var(--dsw-alias-bg-layer-1);padding:0}
+      .rd-flow-top{position:sticky;top:0;z-index:4;background:var(--dsw-alias-bg-layer-1);box-shadow:0 6px 14px -10px rgba(0,0,0,.25)}
+      .rd-flow .rd-pipe-head{padding:18px 20px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);z-index:4;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+      .rd-flow-kicker{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dsw-alias-label-caption);font-weight:600}
+      .rd-flow-headline{font-size:19px;font-weight:650;letter-spacing:-.01em;margin-top:5px;color:var(--dsw-alias-label-primary)}
+      .rd-flow .rd-pipe-goal{font-size:12px;color:var(--dsw-alias-label-caption);margin-top:2px}
+      .rd-flow-headright{display:flex;align-items:center;gap:8px}
+      .rd-flow-counter{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--rd-accent);letter-spacing:.02em}
+      .rd-flow-legend{display:flex;flex-wrap:wrap;gap:12px;padding:0 20px 4px;font-size:11px;color:var(--dsw-alias-label-caption)}
+      .rd-flow-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+      .rd-flow-legend i.is-done{background:color-mix(in srgb,var(--rd-accent) 45%,transparent)}
+      .rd-flow-legend i.is-current{background:var(--dsw-alias-label-primary)}
+      .rd-flow-legend i.is-branch{background:var(--dsw-alias-state-warning-primary,#f59e0b)}
+      .rd-flow-legend i.is-pending{background:var(--dsw-alias-border-l1)}
+      .rd-flow .rd-flow-progress{margin:10px 20px 4px;height:4px;border-radius:4px}
+      .rd-flow .rd-flow-progress span{background:linear-gradient(90deg,var(--rd-accent),color-mix(in srgb,var(--rd-accent) 55%,transparent))}
+      .rd-flow .rd-graph{padding:10px 20px 22px;gap:8px}
+      .rd-flow .rd-graph::before{left:27px;width:4px;border-radius:4px;background:var(--rd-accent);top:24px;bottom:26px}
+      .rd-flow .rd-graph-caption{margin:12px 0 2px 50px;font-size:11px;color:var(--dsw-alias-label-caption)}
+      .rd-flow .rd-flow-node{margin-left:44px;padding:10px 12px;border-radius:12px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);box-shadow:0 1px 2px rgba(0,0,0,.04);gap:0}
+      .rd-flow .rd-flow-node-dot{left:-25px;width:20px;height:20px;border:4px solid var(--rd-accent);background:var(--dsw-alias-bg-layer-1);color:transparent;font-size:0}
+      .rd-flow .rd-flow-node.is-done .rd-flow-node-dot{border-color:color-mix(in srgb,var(--rd-accent) 45%,transparent);color:transparent}
+      .rd-flow .rd-flow-node.is-current{border-color:color-mix(in srgb,var(--rd-accent) 45%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--rd-accent) 5%,var(--dsw-alias-bg-layer-1));box-shadow:0 10px 26px rgba(0,0,0,.10);padding:13px 12px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{border-color:var(--dsw-alias-label-primary);background:var(--dsw-alias-label-primary);box-shadow:0 0 0 6px color-mix(in srgb,var(--rd-accent) 18%,transparent)}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-num{background:var(--rd-accent);color:var(--dsw-alias-label-inverse,#fff)}
+      .rd-flow .rd-flow-node-num{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-caption)}
+      .rd-flow .rd-flow-node-label{font-size:14px}
+      .rd-flow .rd-flow-node.is-branch{margin-left:62px;border-style:dashed;border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 45%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 6%,transparent);box-shadow:none}
+      .rd-flow .rd-flow-node.is-branch.is-done{border-color:color-mix(in srgb,var(--rd-accent) 32%,var(--dsw-alias-border-l1));background:transparent}
+      .rd-flow .rd-flow-node.is-branch::before{left:-35px;width:28px;border-top:2px dashed color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 55%,transparent)}
+      .rd-flow .rd-graph-branch::before{display:none}
+      .rd-flow .rd-flow-node.is-branch .rd-flow-node-dot{border:3px dashed color-mix(in srgb,var(--rd-accent) 55%,transparent);background:var(--dsw-alias-bg-layer-1);width:16px;height:16px;left:-23px}
+      .rd-flow .rd-flow-node.is-branch.is-abandoned .rd-flow-node-dot{border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 75%,transparent)}
+      .rd-flow .rd-flow-node.is-pending{border-style:dashed;opacity:.75;background:transparent;box-shadow:none}
+      .rd-flow .rd-flow-node.is-redo{border-style:dashed;background:transparent;box-shadow:none}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-hint{color:var(--dsw-alias-brand-primary)}
+      .rd-flow .rd-pipe-checkpoint{padding:0 20px 12px;color:var(--dsw-alias-label-caption);font-size:11px}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
