@@ -6,3 +6,4 @@ node_modules/
 .workflow/
 docs/e2e/0.11/ui-review/
 .oil-ui/
+.e2e-ui-profile/
