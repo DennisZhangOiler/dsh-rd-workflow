@@ -61,9 +61,15 @@ let closedTitle = ''
   const uiPrepared = await forkAndRename(ui, `E2E UI · ${stamp}`)
   uiTitle = uiPrepared?.title ?? ui?.title ?? ''
   // Build a deterministic closed archive with a chosen option and feedback.
-  const historySeed = await forkAndRename(ui, `E2E closed · ${stamp}`)
+  const clean = rows.find(row => row.wf?.closed !== true && row.wf?.current === 0 && (row.wf?.phases ?? []).filter(phase => phase.gate).length >= 6 && (row.wf?.phases?.[2]?.artifacts?.length ?? 0) >= 2) ?? null
+  const historySeed = await forkAndRename(clean ?? ui, `历史详情验收 · UI 选择`)
   if (historySeed !== null) {
     const sid = historySeed.sid
+    await run(sid, '/workflow goal 历史详情验收 · UI 选择')
+    for (const phase of ['goal', 'contract']) {
+      const state = (await rpc('session/projections', { request: { sessionId: sid } }))?.value?.values?.rdWorkflow
+      if ((state?.current ?? 0) <= 1) await run(sid, `/workflow advance ${phase}`)
+    }
     await run(sid, '/workflow choose ui a2')
     await run(sid, `/workflow feedback ${JSON.stringify({ phase: 'ui', text: '标题再大一点', artifact: 'a2', thread: 't-e2e-ui', quote: '标题' })}`)
     const seeded = (await rpc('session/projections', { request: { sessionId: sid } }))?.value?.values?.rdWorkflow
@@ -165,7 +171,7 @@ try {
   await sleep(900)
   const archivedPhase = await ev(`({title:document.querySelector('.rd-doc-title')?.innerText,labels:document.querySelectorAll('.rd-doc-label').length,chosen:[...document.querySelectorAll('.rd-doc-chipbtn')].map(b=>b.innerText).filter(t=>t.startsWith('✓')),feedback:document.querySelectorAll('.rd-doc-note').length})`)
   check('archived phase opens its read-only detail', typeof archivedPhase.title === 'string' && archivedPhase.title !== '' && archivedPhase.labels >= 2, JSON.stringify(archivedPhase))
-  check('archived phase shows the chosen option and feedback', archivedPhase.chosen.length >= 1 && archivedPhase.feedback >= 1, JSON.stringify(archivedPhase))
+  check('archived phase shows the chosen option and feedback', archivedPhase.chosen.length >= 1 && archivedPhase.feedback === 1, JSON.stringify(archivedPhase))
   check('no uncaught page exceptions', exceptions.length === 0, JSON.stringify(exceptions.slice(0, 3)))
   ws.close()
 } finally {

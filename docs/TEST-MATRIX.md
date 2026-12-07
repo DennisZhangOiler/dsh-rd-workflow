@@ -62,3 +62,9 @@ DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:functions
 - 归档阶段页保留 plan、产物内容、chosen、feedback（含引用/解决）与 activity；
 - 交接摘要全量展开；
 - e2e-ui 自建 closed 归档（choose B + 反馈 + resolve），断言 chosen=「✓ 方案B」、feedback>0、无未捕获异常。
+
+## 归档 E2E 精确化（第 3 轮）
+
+- e2e-ui 从干净模板会话 fork 出「历史详情验收 · UI 选择」，用 `/workflow goal` 设置目标；只写一条带引用意见并 resolve；
+- 断言归档阶段 chosen=「✓ 方案B（html）」、feedback 恰好 1 条、0 未捕获异常；
+- 新增 `/workflow goal <文本>` 命令（用户可用，模型不可）。

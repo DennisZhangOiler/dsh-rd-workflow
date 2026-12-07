@@ -668,6 +668,7 @@ function commandToAction(rawInput) {
   if (verb === 'advance') return { action: 'advance', phase: rest[0], choose: rest[1], fromUser: true }
   if (verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
   if (verb === 'history') return { action: 'history', fromUser: true }
+  if (verb === 'goal') return { action: 'goal', goal: rest.join(' '), fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
   if (verb === 'switch') return { action: 'switch', index: Number(rest[0]), branchPhase: rest[1], fromUser: true }
   if (verb === 'resolve') return { action: 'resolve', target: Number(rest[0]), phase: rest[1], fromUser: true }
@@ -1160,11 +1161,11 @@ export function applyWithMode(ctx, mode = 'standard') {
       serviceCtx.effect(
         () => serviceCtx.commands.register({
           name: PIPELINE_COMMAND,
-          description: 'Workflow pipeline: status, advance, pause, resume, rollback <phase>, switch <branch-index>, resolve <index>, history, start <goal>, feedback <phase> <note>, or choose <artifact-id>',
+          description: 'Workflow pipeline: status, advance, pause, resume, rollback <phase>, switch <branch-index>, resolve <index>, history, goal <text>, start <goal>, feedback <phase> <note>, or choose <artifact-id>',
           input: { hint: '[status|advance|pause|resume|rollback <phase>|switch <branch-index>|start <goal>|feedback <phase> <note>|choose <artifact-id>]' },
           handler: async (invocation) => {
             const action = commandToAction(invocation.rawInput)
-            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|switch <分支序号>|resolve <意见序号> [phase]|history|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
+            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|switch <分支序号>|resolve <意见序号> [phase]|history|goal <目标>|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
             if (action === undefined) return { kind: 'error', text: usage }
             if (action.action === 'goto' && !PHASES.some(item => item.id === action.phase)) {
               return { kind: 'error', text: '用法：/workflow rollback <phase-id>（phase-id 见 /workflow status）' }
@@ -1172,6 +1173,9 @@ export function applyWithMode(ctx, mode = 'standard') {
             // `command/run` is appended before the handler, so this read
             // already reflects the command; the handler only narrates it.
             const state = await readState(invocation.agent.session)
+            if (action.action === 'goal') {
+              return { kind: 'success', text: `目标已更新：${state?.goal ?? ''}` }
+            }
             if (action.action === 'history') {
               const items = state?.history ?? []
               if (items.length === 0) return { kind: 'success', text: '还没有已完成的目标记录；完成一次流程后会自动归档。' }
