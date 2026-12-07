@@ -635,7 +635,7 @@ window.__ModuleLoader__.load({
       const detailIndex = Math.max(0, phases.findIndex(phase => phase.id === view.id))
       const basePhase = phases[detailIndex] ?? phases[current]
       const explicitEntry = typeof view.trailIndex === 'number' ? (flow.trail ?? [])[view.trailIndex] : undefined
-      const historical = explicitEntry !== undefined && explicitEntry.snapshot !== undefined
+      const historical = explicitEntry !== undefined && explicitEntry.snapshot !== undefined && explicitEntry.status !== 'current'
       const detailPhase = historical ? { ...basePhase, ...explicitEntry.snapshot, approved: false } : basePhase
       const trailEntry = explicitEntry !== undefined ? explicitEntry : [...(flow.trail ?? [])].reverse().find(entry => entry.phase === detailPhase.id)
       const trailStatus = trailEntry?.status ?? detailPhase.status
@@ -752,7 +752,7 @@ window.__ModuleLoader__.load({
             ? h('button', {
               type: 'button', className: 'rd-pipe-btn primary',
               onClick: () => {
-                act(ctxRef, sessionId, `/workflow switch ${view.trailIndex}`, `【切换分支】我要把「${detailPhase.label}」的上一轮分支切回当前，请从该分支继续。`)
+                act(ctxRef, sessionId, `/workflow switch ${view.trailIndex} ${detailPhase.id}`, `【切换分支】我要把「${detailPhase.label}」的上一轮分支切回当前，请从该分支继续。`)
                 setView({ kind: 'flow' })
               },
             }, t('flowSwitchBranch'))

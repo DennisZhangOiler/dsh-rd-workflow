@@ -431,16 +431,18 @@ function reduceWorkflow(state, args) {
     const entry = state.trail?.[index]
     if (!entry || entry.snapshot === undefined) return state
     const target = phaseIndex(state, entry.phase)
-    if (target < 0 || target === state.current && state.phases[target]?.approved === true) return state
+    if (target < 0) return state
     const captured = captureTrail(state, target)
-    const trail = captured.map((item, i) => {
-      if (i === index) return { ...item, status: 'current' }
-      const pi = phaseIndex(state, item.phase)
-      if (item.status === 'current' || (pi >= target && item.status !== 'abandoned' && pi >= 0)) {
-        return { ...item, status: 'abandoned', snapshot: item.snapshot ?? snapshotPhase(state.phases[pi]) }
-      }
-      return item
-    })
+      .map((item, i) => {
+        if (i === index) return null // the restored branch becomes the new current marker
+        const pi = phaseIndex(state, item.phase)
+        if (item.status === 'current' || (pi >= target && item.status !== 'abandoned' && pi >= 0)) {
+          return { ...item, status: 'abandoned', snapshot: item.snapshot ?? snapshotPhase(state.phases[pi]) }
+        }
+        return item
+      })
+      .filter(Boolean)
+    const trail = [...captured, { phase: entry.phase, status: 'current' }]
     while (trail.length > 50) trail.shift()
     const phases = state.phases.map((phase, i) => {
       if (i === target) return { ...phase, ...entry.snapshot, approved: false, status: 'current' }
@@ -575,7 +577,7 @@ function commandToAction(rawInput) {
   if (verb === 'advance') return { action: 'advance', phase: rest[0], choose: rest[1], fromUser: true }
   if (verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
-  if (verb === 'switch') return { action: 'switch', index: Number(rest[0]), fromUser: true }
+  if (verb === 'switch') return { action: 'switch', index: Number(rest[0]), branchPhase: rest[1], fromUser: true }
   if (verb === 'choose') return { action: 'choose', phase: rest.length > 1 ? rest[0] : undefined, artifact: rest.length > 1 ? rest[1] : rest[0], fromUser: true }
   if (verb === 'feedback') {
     const raw = typeof rawInput === 'string' ? rawInput.trim() : ''
@@ -749,7 +751,14 @@ function pipelineValue(state) {
     paused: state?.paused ?? false,
     checkpoint: state?.checkpoint ?? '',
     approved: phases[current]?.approved === true,
-    trail: (state?.trail ?? [{ phase: PHASES[0].id, status: 'current' }]).map(entry => ({ phase: entry.phase, status: entry.status, ...(entry.snapshot !== undefined ? { snapshot: entry.snapshot } : {}) })),
+    trail: (() => {
+      const mapped = (state?.trail ?? [{ phase: PHASES[0].id, status: 'current' }]).map(entry => ({ phase: entry.phase, status: entry.status, ...(entry.snapshot !== undefined ? { snapshot: entry.snapshot } : {}) }))
+      const currentEntry = [...mapped].reverse().find(entry => entry.status === 'current')
+      if (currentEntry === undefined || mapped[mapped.length - 1] === currentEntry) return mapped
+      // Older builds could leave the current marker before a later abandoned
+      // entry; keep the marker at the end so the route slice stays coherent.
+      return [...mapped.filter(entry => entry !== currentEntry), currentEntry]
+    })(),
     phases: phases.map(phase => ({
       id: phase.id,
       label: phase.label,
@@ -1057,9 +1066,13 @@ export function applyWithMode(ctx, mode = 'standard') {
             const state = await readState(invocation.agent.session)
             if (action.action === 'switch') {
               const index = Number(action.index)
-              const entry = state?.trail?.[index]
-              if (!Number.isInteger(index) || !entry || entry.snapshot === undefined) {
-                return { kind: 'error', text: '用法：/workflow switch <分支序号>（序号见流程路线里「上一轮路径」或「已放弃」的站点；只有保留快照的分支可切换）' }
+              if (!Number.isInteger(index)) {
+                return { kind: 'error', text: '用法：/workflow switch <分支序号> <phase-id>（序号见流程路线里的分支站点）' }
+              }
+              // The reducer already folded this command, so validate by outcome:
+              // a successful switch ends with the requested phase current.
+              if (typeof action.branchPhase === 'string' && action.branchPhase !== '' && state?.phases?.[state.current]?.id !== action.branchPhase) {
+                return { kind: 'error', text: '这个分支没有可恢复的快照（只有回退/重开时放弃的分支会保留快照）。' }
               }
             }
             const current = state?.phases?.[state.current]

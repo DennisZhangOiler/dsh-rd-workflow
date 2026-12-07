@@ -224,7 +224,10 @@ test('rollback keeps a branch snapshot and switch restores it', () => {
   assert.equal(switched.phases[1].summary, 'contract-summary')
   assert.equal(switched.phases[1].gate, 'contract-gate')
   assert.equal(switched.phases[1].artifacts[0].name ?? switched.phases[1].artifacts[0].label, '契约 A')
-  assert.equal(switched.trail[branchIndex].status, 'current')
+  assert.equal(switched.trail[switched.trail.length - 1].status, 'current')
+  assert.equal(switched.trail[switched.trail.length - 1].phase, 'contract', 'the switched branch is the open marker at the end')
+  const confirmed = unit.apply(switched, commandRun(' advance contract'))
+  assert.equal(confirmed.current, 2, 'a switched branch can be confirmed and advanced normally')
   assert.equal(switched.phases[1].approved, false, 'switching back requires a fresh confirmation')
 })
 
