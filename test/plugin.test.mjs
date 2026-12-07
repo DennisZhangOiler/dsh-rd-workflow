@@ -357,6 +357,9 @@ test('client locale dictionaries keep unique keys', () => {
   const client = readFileSync(new URL('client-package/client.js', root), 'utf8')
   assert.equal((client.match(/\bpipeOpen:/gu) ?? []).length, 2, 'pipeOpen is defined per locale')
   assert.equal((client.match(/\bpipeOpenState:/gu) ?? []).length, 2, 'pipeOpenState is defined per locale')
+  for (const key of ['flowStatePrev', 'flowStateDone', 'flowHistoryLabel', 'flowCurrent']) {
+    assert.equal((client.match(new RegExp(`\\b${key}:`, 'gu')) ?? []).length, 2, `${key} is defined per locale`)
+  }
 })
 
 test('workflow advance narrates success for the confirmed phase and refuses an empty gate', async () => {

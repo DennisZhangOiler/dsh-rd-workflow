@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: 'What should change in this step? The agent only reworks this step and waits for your confirmation.',
       pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
-      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'Previous pass', flowCurrentPass: 'This pass', flowHeadline: 'Workflow route', flowKicker: 'Pipeline · Route', flowLegendDone: 'Done', flowLegendCurrent: 'Current', flowLegendBranch: 'Abandoned', flowLegendPending: 'Not started', pipeArtifactHint: 'UI artifact — usually belongs to the UI step', flowBranchRow: 'branch', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowChosen: 'selected', flowOptions: 'options', flowHistoryNote: 'read-only; reopening clears downstream records', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeZoom: 'Scale', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
+      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'Previous pass', flowCurrentPass: 'This pass', flowHeadline: 'Workflow route', flowKicker: 'Pipeline · Route', flowStatePrev: 'previous pass', flowStateDone: 'done', flowHistoryLabel: 'previous', flowLegendDone: 'Done', flowLegendCurrent: 'Current', flowLegendBranch: 'Abandoned', flowLegendPending: 'Not started', pipeArtifactHint: 'UI artifact — usually belongs to the UI step', flowBranchRow: 'branch', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowChosen: 'selected', flowOptions: 'options', flowHistoryNote: 'read-only; reopening clears downstream records', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeZoom: 'Scale', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
       pipeQuote: 'Selected passage', pipeArtifact: 'artifact', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open', pipeCopyCmd: 'Copy the command template', pipeNoSession: 'This conversation does not use the R&D workflow preset. Open a 研发流程 conversation, or start one with /workflow start <goal>.', pipeCopied: 'Copied', pipeConfirm: 'Roll back',
       pipeNoContent: 'No inline preview (path only)', pipeLoadingPage: 'Loading the comparison page…', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeRollbackConfirm: 'Roll back to this step? Downstream approvals and records are cleared, and the current branch is kept as abandoned.', pipeFeedbackOpen: 'Resolve the open change requests before confirming this step.', pipeGateMissing: 'Record a gate before confirming this phase.',
@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
-      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '上一轮路径', flowCurrentPass: '本轮', flowHeadline: '流程路线', flowKicker: 'Pipeline · Route', flowLegendDone: '已完成', flowLegendCurrent: '当前', flowLegendBranch: '已放弃', flowLegendPending: '未开始', pipeArtifactHint: '界面类产物，通常应放在 UI 设计阶段', flowBranchRow: '分支', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '只读；重开时下游记录会清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
+      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '上一轮路径', flowCurrentPass: '本轮', flowHeadline: '流程路线', flowKicker: 'Pipeline · Route', flowStatePrev: 'previous pass', flowStateDone: 'done', flowHistoryLabel: 'previous', flowLegendDone: '已完成', flowLegendCurrent: '当前', flowLegendBranch: '已放弃', flowLegendPending: '未开始', pipeArtifactHint: '界面类产物，通常应放在 UI 设计阶段', flowBranchRow: '分支', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '只读；重开时下游记录会清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
       pipeQuote: '选中段落', pipeArtifact: '产物', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理', pipeCopyCmd: '复制命令模板', pipeNoSession: '当前会话没有启用「研发流程」预设。请切到研发流程会话，或在新会话里发 /workflow start <目标>。', pipeCopied: '已复制', pipeConfirm: '确认回退',
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
@@ -331,91 +331,79 @@ window.__ModuleLoader__.load({
         if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center' })
       }, [flow.current, trail.length])
       const openCount = (id) => (flow.phases.find(phase => phase.id === id)?.feedback ?? []).filter(item => item.resolved !== true).length
+      const approvedOf = (id) => flow.phases.find(phase => phase.id === id)?.approved === true
       const labelOf = (id) => flow.phases.find(phase => phase.id === id)?.label ?? id
       const globalIndex = (id) => flow.phases.findIndex(phase => phase.id === id)
-      const dot = (status) => status === 'done' ? '✓' : status === 'current' ? '●' : status === 'abandoned' ? '↩' : '○'
-      const badge = (phase, status) => {
-        const open = openCount(phase.id)
-        const approved = flow.phases.find(item => item.id === phase.id)?.approved === true
-        return h(React.Fragment, null,
-          approved ? h('span', { className: 'rd-flow-status is-approved' }, t('pipeApproved')) : null,
-          open > 0 ? h('span', { className: 'rd-flow-status is-open' }, `${open} ${t('pipeOpenState')}`) : null)
+      const stateText = (kind, phaseId) => {
+        if (kind === 'history-done') return t('flowStatePrev')
+        if (kind === 'abandoned') return t('flowAbandoned')
+        if (kind === 'current') return t('flowOpenDetail')
+        if (kind === 'done') return approvedOf(phaseId) === true ? t('pipeApproved') : t('flowStateDone')
+        if (kind === 'redo') return t('flowRedoTag')
+        return t('flowPending')
       }
-      const mainNode = (entry, index) => {
-        const isCurrent = entry.status === 'current'
-        return h('button', {
-          key: `main-${index}-${entry.phase}`,
-          type: 'button',
+      const station = (entry, key, opts) => {
+        const { kind, clickable, isCurrent, phaseId, feedbackCount } = opts
+        const Tag = clickable ? 'button' : 'div'
+        return h(Tag, {
+          key,
+          ...(clickable ? { type: 'button', onClick: () => onOpen(phaseId) } : {}),
           ref: isCurrent ? currentRef : null,
-          className: `rd-flow-node is-${entry.status}`,
-          onClick: () => onOpen(entry.phase),
+          className: `rd-flow-node is-${kind === 'history-done' ? 'done is-history' : kind}`,
         },
-        h('span', { className: 'rd-flow-node-dot' }, dot(entry.status)),
+        h('span', { className: 'rd-flow-node-dot' }, kind === 'abandoned' ? '↩' : kind === 'done' || kind === 'history-done' ? '✓' : kind === 'current' ? '●' : kind === 'redo' ? '↺' : '○'),
         h('span', { className: 'rd-flow-node-body' },
           h('span', { className: 'rd-flow-node-top' },
-            h('span', { className: 'rd-flow-node-num' }, globalIndex(entry.phase) + 1),
-            h('span', { className: 'rd-flow-node-label' }, labelOf(entry.phase)),
-            badge(flow.phases.find(item => item.id === entry.phase), entry.status)),
-          isCurrent ? h('span', { className: 'rd-flow-node-hint' }, t('flowOpenDetail')) : null),
+            h('span', { className: 'rd-flow-node-num' }, String(globalIndex(phaseId) + 1).padStart(2, '0')),
+            h('span', { className: 'rd-flow-node-label' }, labelOf(phaseId)),
+            feedbackCount > 0 ? h('span', { className: 'rd-flow-status is-open' }, `${feedbackCount}`) : null),
+          h('span', { className: 'rd-flow-node-sub' },
+            h('span', { className: 'rd-flow-node-state' }, stateText(kind, phaseId)))),
+        isCurrent ? h('span', { className: 'rd-flow-node-hint' }, t('flowOpenDetail')) : null,
         isCurrent ? h('span', { className: 'rd-flow-node-caret' }, '›') : null)
       }
-      const branchNode = (entry, index) => h('div', {
-        key: `branch-${index}-${entry.phase}`,
-        className: `rd-flow-node is-branch is-${entry.status}`,
-        title: t('flowHistoryReadonly'),
-      },
-      h('span', { className: 'rd-flow-node-dot' }, dot(entry.status)),
-      h('span', { className: 'rd-flow-node-body' },
-        h('span', { className: 'rd-flow-node-top' },
-          h('span', { className: 'rd-flow-node-num' }, globalIndex(entry.phase) + 1),
-          h('span', { className: 'rd-flow-node-label' }, labelOf(entry.phase)),
-          entry.status === 'abandoned' ? h('span', { className: 'rd-flow-status is-branch' }, t('flowAbandoned')) : null)))
+      const entries = [
+        ...history.map((entry, index) => station(entry, `h-${index}`, {
+          kind: entry.status === 'abandoned' ? 'abandoned' : 'history-done',
+          clickable: false,
+          phaseId: entry.phase,
+          feedbackCount: openCount(entry.phase),
+        })),
+        ...currentPass.map((entry, index) => station(entry, `p-${index}`, {
+          kind: entry.status === 'current' ? 'current' : 'done',
+          clickable: true,
+          isCurrent: entry.status === 'current',
+          phaseId: entry.phase,
+          feedbackCount: openCount(entry.phase),
+        })),
+        ...redo.map(phase => station({ phase: phase.id, status: 'redo' }, `r-${phase.id}`, {
+          kind: 'redo', clickable: false, phaseId: phase.id, feedbackCount: openCount(phase.id),
+        })),
+        ...pending.map(phase => station({ phase: phase.id, status: 'pending' }, `n-${phase.id}`, {
+          kind: 'pending', clickable: false, phaseId: phase.id, feedbackCount: openCount(phase.id),
+        })),
+      ]
       return h('div', { className: 'rd-flow' },
         h('style', null, css),
         h('div', { className: 'rd-flow-top' },
-        h('div', { className: 'rd-pipe-head' },
-          h('div', null,
-            h('div', { className: 'rd-flow-kicker' }, t('flowKicker')),
-            h('div', { className: 'rd-flow-headline' }, t('flowHeadline')),
-            h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
-          h('div', { className: 'rd-flow-headright' },
-            h('span', { className: 'rd-flow-counter' }, `${String(position.index).padStart(2, '0')}/${String(position.total).padStart(2, '0')}`),
-            h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause')))),
-        h('div', { className: 'rd-flow-legend' },
-          h('span', null, h('i', { className: 'is-done' }), t('flowLegendDone')),
-          h('span', null, h('i', { className: 'is-current' }), t('flowLegendCurrent')),
-          h('span', null, h('i', { className: 'is-branch' }), t('flowLegendBranch')),
-          h('span', null, h('i', { className: 'is-pending' }), t('flowLegendPending'))),
-        h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round((position.index / position.total) * 100)}%` } }))),
-        h('div', { className: 'rd-graph' },
-          history.length > 0
-            ? h('div', { className: 'rd-graph-branch' },
-              h('div', { className: 'rd-graph-caption' }, `${t('flowHistory')} · ${t('flowHistoryNote')}`),
-              history.map(branchNode))
-            : null,
-          h('div', { className: 'rd-graph-caption' }, t('flowCurrentPass')),
-          currentPass.map(mainNode),
-          redo.length > 0
-            ? h(React.Fragment, null,
-              h('div', { className: 'rd-graph-caption' }, t('flowRedo')),
-              redo.map(phase => h('div', { key: `redo-${phase.id}`, className: 'rd-flow-node is-redo' },
-                h('span', { className: 'rd-flow-node-dot' }, '↺'),
-                h('span', { className: 'rd-flow-node-body' },
-                  h('span', { className: 'rd-flow-node-top' },
-                    h('span', { className: 'rd-flow-node-num' }, globalIndex(phase.id) + 1),
-                    h('span', { className: 'rd-flow-node-label' }, phase.label),
-                    h('span', { className: 'rd-flow-status is-open' }, t('flowRedoTag')))))))
-            : null,
-          pending.length > 0
-            ? h(React.Fragment, null,
-              h('div', { className: 'rd-graph-caption' }, t('flowPending')),
-              pending.map(phase => h('div', { key: phase.id, className: 'rd-flow-node is-pending' },
-                h('span', { className: 'rd-flow-node-dot' }, '○'),
-                h('span', { className: 'rd-flow-node-body' },
-                  h('span', { className: 'rd-flow-node-top' },
-                    h('span', { className: 'rd-flow-node-num' }, globalIndex(phase.id) + 1),
-                    h('span', { className: 'rd-flow-node-label' }, phase.label))))))
-            : null),
+          h('div', { className: 'rd-pipe-head' },
+            h('div', null,
+              h('div', { className: 'rd-flow-kicker' }, t('flowKicker')),
+              h('div', { className: 'rd-flow-headline' }, t('flowHeadline')),
+              h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
+            h('div', { className: 'rd-flow-headright' },
+              h('span', { className: 'rd-flow-counter' }, `${String(position.index).padStart(2, '0')}/${String(position.total).padStart(2, '0')}`))),
+          h('div', { className: 'rd-flow-toolbar' },
+            h('button', { type: 'button', className: 'rd-pipe-pill', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause')),
+            h('span', { className: 'rd-pipe-pill is-solid' }, t('flowCurrentPass')),
+            history.length > 0 ? h('span', { className: 'rd-pipe-pill is-quiet' }, `${history.length} ${t('flowHistoryLabel')}`) : null),
+          h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round((position.index / position.total) * 100)}%` } })),
+          h('div', { className: 'rd-flow-legend' },
+            h('span', null, h('i', { className: 'is-done' }), t('flowLegendDone')),
+            h('span', null, h('i', { className: 'is-current' }), t('flowLegendCurrent')),
+            h('span', null, h('i', { className: 'is-branch' }), t('flowLegendBranch')),
+            h('span', null, h('i', { className: 'is-pending' }), t('flowLegendPending')))),
+        h('div', { className: 'rd-graph' }, entries),
         flow.checkpoint ? h('div', { className: 'rd-pipe-checkpoint' }, `${t('flowCheckpoint')}: ${flow.checkpoint}`) : null)
     }
 
@@ -569,7 +557,8 @@ window.__ModuleLoader__.load({
             title: artifact.note || artifact.path || artifact.label,
             onClick: () => { setChoices(previous => ({ ...previous, [phase.id]: artifact.id })) },
           },
-          h('span', null, `${isChosen === artifact.id ? '✓ ' : ''}${artifact.label}`),
+          h('span', { className: 'rd-arte-chip-letter' }, String.fromCharCode(65 + Math.max(0, artifacts.findIndex(item => item.id === artifact.id)))),
+          h('span', null, artifact.label),
           artifact.path ? h('span', { className: 'rd-pipe-artifact-path' }, artifact.path) : null)))
           : null,
         chosen
@@ -623,6 +612,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'rd-pipe-head-main' },
             h('div', { className: 'rd-pipe-title' }, detailPhase.label),
             h('div', { className: 'rd-pipe-goal' }, flow.goal || t('pipeNoGoal'))),
+          h('span', { className: 'rd-detail-status' }, detailPhase.approved ? t('pipeApproved') : trailEntry?.status === 'abandoned' ? t('flowAbandoned') : trailEntry?.status === 'current' ? t('flowCurrent') : detailPhase.status === 'done' ? t('flowStatePrev') : t('flowPending')),
           h('div', { className: 'rd-pipe-meta' }, `${detailIndex + 1}/${phases.length}`)),
         rollbackTarget !== null
           ? h('div', { className: 'rd-pipe-confirm' },
@@ -965,6 +955,85 @@ window.__ModuleLoader__.load({
       .rd-flow .rd-flow-node.is-redo{border-style:dashed;background:transparent;box-shadow:none}
       .rd-flow .rd-flow-node.is-current .rd-flow-node-hint{color:var(--dsw-alias-brand-primary)}
       .rd-flow .rd-pipe-checkpoint{padding:0 20px 12px;color:var(--dsw-alias-label-caption);font-size:11px}
+
+      /* Metro v3: one continuous line, station = card with sub-line */
+      .rd-flow-toolbar{display:flex;gap:6px;padding:0 20px 2px;flex-wrap:wrap}
+      .rd-pipe-pill{height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11px;font-weight:500;cursor:pointer}
+      .rd-pipe-pill.is-solid{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-inverse,#fff)}
+      .rd-pipe-pill.is-quiet{color:var(--dsw-alias-label-caption)}
+      .rd-flow .rd-graph{gap:0;padding:6px 20px 20px}
+      .rd-flow .rd-graph::before{top:14px;bottom:22px}
+      .rd-flow .rd-flow-node{display:flex;align-items:flex-start;gap:10px;margin-left:44px;margin-bottom:10px;padding:11px 12px 11px 10px;border-radius:12px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+      .rd-flow .rd-flow-node:last-child{margin-bottom:0}
+      .rd-flow .rd-flow-node-dot{position:absolute;left:-26px;top:14px;width:20px;height:20px;border:4px solid var(--rd-accent);background:var(--dsw-alias-bg-layer-1);color:transparent;font-size:0;transform:none}
+      .rd-flow .rd-flow-node-body{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+      .rd-flow .rd-flow-node-top{display:flex;align-items:center;gap:8px;min-width:0}
+      .rd-flow .rd-flow-node-num{min-width:22px;height:18px;padding:0 5px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-caption);font-size:11px;font-weight:700}
+      .rd-flow .rd-flow-node-label{font-size:14px;font-weight:600;line-height:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .rd-flow .rd-flow-node-sub{display:flex;align-items:center;gap:8px;min-width:0}
+      .rd-flow .rd-flow-node-state{font-size:11px;color:var(--dsw-alias-label-caption)}
+      .rd-flow .rd-flow-node-branchtag{font-size:10px;color:var(--dsw-alias-state-warning-primary,#b45309);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 14%,transparent);border-radius:999px;padding:0 7px;line-height:16px}
+      .rd-flow .rd-flow-node.is-history{background:color-mix(in srgb,var(--rd-accent) 4%,var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb,var(--rd-accent) 18%,var(--dsw-alias-border-l1))}
+      .rd-flow .rd-flow-node.is-history .rd-flow-node-label{color:var(--dsw-alias-label-secondary);font-weight:500}
+      .rd-flow .rd-flow-node.is-current{padding:13px 12px 13px 10px;border-color:color-mix(in srgb,var(--rd-accent) 55%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--rd-accent) 7%,var(--dsw-alias-bg-layer-1));box-shadow:0 10px 26px rgba(20,60,140,.14)}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-hint{display:none}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-caret{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--rd-accent);font-size:18px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-state{color:var(--rd-accent);font-weight:600}
+      .rd-flow .rd-flow-node.is-abandoned{margin-left:60px;border-style:dashed;border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 45%,var(--dsw-alias-border-l1));background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 6%,transparent);box-shadow:none}
+      .rd-flow .rd-flow-node.is-abandoned .rd-flow-node-dot{border:3px dashed color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 75%,transparent);width:16px;height:16px;left:-23px;top:15px}
+      .rd-flow .rd-flow-node.is-abandoned::before{content:'';position:absolute;left:-31px;top:22px;width:22px;border-top:2px dashed color-mix(in srgb,var(--dsw-alias-state-warning-primary,#f59e0b) 55%,transparent)}
+      .rd-flow .rd-flow-node.is-redo,.rd-flow .rd-flow-node.is-pending{border-style:dashed;box-shadow:none;background:transparent}
+      .rd-flow .rd-flow-node.is-redo .rd-flow-node-dot,.rd-flow .rd-flow-node.is-pending .rd-flow-node-dot{border-width:3px;border-style:dashed;border-color:color-mix(in srgb,var(--rd-accent) 55%,var(--dsw-alias-border-l1));width:17px;height:17px;left:-24px;top:15px}
+      .rd-flow .rd-flow-node.is-pending{opacity:.8}
+      .rd-flow .rd-flow-node.is-pending .rd-flow-node-label{color:var(--dsw-alias-label-caption);font-weight:500}
+
+      /* Detail page: same Metro language */
+      .rd-pipe.is-detail{padding:0;background:var(--dsw-alias-bg-layer-1)}
+      .rd-pipe.is-detail .rd-pipe-head{padding:14px 16px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);gap:10px;flex-wrap:nowrap}
+      .rd-pipe.is-detail .rd-flow-back{height:26px;padding:0 10px 0 8px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);border-color:transparent;font-size:11px;flex:0 0 auto}
+      .rd-pipe.is-detail .rd-pipe-title{font-size:16px;font-weight:650;letter-spacing:-.01em}
+      .rd-pipe.is-detail .rd-pipe-goal{font-size:11px;color:var(--dsw-alias-label-caption);margin-top:2px}
+      .rd-detail-status{flex:0 0 auto;align-self:center;height:20px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#2563eb) 10%,transparent);color:var(--dsw-alias-state-business-primary,#2563eb);font-size:10px;font-weight:600;line-height:20px}
+      .rd-pipe.is-detail .rd-pipe-phase{padding:12px 16px 20px}
+      .rd-pipe.is-detail .rd-pipe-phase-head{gap:8px}
+      .rd-pipe.is-detail .rd-pipe-phase-label{font-size:14px;font-weight:600}
+      .rd-pipe.is-detail .rd-pipe-row{margin:10px 0 0;font-size:13px;line-height:19px;grid-template-columns:56px minmax(0,1fr)}
+      .rd-pipe.is-detail .rd-pipe-row strong{font-size:10px;letter-spacing:.04em;text-transform:uppercase}
+      .rd-pipe.is-detail .rd-pipe-evidence li{padding:2px 9px;font-size:11px}
+      .rd-pipe.is-detail .rd-pipe-artifacts{gap:8px;margin-top:12px}
+      .rd-pipe.is-detail .rd-pipe-artifact{padding:8px 10px;border-radius:10px;font-size:12px;gap:4px}
+      .rd-pipe.is-detail .rd-pipe-artifact.is-chosen{border-color:var(--dsw-alias-state-business-primary,#2563eb);background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#2563eb) 7%,transparent);box-shadow:0 0 0 1px var(--dsw-alias-state-business-primary,#2563eb)}
+      .rd-arte-chip-letter{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:5px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-caption);font-size:9px;font-weight:700;margin-right:5px;vertical-align:-3px}
+      .rd-pipe.is-detail .rd-arte-head{margin:14px 0 8px}
+      .rd-pipe.is-detail .rd-arte-letter{width:24px;height:24px;border-radius:7px;background:var(--dsw-alias-state-business-primary,#2563eb)}
+      .rd-pipe.is-detail .rd-arte-title{font-size:14px}
+      .rd-pipe.is-detail .rd-pipe-view{border-radius:14px;border:1px solid var(--dsw-alias-border-l1);box-shadow:0 10px 28px rgba(0,0,0,.08)}
+      .rd-pipe.is-detail .rd-pipe-modes{padding:6px 8px;gap:4px}
+      .rd-pipe.is-detail .rd-pipe-btn{height:28px;border-radius:8px;font-size:12px;padding:0 12px}
+      .rd-pipe.is-detail .rd-pipe-btn.primary{background:var(--dsw-alias-state-business-primary,#2563eb);border-color:transparent;color:var(--dsw-alias-label-inverse,#fff)}
+      .rd-pipe.is-detail .rd-pipe-actions{margin-top:12px;gap:8px}
+      .rd-pipe.is-detail .rd-pipe-fb-item{padding:8px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l1)}
+      .rd-pipe.is-detail .rd-pipe-fb-head{font-size:10px}
+      .rd-pipe.is-detail .rd-pipe-fb-quote{font-size:11px}
+      .rd-pipe.is-detail .rd-pipe-activity{margin-top:12px}
+      .rd-pipe.is-detail .rd-pipe-input{border-radius:10px;font-size:12px;padding:8px 10px}
+
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-num{color:var(--dsw-alias-label-inverse,#fff)}
+      .rd-flow .rd-flow-progress{height:4px;margin:10px 20px 8px;background:var(--dsw-alias-border-l1)}
+      .rd-flow .rd-flow-progress span{display:block;height:100%;border-radius:4px}
+      .rd-flow .rd-flow-node{padding-top:9px;padding-bottom:9px}
+      .rd-flow .rd-flow-node-dot{top:13px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{top:15px}
+      .rd-pipe.is-detail .rd-pipe-phase-head{display:none}
+      .rd-pipe.is-detail .rd-pipe-row{grid-template-columns:68px minmax(0,1fr);gap:8px}
+      .rd-pipe.is-detail .rd-pipe-row strong{font-size:11px;letter-spacing:0;text-transform:none;color:var(--dsw-alias-label-caption)}
+      .rd-pipe.is-detail .rd-flow-back{border:1px solid var(--dsw-alias-border-l1);background:transparent}
+      .rd-pipe.is-detail .rd-arte-head .rd-pipe-checkpoint{display:none}
+
+      .rd-flow .rd-flow-node-sub{margin-left:30px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{width:18px;height:18px;left:-25px;box-shadow:0 0 0 5px color-mix(in srgb,var(--rd-accent) 16%,transparent)}
+      .rd-flow .rd-flow-node.is-abandoned::before{left:-40px;width:36px}
+      .rd-flow .rd-flow-node.is-history .rd-flow-node-dot{border-width:3px}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
