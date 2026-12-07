@@ -205,6 +205,42 @@ test('pipeline tool owns a distinct name and the registry contracts', () => {
   assert.match(command.input.hint, /rollback/u)
 })
 
+test('gates, approvals, pause and invalid inputs are enforced', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'Guards' }))
+  assert.equal(unit.apply(state, commandRun(' advance goal')), state, 'no gate means no confirmation')
+  state = unit.apply(state, toolCall({ action: 'update', phase: 'goal', gate: 'scope' }))
+  const skipped = unit.apply(state, toolCall({ action: 'advance', phase: 'contract' }))
+  assert.equal(skipped.current, 0, 'the model cannot skip the current phase')
+  assert.equal(unit.apply(state, commandRun(' advance contract')), state, 'the human cannot confirm a non-current phase')
+  const paused = unit.apply(state, commandRun(' pause'))
+  assert.equal(paused.paused, true)
+  assert.equal(unit.apply(paused, commandRun(' resume')).paused, false)
+  const approved = unit.apply(state, commandRun(' advance goal'))
+  assert.equal(approved.current, 1)
+  assert.equal(approved.phases[0].approved, true)
+  assert.equal(unit.apply(approved, toolCall({ action: 'choose', phase: 'contract', artifact: 'nope' })), approved, 'unknown artifacts are ignored')
+  assert.equal(unit.apply(approved, commandRun(' resolve 99')), approved, 'unknown feedback indices are ignored')
+  const restarted = unit.apply(approved, toolCall({ action: 'start', goal: 'Fresh' }))
+  assert.equal(restarted.current, 0)
+  assert.equal(restarted.goal, 'Fresh')
+})
+
+test('threaded feedback keeps the thread id and artifact', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'Threads' }))
+  state = unit.apply(state, toolCall({ action: 'artifact', phase: 'ui', artifacts: [{ label: 'A', kind: 'html', content: '<h1>A</h1>' }] }))
+  state = unit.apply(state, commandRun(` feedback ${JSON.stringify({ phase: 'ui', text: 'first', artifact: 'a1', thread: 't-1' })}`))
+  state = unit.apply(state, commandRun(` feedback ${JSON.stringify({ phase: 'ui', text: 'second', artifact: 'a1', thread: 't-1' })}`))
+  const ui = state.phases[2]
+  assert.equal(ui.feedback.length, 2)
+  assert.deepEqual(ui.feedback.map(item => item.thread), ['t-1', 't-1'])
+  assert.deepEqual(ui.feedback.map(item => item.artifact), ['a1', 'a1'])
+  assert.deepEqual(ui.feedback.map(item => item.text), ['first', 'second'])
+})
+
 test('every phase can be confirmed once a gate is recorded', () => {
   const { projections } = mountPipeline()
   const unit = projections[0]
@@ -252,7 +288,7 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(projections.length, 1)
   const unit = projections[0]
   assert.equal(unit.key, 'rdWorkflow')
-  assert.equal(unit.stateVersion, 6)
+  assert.equal(unit.stateVersion, 7)
   assert.equal(unit.init(), null)
 
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))

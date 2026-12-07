@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({
       label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
       flowLabel: '流程进度', flowAria: '研发流程进度', flowGoal: '目标', flowNoGoal: '未设置目标',
       flowPause: '暂停', flowResume: '继续', flowRollback: '回退一步', flowAdvance: '下一步',
-      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowViewOption: '查看', flowChooseOption: '选择此方案', flowDiscussOption: '在此方案上讨论修改', flowBackPhase: '返回阶段', flowArtifactTitle: '方案', flowBranchSnapshot: '分支快照', flowBranchReadonly: '只读分支快照', flowSwitchBranch: '切换到此分支', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
+      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowViewOption: '查看', flowChooseOption: '选择此方案', flowDiscussOption: '在此方案上讨论修改', flowBackPhase: '返回阶段', flowArtifactTitle: '方案', flowOpenBig: '大屏查看', flowDiscussion: '讨论', flowBackOption: '返回方案', flowThreadHint: '可以多轮讨论，直到修改意见明确', flowThreadEmpty: '还没有消息，先描述你要改什么。', flowThreadPlaceholder: '继续补充你的想法…', flowThreadSend: '发送', flowYou: '我', flowClose: '关闭', flowOverlayHint: '预览、选择方案，或直接开始讨论', flowBranchSnapshot: '分支快照', flowBranchReadonly: '只读分支快照', flowSwitchBranch: '切换到此分支', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
       flowClose: '关闭', flowPhase: '阶段', flowUiHint: '可选设计插件',
       pipeTitle: '流程', pipeOpen: '流程', pipeEmpty: '还没有流程 —— 发 /workflow start <目标> 开始。',
       pipeNoGoal: '未设置目标', pipeApproved: '已确认', pipeRollback: '回退到此步',
@@ -337,6 +337,41 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent'), artifact.path ? ` · ${artifact.path}` : '')
     }
 
+    /** Full-viewport option comparison: big previews, selection, no tiny card. */
+    function OptionOverlay({ phase, artifacts, chosenId, onChoose, onClose, onDiscuss, t, sessionId, notes }) {
+      const [index, setIndex] = useState(0)
+      const artifact = artifacts[Math.min(index, artifacts.length - 1)] ?? artifacts[0]
+      if (artifact === undefined) return null
+      return h('div', { className: 'rd-overlay' },
+        h('div', { className: 'rd-overlay-head' },
+          h('div', null,
+            h('div', { className: 'rd-overlay-kicker' }, `${t('flowArtifactTitle')} · ${phase.label}`),
+            h('div', { className: 'rd-overlay-title' }, artifact.label)),
+          h('div', { className: 'rd-overlay-tabs' }, artifacts.map((item, i) => h('button', {
+            key: item.id, type: 'button', className: `rd-overlay-tab${i === index ? ' is-on' : ''}`,
+            onClick: () => setIndex(i),
+          }, `${String.fromCharCode(65 + i)} · ${item.label}`))),
+          h('button', { type: 'button', className: 'rd-overlay-close', onClick: onClose, 'aria-label': t('flowClose') }, '✕')),
+        h('div', { className: 'rd-overlay-body' },
+          h('aside', { className: 'rd-overlay-side' }, artifacts.map((item, i) => h('button', {
+            key: item.id, type: 'button', className: `rd-overlay-option${i === index ? ' is-on' : ''}`,
+            onClick: () => setIndex(i),
+          },
+          h('b', null, String.fromCharCode(65 + i)),
+          h('span', null, item.label),
+          chosenId === item.id ? h('em', null, t('flowChosen')) : null))),
+          h('main', { className: 'rd-overlay-main' },
+            h(ArtifactViewer, {
+              artifact, notes, t, sessionId, tall: true,
+              onComment: (target) => onDiscuss({ artifactId: artifact.id, ...target }),
+            }))),
+        h('div', { className: 'rd-overlay-foot' },
+          h('span', { className: 'rd-overlay-hint' }, t('flowOverlayHint')),
+          h('button', { type: 'button', className: 'rd-pipe-btn', onClick: onClose }, t('flowClose')),
+          h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => onDiscuss({ artifactId: artifact.id }) }, t('flowDiscussOption')),
+          h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: () => onChoose(artifact.id) }, t('flowChooseOption'))))
+    }
+
 /** Flow chart page: only where the pipeline stands, with branches left behind. */
     function FlowView({ flow, t, onOpen }) {
       const position = flowPosition(flow)
@@ -485,6 +520,9 @@ window.__ModuleLoader__.load({
       const [choices, setChoices] = useState({})
       const [docMode, setDocMode] = useState('region')
       const [docMenu, setDocMenu] = useState(false)
+      const [overlay, setOverlay] = useState(null)
+      const [threadText, setThreadText] = useState('')
+      useEffect(() => { setThreadText('') }, [view.kind, view.threadId])
       const [docZoom, setDocZoom] = useState(100)
       useEffect(() => { setDocMode('region'); setDocZoom(100); setDocMenu(false) }, [view.kind === 'detail' ? view.id : null])
       useEffect(() => { setView({ kind: 'flow' }); setChoices({}); setDraft(null) }, [sessionId])
@@ -649,7 +687,57 @@ window.__ModuleLoader__.load({
       }
 
       if (view.kind === 'flow') {
-        return h(FlowView, { flow: { ...flow, sessionId }, t, onOpen: (id, trailIndex) => setView({ kind: 'phase', id, trailIndex }) })
+        return h(React.Fragment, null,
+          h(FlowView, { flow: { ...flow, sessionId }, t, onOpen: (id, trailIndex) => setView({ kind: 'phase', id, trailIndex }) }),
+          overlay !== null ? h(OptionOverlay, {
+            phase: phases.find(p => p.id === overlay.phaseId) ?? phases[current],
+            artifacts: (phases.find(p => p.id === overlay.phaseId) ?? phases[current]).artifacts ?? [],
+            chosenId: (phases.find(p => p.id === overlay.phaseId) ?? phases[current]).chosen,
+            onChoose: (artifactId) => { setChoices(previous => ({ ...previous, [overlay.phaseId]: artifactId })); setOverlay(null) },
+            onClose: () => setOverlay(null),
+            onDiscuss: (target) => { const pid = overlay.phaseId; setOverlay(null); openDraft(phases.find(p => p.id === pid) ?? detailPhase, target) },
+            t, sessionId,
+            notes: [],
+          }) : null)
+      }
+      if (view.kind === 'thread') {
+        const threadPhase = phases.find(phase => phase.id === view.phaseId)
+        const threadArtifact = threadPhase?.artifacts?.find(item => item.id === view.artifactId)
+        const messages = (threadPhase?.feedback ?? []).filter(item => item.artifact === view.artifactId && item.thread === view.threadId)
+        const sendMessage = () => {
+          const text = threadText.trim()
+          if (text === '' || threadPhase === undefined || threadArtifact === undefined) return
+          act(ctxRef, sessionId, `/workflow feedback ${JSON.stringify({ phase: threadPhase.id, text, artifact: threadArtifact.id, thread: view.threadId })}`)
+          setThreadText('')
+        }
+        return h('div', { className: 'rd-doc-shell' },
+          h('style', null, css),
+          h('div', { className: 'rd-doc rd-threadpage' },
+            h('div', { className: 'rd-doc-head' },
+              h('button', { type: 'button', className: 'rd-flow-back', onClick: () => setView({ kind: 'artifact', phaseId: view.phaseId, artifactId: view.artifactId, trailIndex: view.trailIndex }) }, `← ${t('flowBackOption')}`),
+              h('div', { className: 'rd-doc-headmain' },
+                h('div', { className: 'rd-doc-kicker' }, `${t('flowDiscussion')} · ${threadPhase?.label ?? ''}`),
+                h('div', { className: 'rd-doc-title' }, threadArtifact?.label ?? ''),
+                h('div', { className: 'rd-doc-sub' }, t('flowThreadHint'))),
+              h('span', { className: 'rd-doc-status' }, `${messages.filter(item => item.resolved !== true).length} ${t('pipeOpenState')}`)),
+            h('div', { className: 'rd-doc-body rd-thread-body' },
+              messages.length === 0
+                ? h('div', { className: 'rd-thread-empty' }, t('flowThreadEmpty'))
+                : messages.map((item, i) => h('div', { key: i, className: `rd-thread-msg${item.resolved === true ? ' is-resolved' : ''}` },
+                  h('div', { className: 'rd-thread-meta' }, `${item.source === 'user' ? t('flowYou') : 'agent'}${item.resolved === true ? ` · ${t('pipeResolved')}` : ''}`),
+                  item.quote ? h('div', { className: 'rd-thread-quote' }, `「${item.quote}」`) : null,
+                  h('div', { className: 'rd-thread-text' }, item.text))),
+              h('div', { className: 'rd-thread-composer' },
+                h('textarea', {
+                  className: 'rd-pipe-input', rows: 3, value: threadText,
+                  placeholder: t('flowThreadPlaceholder'),
+                  onChange: (event) => setThreadText(event.target.value),
+                }),
+                h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: threadText.trim() === '', onClick: sendMessage }, t('flowThreadSend')))),
+            h('div', { className: 'rd-doc-foot' },
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'artifact', phaseId: view.phaseId, artifactId: view.artifactId, trailIndex: view.trailIndex }) }, t('flowBackOption')),
+              h('span', { className: 'rd-doc-foot-space' }),
+              h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: threadText.trim() === '', onClick: sendMessage }, t('flowThreadSend')))))
       }
       if (view.kind === 'artifact') {
         const pagePhase = phases.find(phase => phase.id === view.phaseId)
@@ -657,7 +745,8 @@ window.__ModuleLoader__.load({
         if (pagePhase === undefined || pageArtifact === undefined) {
           return h('div', { className: 'rd-doc-shell' }, h('style', null, css), h('div', { className: 'rd-doc' }, h('div', { className: 'rd-doc-body' }, t('pipeNoContent'))))
         }
-        return h('div', { className: 'rd-doc-shell' },
+        return h(React.Fragment, null,
+          h('div', { className: 'rd-doc-shell' },
           h('style', null, css),
           h('div', { className: 'rd-doc rd-artpage' },
             h('div', { className: 'rd-doc-head' },
@@ -675,9 +764,17 @@ window.__ModuleLoader__.load({
               })),
             h('div', { className: 'rd-doc-foot' },
               h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: () => setChoices(previous => ({ ...previous, [pagePhase.id]: pageArtifact.id })) }, t('flowChooseOption')),
-              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(pagePhase, { artifact: pageArtifact.id }) }, t('flowDiscussOption')),
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'thread', phaseId: pagePhase.id, artifactId: pageArtifact.id, threadId: (pagePhase.feedback ?? []).find(item => item.artifact === pageArtifact.id && item.thread)?.thread ?? `t-${Date.now()}`, trailIndex: view.trailIndex }) }, t('flowDiscussOption')),
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setOverlay({ phaseId: pagePhase.id, artifactId: pageArtifact.id }) }, t('flowOpenBig')),
               h('span', { className: 'rd-doc-foot-space' }),
-              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'phase', id: pagePhase.id, trailIndex: view.trailIndex }) }, t('flowBackPhase')))))
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'phase', id: pagePhase.id, trailIndex: view.trailIndex }) }, t('flowBackPhase'))))),
+          overlay !== null ? h(OptionOverlay, {
+            phase: pagePhase, artifacts: pagePhase.artifacts, chosenId: pagePhase.chosen,
+            onChoose: (artifactId) => { setChoices(previous => ({ ...previous, [pagePhase.id]: artifactId })); setOverlay(null) },
+            onClose: () => setOverlay(null),
+            onDiscuss: (target) => { setOverlay(null); openDraft(pagePhase, { ...target, artifact: target.artifactId ?? target.artifact }) },
+            t, sessionId, notes: [],
+          }) : null)
       }
       const detailIndex = Math.max(0, phases.findIndex(phase => phase.id === view.id))
       const basePhase = phases[detailIndex] ?? phases[current]
@@ -712,13 +809,22 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rd-doc-sub' }, flow.goal || t('pipeNoGoal'))),
           h('span', { className: 'rd-doc-status' }, statusLabel)),
         h('div', { className: 'rd-doc-body' },
+          overlay !== null ? h(OptionOverlay, {
+            phase: detailPhase, artifacts: detailArtifacts, chosenId: detailChosen?.id,
+            onChoose: (artifactId) => { setChoices(previous => ({ ...previous, [detailPhase.id]: artifactId })); setOverlay(null) },
+            onClose: () => setOverlay(null),
+            onDiscuss: (target) => { setOverlay(null); openDraft(detailPhase, { ...target, artifact: target.artifactId ?? target.artifact }) },
+            t, sessionId, notes: [],
+          }) : null,
           h('div', { className: 'rd-doc-meta' }, `${flow.goal || t('pipeNoGoal')} · ${detailIndex + 1}/${phases.length} · ${historical ? t('flowBranchReadonly') : detailPhase.approved ? t('pipeApproved') : t('flowCurrentMeta')}`),
           record(t('pipeSummary'), detailPhase.summary),
           record(t('pipeGate'), detailPhase.gate),
           evidence,
           detailArtifacts.length > 0
             ? h('section', { className: 'rd-doc-sec' },
-              h('div', { className: 'rd-doc-label' }, t('flowArtifacts')),
+              h('div', { className: 'rd-doc-labelrow' },
+                h('span', { className: 'rd-doc-label' }, t('flowArtifacts')),
+                h('button', { type: 'button', className: 'rd-pipe-btn rd-doc-bigbtn', onClick: () => setOverlay({ phaseId: detailPhase.id }) }, t('flowOpenBig'))),
               detailArtifacts.length > 1
                 ? h('div', { className: 'rd-doc-gallery' }, detailArtifacts.map((artifact, i) => h('article', {
                   key: artifact.id,
@@ -1457,6 +1563,40 @@ window.__ModuleLoader__.load({
       .rd-flow .rd-flow-node{height:auto;min-height:58px;align-items:center}
       .rd-flow .rd-flow-node-meta{white-space:normal;line-height:16px;overflow:visible;text-overflow:clip}
       .rd-flow .rd-flow-node.is-current{height:auto}
+
+      .rd-overlay{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:#fff;color:#15181f;font-family:"Inter","PingFang SC",system-ui,sans-serif}
+      .rd-overlay-head{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid #eceff4;flex:0 0 auto}
+      .rd-overlay-kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8a93a6}
+      .rd-overlay-title{font-size:19px;font-weight:650;margin-top:3px}
+      .rd-overlay-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-left:8px}
+      .rd-overlay-tab{height:30px;padding:0 12px;border:1px solid #e8ecf3;border-radius:9px;background:#fff;color:#5a6478;font-family:inherit;font-size:12px;cursor:pointer}
+      .rd-overlay-tab.is-on{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb;background:#f8fbff;color:#15181f}
+      .rd-overlay-close{margin-left:auto;width:30px;height:30px;border:1px solid #e8ecf3;border-radius:8px;background:#fff;color:#5a6478;font-size:14px;cursor:pointer}
+      .rd-overlay-body{flex:1;min-height:0;display:flex}
+      .rd-overlay-side{width:230px;flex:0 0 auto;border-right:1px solid #eceff4;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+      .rd-overlay-option{display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border:1px solid #e8ecf3;border-radius:10px;background:#fff;font-family:inherit;font-size:12px;color:#3d4658;cursor:pointer;text-align:left}
+      .rd-overlay-option b{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#eef4ff;color:#2563eb;font-size:10px}
+      .rd-overlay-option em{margin-left:auto;font-style:normal;font-size:10px;color:#2563eb;font-weight:600}
+      .rd-overlay-option.is-on{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb;background:#f8fbff}
+      .rd-overlay-main{flex:1;min-width:0;padding:16px;display:flex}
+      .rd-overlay-main .rd-pipe-view{flex:1;height:100%}
+      .rd-overlay-main .rd-pipe-frame{height:100%!important}
+      .rd-overlay-foot{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 22px;border-top:1px solid #eceff4;background:#fff}
+      .rd-overlay-hint{flex:1;font-size:12px;color:#8a93a6}
+      .rd-overlay-foot .rd-pipe-btn{height:32px;padding:0 14px;border-radius:9px;font-size:12px;font-weight:600}
+      .rd-overlay-foot .rd-pipe-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+
+      .rd-thread-body{display:flex;flex-direction:column;gap:10px;padding:16px 20px}
+      .rd-thread-empty{font-size:12px;color:#8a93a6;line-height:18px}
+      .rd-thread-msg{border:1px solid #e8ecf3;border-radius:12px;padding:10px 12px;background:#fff}
+      .rd-thread-msg.is-resolved{opacity:.6;background:#f8fafc}
+      .rd-thread-meta{font-size:10px;color:#8a93a6;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+      .rd-thread-quote{font-size:11px;color:#8a93a6;border-left:2px solid #2563eb;padding-left:8px;margin-bottom:4px}
+      .rd-thread-text{font-size:13px;line-height:20px;color:#2b3344;white-space:pre-wrap}
+      .rd-thread-composer{display:flex;gap:8px;align-items:flex-end;margin-top:4px}
+      .rd-thread-composer textarea{flex:1}
+      .rd-thread-composer .rd-pipe-btn{height:32px;padding:0 14px;flex:0 0 auto}
+      .rd-threadpage .rd-doc-body{flex:1;overflow:auto}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}

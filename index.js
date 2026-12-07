@@ -521,6 +521,7 @@ function reduceWorkflow(state, args) {
         ? { ...item, approved: false }
         : i > index ? { ...item, approved: false, gate: '', summary: '', plan: '', evidence: [] } : item)
       const entryReopen = { text, source: 'user', resolved: false }
+      if (typeof args.thread === 'string' && args.thread.trim() !== '') entryReopen.thread = args.thread.trim().slice(0, 64)
       if (typeof args.artifact === 'string' && args.artifact !== '') entryReopen.artifact = args.artifact
       if (typeof args.quote === 'string' && args.quote.trim() !== '') entryReopen.quote = args.quote.trim().slice(0, 500)
       const regionReopen = normalizeRegion(args.region)
@@ -529,6 +530,7 @@ function reduceWorkflow(state, args) {
       return moveTo({ ...base, trail, phases: base.phases.map((item, i) => i === index ? { ...item, feedback: [...item.feedback, entryReopen].slice(-FEEDBACK_LIMIT), ...chosen } : item) }, index, { abandon: true })
     }
     const entry = { text, source: args.fromUser === true ? 'user' : 'agent', resolved: false }
+    if (typeof args.thread === 'string' && args.thread.trim() !== '') entry.thread = args.thread.trim().slice(0, 64)
     if (typeof args.artifact === 'string' && args.artifact !== '') entry.artifact = args.artifact
     const choose = typeof args.choose === 'string' && phase.artifacts.some(a => a.id === args.choose) ? { chosen: args.choose } : {}
     if (typeof args.quote === 'string' && args.quote.trim() !== '') entry.quote = args.quote.trim().slice(0, 500)
@@ -593,6 +595,7 @@ function commandToAction(rawInput) {
             phase: typeof parsed.phase === 'string' ? parsed.phase : undefined,
             note: typeof parsed.text === 'string' ? parsed.text : '',
             artifact: typeof parsed.artifact === 'string' ? parsed.artifact : undefined,
+            thread: typeof parsed.thread === 'string' ? parsed.thread : undefined,
             quote: typeof parsed.quote === 'string' ? parsed.quote : undefined,
             region: parsed.region,
             choose: typeof parsed.choose === 'string' ? parsed.choose : undefined,
@@ -697,6 +700,7 @@ function pipelineValueSchema() {
                   resolved: { type: 'boolean' },
                   quote: { type: 'string' },
                   artifact: { type: 'string' },
+                  thread: { type: 'string' },
                   region: {
                     type: 'object',
                     additionalProperties: false,
@@ -836,6 +840,7 @@ const feedbackSchema = z.object({
   resolved: z.boolean(),
   artifact: z.string().optional(),
   quote: z.string().optional(),
+  thread: z.string().optional(),
   region: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).optional(),
 })
 
@@ -935,7 +940,7 @@ export function applyWithMode(ctx, mode = 'standard') {
     ctx.inject(['sessionProjections', 'tools', 'commands'], (serviceCtx) => {
       const registered = serviceCtx.sessionProjections.register({
         key: 'rdWorkflow',
-        stateVersion: 6,
+        stateVersion: 7,
         stateSchema: workflowStateSchema,
         init: () => null,
         apply: foldPipeline,
