@@ -32,3 +32,10 @@ DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:functions
 - 会话「Dogfood · 番茄钟」：agent 用 pipeline 跑完 7 阶段；UI 阶段注册 2 套 HTML 方案；开发阶段产出 demo-timer/index.html 并注册 path artifact；测试/验收/交付 gate 齐全；
 - 通过 UI 确认 7/7，`finished=true`；路线显示「已完成」，方案墙/大屏 overlay 正常；
 - 产物文件已移入 `.oil-ui/dogfood/demo-timer`（不污染仓库）；隔离实例的会话 cwd 是仓库，后续 dogfood 建议单独工作区。
+
+## 方案对比与大屏（本轮）
+
+- 进入 UI 阶段自动全屏对比（≥1 个产物），并排多列 + 桌面/平板/手机视口切换；手机视口单列；
+- 交付完成进入 closed：显示交接摘要、开始新目标入口，流程只读；
+- 简单任务指引写入 preset prompt（单步改动建议直接做，不启流程）；
+- 浏览器 E2E：自动 overlay、3 列、视口切换、手机单列、closed handoff、无控制台错误。

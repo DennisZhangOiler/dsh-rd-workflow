@@ -257,6 +257,8 @@ test('every phase can be confirmed once a gate is recorded', () => {
   assert.deepEqual(state.phases.map(phase => phase.approved), [true, true, true, true, true, true, true])
   assert.equal(state.current, 6)
   assert.equal(state.finished, true, 'confirming the last phase completes the pipeline')
+  assert.equal(state.closed, true, 'the workflow closes on completion')
+  assert.match(state.handoff, /交接摘要/u)
 })
 
 test('rollback keeps a branch snapshot and switch restores it', () => {
@@ -290,7 +292,7 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(projections.length, 1)
   const unit = projections[0]
   assert.equal(unit.key, 'rdWorkflow')
-  assert.equal(unit.stateVersion, 7)
+  assert.equal(unit.stateVersion, 8)
   assert.equal(unit.init(), null)
 
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))

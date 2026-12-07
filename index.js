@@ -195,7 +195,40 @@ function blankState(goal) {
     checkpoint: '',
     trail: [{ phase: PHASES[0].id, status: 'current' }],
     finished: false,
+    closed: false,
+    handoff: '',
   }
+}
+
+/**
+ * Compact handoff digest written when the pipeline closes. Keeps the goal,
+ * decisions, artifacts and open items without dragging the whole transcript
+ * into the next goal.
+ */
+function buildHandoff(state) {
+  const done = state.phases.filter(phase => phase.approved === true).length
+  const branches = (state.trail ?? []).filter(entry => entry.status === 'abandoned').length
+  const lines = ['# 交接摘要', `目标：${state.goal || '（未记录）'}`, `结果：${done}/${state.phases.length} 阶段完成${branches > 0 ? `，${branches} 条历史分支` : ''}`]
+  const decisions = state.phases
+    .map(phase => ({ phase, summary: (phase.summary ?? '').trim(), gate: (phase.gate ?? '').trim() }))
+    .filter(item => item.summary !== '' || item.gate !== '')
+    .map(item => `- ${item.phase.label}：${item.summary}${item.gate ? `（通过依据：${item.gate}）` : ''}`)
+  if (decisions.length > 0) lines.push('', '## 关键记录', ...decisions)
+  const artifacts = state.phases.flatMap(phase => (phase.artifacts ?? []).map(artifact => ({
+    phase: phase.label,
+    label: artifact.label,
+    kind: artifact.kind,
+    path: artifact.path ?? '',
+  })))
+  if (artifacts.length > 0) {
+    lines.push('', '## 产物')
+    for (const artifact of artifacts.slice(0, 16)) {
+      lines.push(`- ${artifact.phase} · ${artifact.label}（${artifact.kind}）${artifact.path ? ` — ${artifact.path}` : ''}`)
+    }
+  }
+  const open = state.phases.reduce((total, phase) => total + (phase.feedback ?? []).filter(item => item.resolved !== true).length, 0)
+  if (open > 0) lines.push('', `## 遗留`, `- 未解决意见：${open} 条`)
+  return lines.join('\n').slice(0, 4000)
 }
 
 /** Snapshot of one phase, kept on abandoned trail entries so a branch can be
@@ -400,7 +433,8 @@ function reduceWorkflow(state, args) {
       if ((last.gate ?? '') === '') return state
       if ((last.feedback ?? []).some(item => item.resolved !== true)) return state
       const phases = state.phases.map((phase, i) => (i === state.current ? { ...phase, approved: true } : phase))
-      return { ...state, finished: true, phases }
+      const completed = { ...state, finished: true, closed: true, phases }
+      return { ...completed, handoff: buildHandoff(completed), checkpoint: '' }
     }
     if (args.fromUser === true && typeof args.phase !== 'string') return state
     if (typeof args.phase === 'string' && phaseIndex(state, args.phase) !== state.current) return state
@@ -673,6 +707,8 @@ function pipelineValueSchema() {
       paused: { type: 'boolean' },
       checkpoint: { type: 'string' },
       finished: { type: 'boolean' },
+      closed: { type: 'boolean' },
+      handoff: { type: 'string' },
       approved: { type: 'boolean' },
       trail: {
         type: 'array',
@@ -766,6 +802,8 @@ function pipelineValue(state) {
     paused: state?.paused ?? false,
     checkpoint: state?.checkpoint ?? '',
     finished: state?.finished === true,
+    closed: state?.closed === true,
+    handoff: typeof state?.handoff === 'string' ? state.handoff : '',
     approved: phases[current]?.approved === true,
     trail: (() => {
       const mapped = (state?.trail ?? [{ phase: PHASES[0].id, status: 'current' }]).map(entry => ({ phase: entry.phase, status: entry.status, ...(entry.snapshot !== undefined ? { snapshot: entry.snapshot } : {}) }))
@@ -883,6 +921,8 @@ const workflowStateSchema = z.object({
   paused: z.boolean(),
   checkpoint: z.string(),
   finished: z.boolean().optional(),
+  closed: z.boolean().optional(),
+  handoff: z.string().optional(),
   trail: z.array(z.object({ phase: z.string(), status: z.enum(['current', 'done', 'abandoned']), snapshot: z.any().optional() })),
 }).nullable()
 
@@ -905,7 +945,7 @@ export function applyWithMode(ctx, mode = 'standard') {
         () => systemPrompt.section({
           name: 'rd-workflow:mode',
           order: 101,
-          text: () => `\n\nMode: ${state.value}.`,
+          text: () => `\n\nMode: ${state.value}. If the user's request is a single small change (edit copy, fix one bug, inspect a file) do not start the pipeline: say it does not need the workflow and do it directly. Start the flow only for multi-phase work or when the user explicitly asks for it. After a closed workflow, suggest direct execution for simple follow-ups.`,
           interpolate: false,
         }),
         'rd-workflow.mode-section',
@@ -953,7 +993,7 @@ export function applyWithMode(ctx, mode = 'standard') {
     ctx.inject(['sessionProjections', 'tools', 'commands'], (serviceCtx) => {
       const registered = serviceCtx.sessionProjections.register({
         key: 'rdWorkflow',
-        stateVersion: 7,
+        stateVersion: 8,
         stateSchema: workflowStateSchema,
         init: () => null,
         apply: foldPipeline,
