@@ -469,6 +469,12 @@ window.__ModuleLoader__.load({
       const [showHistory, setShowHistory] = useState(false)
       const [goalOpen, setGoalOpen] = useState(false)
       const [goalText, setGoalText] = useState('')
+      useEffect(() => {
+        if (!goalOpen) return undefined
+        const onKey = (event) => { if (event.key === 'Escape') setGoalOpen(false) }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [goalOpen])
       const position = flowPosition(flow)
       const trail = flow.trail ?? [{ phase: flow.phases[position?.current ?? 0]?.id, status: 'current' }]
       const lastAbandoned = trail.reduce((found, entry, index) => (entry.status === 'abandoned' ? index : found), -1)
@@ -553,16 +559,12 @@ window.__ModuleLoader__.load({
       const graph = h('div', { className: 'rd-graph' },
         h('div', { className: 'rd-graph-caption' }, t('flowCurrentPass')),
         ...currentNodes,
+        ...redoNodes,
+        ...pendingNodes,
         historyNodes.length > 0
           ? h('div', { className: 'rd-graph-past' },
             h('div', { className: 'rd-graph-caption' }, `${t('flowHistory')} · ${t('flowAbandoned')}`),
             ...historyNodes)
-          : null,
-        redoNodes.length > 0
-          ? h(React.Fragment, null, h('div', { className: 'rd-graph-caption' }, t('flowRedo')), ...redoNodes)
-          : null,
-        pendingNodes.length > 0
-          ? h(React.Fragment, null, h('div', { className: 'rd-graph-caption' }, t('flowPending')), ...pendingNodes)
           : null)
       if (flow.closed === true) {
         return h('div', { className: 'rd-flow rd-closed' },
@@ -577,29 +579,27 @@ window.__ModuleLoader__.load({
                 h('div', null, h('strong', null, `${flow.phases.filter(phase => phase.approved).length}/${flow.phases.length}`), h('span', null, t('flowPhases'))),
                 h('div', null, h('strong', null, `${flow.phases.reduce((n, phase) => n + (phase.artifacts?.length ?? 0), 0)}`), h('span', null, t('flowArtifacts'))),
                 h('div', null, h('strong', null, `${flow.phases.filter(phase => phase.chosen).length}`), h('span', null, t('flowChosen'))),
-                h('div', null, h('strong', null, `${(flow.trail ?? []).filter(entry => entry.status === 'abandoned').length}`), h('span', null, t('flowBranchRows')))),
-              h('div', { className: 'rd-closed-handoff' }, h(HandoffView, { text: flow.handoff })),
-              (flow.trail ?? []).filter(entry => entry.status === 'abandoned').length > 0
-                ? h('div', { className: 'rd-closed-meta' }, `${t('flowBranchRows')}：${(flow.trail ?? []).filter(entry => entry.status === 'abandoned').map(entry => labelOf(entry.phase)).join('、')}`)
-                : null,
+                (flow.trail ?? []).filter(entry => entry.status === 'abandoned').length > 0
+                  ? h('div', null, h('strong', null, `${(flow.trail ?? []).filter(entry => entry.status === 'abandoned').length}`), h('span', null, t('flowBranchRows')))
+                  : null),
               h('div', { className: 'rd-closed-list' },
-                  (flow.phases ?? []).map(phase => h('button', { key: phase.id, type: 'button', className: 'rd-closed-row', onClick: () => onOpen(phase.id) },
-                    h('span', null, phase.label),
-                    h('em', null, phase.approved === true ? t('pipeApproved') : phase.status))),
-                  (flow.trail ?? []).filter(entry => entry.status === 'abandoned').length > 0
-                    ? h('div', { className: 'rd-closed-branches' }, t('flowBranchRows'), `：`, (flow.trail ?? []).filter(entry => entry.status === 'abandoned').map(entry => labelOf(entry.phase)).join('、'))
-                    : null)),
+                (flow.phases ?? []).map(phase => h('button', { key: phase.id, type: 'button', className: 'rd-closed-row', onClick: () => onOpen(phase.id) },
+                  h('span', null, phase.label),
+                  h('em', null, phase.approved === true ? t('pipeApproved') : phase.status)))),
+              h('details', { className: 'rd-closed-handoff' },
+                h('summary', null, t('flowHandoff')),
+                h(HandoffView, { text: flow.handoff }))),
             h('div', { className: 'rd-flow-foot' },
               (flow.history ?? []).length > 0 ? h('button', { type: 'button', className: 'rd-pipe-btn', onClick: onHistory }, t('flowHistoryTitle')) : null,
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setShowHistory(value => !value) }, t('flowViewHistory')),
               h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: () => setGoalOpen(true) }, t('flowStartNew')),
               h('span', { className: 'rd-flow-foot-label' }, t('flowClosedHint')))),
           goalOpen
-            ? h('div', { className: 'rd-goal-dialog' },
+            ? h('div', { className: 'rd-goal-dialog', role: 'dialog', 'aria-modal': 'true' },
               h('div', { className: 'rd-goal-card' },
                 h('div', { className: 'rd-goal-title' }, t('flowStartNew')),
                 h('div', { className: 'rd-goal-hint' }, t('flowClosedHint')),
-                h('textarea', { className: 'rd-pipe-input', rows: 2, value: goalText, placeholder: t('flowGoalPlaceholder'), onChange: (event) => setGoalText(event.target.value) }),
+                h('textarea', { className: 'rd-pipe-input', rows: 2, autoFocus: true, value: goalText, placeholder: t('flowGoalPlaceholder'), onChange: (event) => setGoalText(event.target.value) }),
                 h('div', { className: 'rd-goal-actions' },
                   h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setGoalOpen(false) }, t('pipeCancel')),
                   h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: goalText.trim() === '', onClick: () => { const goal = goalText.trim(); setGoalOpen(false); setGoalText(''); onStartGoal?.(goal) } }, t('flowStartGoal')))))
@@ -618,7 +618,7 @@ window.__ModuleLoader__.load({
               h('span', { className: 'rd-flow-counter' }, `${String(position.index).padStart(2, '0')}/${String(position.total).padStart(2, '0')}`))),
           h('div', { className: 'rd-flow-toolbar' },
             h('button', { type: 'button', className: 'rd-pipe-pill', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause')),
-            history.length > 0 ? h('span', { className: 'rd-pipe-pill' }, t('flowHistory')) : null,
+            h('button', { type: 'button', className: 'rd-pipe-pill', onClick: onHistory }, `${t('flowHistoryTitle')}${history.length > 0 ? ` (${history.length})` : ''}`),
             h('span', { className: 'rd-pipe-pill is-solid' }, t('flowCurrentPass'))),
           h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round((position.index / position.total) * 100)}%` } })),
           h('div', { className: 'rd-flow-legend' },
@@ -1024,7 +1024,7 @@ window.__ModuleLoader__.load({
                 }),
                 h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: threadText.trim() === '', onClick: sendMessage }, t('flowThreadSend')))),
             h('div', { className: 'rd-doc-foot' },
-              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'artifact', phaseId: view.phaseId, artifactId: view.artifactId, trailIndex: view.trailIndex }) }, t('flowBackOption')))))
+              h('span', { className: 'rd-doc-foot-space' }))))
       }
       if (view.kind === 'artifact') {
         const pagePhase = phases.find(phase => phase.id === view.phaseId)
@@ -1094,7 +1094,7 @@ window.__ModuleLoader__.load({
         .filter(item => item.region !== undefined)
       const openFeedback = (detailPhase.feedback ?? []).filter(item => item.resolved !== true)
       const canConfirm = trailStatus === 'current' && !historical && detailPhase.approved !== true && flow.closed !== true && !((detailArtifacts.length >= 2) && (choices[detailPhase.id] ?? detailPhase.chosen ?? '') === '')
-      const statusLabel = historical ? t('flowBranchSnapshot') : detailPhase.approved ? t('pipeApproved') : trailStatus === 'current' ? t('flowCurrent') : trailStatus === 'abandoned' ? t('flowAbandoned') : t('flowStatePrev')
+      const statusLabel = flow.closed === true ? t('flowFinished') : historical ? t('flowBranchSnapshot') : detailPhase.approved ? t('pipeApproved') : trailStatus === 'current' ? t('flowCurrent') : trailStatus === 'abandoned' ? t('flowAbandoned') : t('flowStatePrev')
       const record = (label, value) => h('section', { className: 'rd-doc-sec' },
         h('div', { className: 'rd-doc-label' }, label),
         h('div', { className: value ? 'rd-doc-text' : 'rd-doc-text is-empty' }, value || t('pipeUnrecorded')))
@@ -1223,9 +1223,9 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(null) }, t('pipeCancel'))))
           : null,
         h('div', { className: 'rd-doc-foot' },
-          historical ? null : h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(detailPhase) }, t('pipeFeedback')),
+          historical || flow.closed === true ? null : h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(detailPhase) }, t('pipeFeedback')),
           h('span', { className: 'rd-doc-foot-space' }),
-          h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(detailPhase.id) }, t('pipeRollback')),
+          flow.closed === true ? null : h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(detailPhase.id) }, t('pipeRollback')),
           historical
             ? h('button', {
               type: 'button', className: 'rd-pipe-btn primary',
@@ -2084,6 +2084,18 @@ window.__ModuleLoader__.load({
         .rd-doc{max-width:none;border-radius:0;min-height:100%}
         .rd-doc-foot{border-radius:0;position:sticky;bottom:0}
       }
+
+      .rd-doc-blocked{font-size:12px;line-height:16px;color:#b45309;max-width:180px}
+      .rd-artpage-body{min-height:0}
+      .rd-artpage .rd-pipe-view{height:calc(100vh - 190px)}
+      .rd-artpage .rd-pipe-view .rd-pipe-frame{height:calc(100vh - 240px) !important}
+      @media (max-width: 1100px) {
+        .rd-flow{position:fixed;inset:0;z-index:940;height:100%;padding:10px;background:#eef1f6;overflow:auto}
+        .rd-flow .rd-flow-panel{max-width:none;width:100%}
+      }
+
+      .rd-closed-handoff summary{cursor:pointer;font-size:11px;color:#6b7280;margin-bottom:6px}
+      .rd-closed-handoff[open] summary{margin-bottom:8px}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
