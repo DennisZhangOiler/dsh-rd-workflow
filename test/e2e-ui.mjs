@@ -143,6 +143,10 @@ try {
   check('archived workflow opens with its phases', archived.phases >= 1 && archived.handoff >= 1, JSON.stringify(archived))
   check('archived workflow keeps artifact labels/paths', archived.chips.length >= 1 && archived.chips.some(chip => /（html）|（markdown）/u.test(chip) || chip.includes('/')), JSON.stringify(archived.chips.slice(0, 3)))
   check('archived workflow shows its branch trail', typeof archived.branches === 'string' && archived.branches !== '', archived.branches)
+  await ev(`(()=>{const rows=[...document.querySelectorAll('.rd-archive-phase.is-clickable')];const hit=rows.find(row=>/UI 设计/.test(row.innerText||''))??rows[0];if(hit)hit.click();return true})()`)
+  await sleep(900)
+  const archivedPhase = await ev(`({title:document.querySelector('.rd-doc-title')?.innerText,labels:document.querySelectorAll('.rd-doc-label').length,chosen:[...document.querySelectorAll('.rd-doc-chipbtn')].map(b=>b.innerText).filter(t=>t.startsWith('✓')),feedback:document.querySelectorAll('.rd-doc-note').length})`)
+  check('archived phase opens its read-only detail', typeof archivedPhase.title === 'string' && archivedPhase.title !== '' && archivedPhase.labels >= 2, JSON.stringify(archivedPhase))
   check('no uncaught page exceptions', exceptions.length === 0, JSON.stringify(exceptions.slice(0, 3)))
   ws.close()
 } finally {
