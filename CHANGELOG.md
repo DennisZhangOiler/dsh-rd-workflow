@@ -63,7 +63,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- Client package is `0.10.41` (published before the main package).
+- Client package is `0.10.42` (published before the main package).
 
 ## [0.10.0] - 2026-12-02
 
