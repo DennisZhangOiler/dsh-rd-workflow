@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({
       label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
       flowLabel: '流程进度', flowAria: '研发流程进度', flowGoal: '目标', flowNoGoal: '未设置目标',
       flowPause: '暂停', flowResume: '继续', flowRollback: '回退一步', flowAdvance: '下一步',
-      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
+      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowConfirm: '确认通过', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
       flowClose: '关闭', flowPhase: '阶段', flowUiHint: '可选设计插件',
       pipeTitle: '流程', pipeOpen: '流程', pipeEmpty: '还没有流程 —— 发 /workflow start <目标> 开始。',
       pipeNoGoal: '未设置目标', pipeApproved: '已确认', pipeRollback: '回退到此步',
@@ -124,15 +124,19 @@ window.__ModuleLoader__.load({
     }
 
 /** Render one artifact: interactive HTML, image, or selectable text, plus region selection. */
-    function ArtifactViewer({ artifact, notes, draftRegion, tall, t, sessionId, onComment }) {
+    function ArtifactViewer({ artifact, notes, draftRegion, tall, t, sessionId, onComment, controlledMode, onModeChange, controlledZoom, onZoomChange }) {
       const [drag, setDrag] = useState(null)
       const [src, setSrc] = useState('')
       const [ratio, setRatio] = useState('')
       const [pageSrc, setPageSrc] = useState('')
       const [pageLoading, setPageLoading] = useState(false)
-      const [mode, setMode] = useState('region')
-      const [zoom, setZoom] = useState(100)
-      useEffect(() => { setMode('region') }, [artifact.id])
+      const [localMode, setLocalMode] = useState('region')
+      const [localZoom, setLocalZoom] = useState(100)
+      const mode = controlledMode ?? localMode
+      const setMode = onModeChange ?? setLocalMode
+      const zoom = controlledZoom ?? localZoom
+      const setZoom = onZoomChange ?? setLocalZoom
+      useEffect(() => { if (controlledMode === undefined) setLocalMode('region') }, [artifact.id, controlledMode])
       const dragRef = useRef(null)
       const textRef = useRef(null)
 
@@ -236,15 +240,15 @@ window.__ModuleLoader__.load({
         : draftRegion
           ? h('div', { className: 'rd-pipe-region-rect is-draft', style: { left: `${draftRegion.x}%`, top: `${draftRegion.y}%`, width: `${draftRegion.w}%`, height: `${draftRegion.h}%` } })
           : null
-      const modeBar = artifact.kind === 'html'
+      const modeBar = artifact.kind === 'html' && controlledMode === undefined
         ? h('div', { className: 'rd-pipe-modes' },
           h('button', { type: 'button', className: `rd-pipe-btn${mode === 'region' ? ' primary' : ''}`, onClick: () => setMode('region') }, t('pipeModeRegion')),
           h('button', { type: 'button', className: `rd-pipe-btn${mode === 'text' ? ' primary' : ''}`, onClick: () => setMode('text') }, t('pipeModeText')))
         : null
       const frame = (inner) => h('div', { className: `rd-pipe-view${tall ? ' is-tall' : ''}` },
         modeBar,
-        mode === 'text' ? h('div', { className: 'rd-pipe-hint' }, t('pipeTextModeHint')) : null,
-        artifact.kind === 'html'
+        mode === 'text' && controlledMode === undefined ? h('div', { className: 'rd-pipe-hint' }, t('pipeTextModeHint')) : null,
+        artifact.kind === 'html' && controlledZoom === undefined
           ? h('div', { className: 'rd-pipe-modes' },
             h('span', { className: 'rd-pipe-hint' }, t('pipeZoom')),
             [75, 100, 125].map(level => h('button', {
@@ -335,19 +339,19 @@ window.__ModuleLoader__.load({
       const labelOf = (id) => flow.phases.find(phase => phase.id === id)?.label ?? id
       const metaOf = (id) => (flow.phases.find(phase => phase.id === id)?.summary ?? '').trim()
       const metaText = (id, kind) => {
+        if (kind === 'abandoned') return ''
         const summary = metaOf(id)
         if (summary !== '') return summary
         if (kind === 'current') return t('flowCurrentMeta')
-        if (kind === 'abandoned') return t('flowAbandonedMeta')
         return ''
       }
       const globalIndex = (id) => flow.phases.findIndex(phase => phase.id === id)
       const stateText = (kind, phaseId) => {
         if (kind === 'history-done') return t('flowStatePrev')
-        if (kind === 'abandoned') return t('flowAbandoned')
-        if (kind === 'current') return `${t('flowCurrent')} · ${t('flowOpenDetail')}`
+        if (kind === 'abandoned') return t('flowAbandonedShort')
+        if (kind === 'current') return `${t('flowCurrent')} · ${t('flowOpenDetailShort')}`
         if (kind === 'done') return approvedOf(phaseId) === true ? t('pipeApproved') : t('flowStateDone')
-        if (kind === 'redo') return t('flowRedoTag')
+        if (kind === 'redo') return t('flowRedo')
         return t('flowPending')
       }
       const station = (entry, key, opts) => {
@@ -368,6 +372,9 @@ window.__ModuleLoader__.load({
             h('span', { className: 'rd-flow-node-state' }, stateText(kind, phaseId))),
           metaText(phaseId, kind) !== ''
             ? h('span', { className: 'rd-flow-node-meta' }, metaText(phaseId, kind))
+            : null,
+          kind === 'abandoned'
+            ? h('span', { className: 'rd-flow-node-branchline' }, t('flowBranchLine'))
             : null),
         isCurrent ? h('span', { className: 'rd-flow-node-hint' }, t('flowOpenDetail')) : null,
         isCurrent ? h('span', { className: 'rd-flow-node-caret' }, '›') : null)
@@ -395,6 +402,7 @@ window.__ModuleLoader__.load({
       ]
       return h('div', { className: 'rd-flow' },
         h('style', null, css),
+        h('div', { className: 'rd-flow-panel' },
         h('div', { className: 'rd-flow-top' },
           h('div', { className: 'rd-pipe-head' },
             h('div', null,
@@ -405,8 +413,8 @@ window.__ModuleLoader__.load({
               h('span', { className: 'rd-flow-counter' }, `${String(position.index).padStart(2, '0')}/${String(position.total).padStart(2, '0')}`))),
           h('div', { className: 'rd-flow-toolbar' },
             h('button', { type: 'button', className: 'rd-pipe-pill', onClick: () => act(ctxRef, flow.sessionId, flow.paused ? '/workflow resume' : '/workflow pause') }, flow.paused ? t('flowResume') : t('flowPause')),
-            h('span', { className: 'rd-pipe-pill is-solid' }, t('flowCurrentPass')),
-            history.length > 0 ? h('span', { className: 'rd-pipe-pill is-quiet' }, t('flowHistory')) : null),
+            history.length > 0 ? h('span', { className: 'rd-pipe-pill' }, t('flowHistory')) : null,
+            h('span', { className: 'rd-pipe-pill is-solid' }, t('flowCurrentPass'))),
           h('div', { className: 'rd-flow-progress' }, h('span', { style: { width: `${Math.round((position.index / position.total) * 100)}%` } })),
           h('div', { className: 'rd-flow-legend' },
             h('span', null, h('i', { className: 'is-done' }), t('flowLegendDone')),
@@ -418,10 +426,10 @@ window.__ModuleLoader__.load({
           h('span', { className: 'rd-flow-foot-label' },
             `${t('flowCurrentLabel')}：${labelOf(currentPass[currentPass.length - 1]?.phase)} · ${t('flowRound')} ${history.filter(entry => entry.status === 'abandoned').length + 1}${t('flowRoundSuffix')}`),
           h('button', {
-            type: 'button', className: 'rd-pipe-btn primary',
+            type: 'button', className: 'rd-pipe-cta',
             onClick: () => onOpen(currentPass[currentPass.length - 1]?.phase),
           }, t('flowContinue'))),
-        flow.checkpoint ? h('div', { className: 'rd-pipe-checkpoint' }, `${t('flowCheckpoint')}: ${flow.checkpoint}`) : null)
+        flow.checkpoint ? h('div', { className: 'rd-pipe-checkpoint' }, `${t('flowCheckpoint')}: ${flow.checkpoint}`) : null))
     }
 
     /** Full pipeline workspace in the right sidebar: records, artifacts, gates. */
@@ -454,6 +462,9 @@ window.__ModuleLoader__.load({
       const [copied, setCopied] = useState(false)
       const [rollbackTarget, setRollbackTarget] = useState(null)
       const [choices, setChoices] = useState({})
+      const [docMode, setDocMode] = useState('region')
+      const [docZoom, setDocZoom] = useState(100)
+      useEffect(() => { setDocMode('region'); setDocZoom(100) }, [view.kind === 'detail' ? view.id : null])
       useEffect(() => { setView({ kind: 'flow' }); setChoices({}); setDraft(null) }, [sessionId])
       const position = flowPosition(flow)
       if (!position) {
@@ -637,18 +648,18 @@ window.__ModuleLoader__.load({
       const evidence = (detailPhase.evidence ?? []).length > 0
         ? h('div', { className: 'rd-doc-chips' }, detailPhase.evidence.map((item, i) => h('span', { key: i, className: 'rd-doc-chip' }, item.label + (item.path ? ` · ${item.path}` : ''))))
         : null
-      return h('div', { className: 'rd-doc' },
+      return h('div', { className: 'rd-doc-shell' },
         h('style', null, css),
+        h('div', { className: 'rd-doc' },
         h('div', { className: 'rd-doc-head' },
           h('button', { type: 'button', className: 'rd-flow-back', onClick: () => setView({ kind: 'flow' }) }, `← ${t('flowBack')}`),
           h('div', { className: 'rd-doc-headmain' },
             h('div', { className: 'rd-doc-kicker' }, `Pipeline · Step ${String(detailIndex + 1).padStart(2, '0')}`),
             h('div', { className: 'rd-doc-title' }, detailPhase.label),
             h('div', { className: 'rd-doc-sub' }, flow.goal || t('pipeNoGoal'))),
-          h('span', { className: 'rd-doc-status' }, statusLabel),
-          h('span', { className: 'rd-doc-pos' }, `${detailIndex + 1}/${phases.length}`)),
+          h('span', { className: 'rd-doc-status' }, statusLabel)),
         h('div', { className: 'rd-doc-body' },
-          h('div', { className: 'rd-doc-meta' }, `${flow.goal || t('pipeNoGoal')} · ${detailIndex + 1}/${phases.length}${detailPhase.approved ? ` · ${t('pipeApproved')}` : ''}`),
+          h('div', { className: 'rd-doc-meta' }, `${flow.goal || t('pipeNoGoal')} · ${detailIndex + 1}/${phases.length} · ${detailPhase.approved ? t('pipeApproved') : t('flowCurrentMeta')}`),
           record(t('pipeSummary'), detailPhase.summary),
           record(t('pipeGate'), detailPhase.gate),
           evidence,
@@ -659,16 +670,31 @@ window.__ModuleLoader__.load({
                 key: artifact.id, type: 'button',
                 className: `rd-doc-tab${(detailChosen?.id === artifact.id) ? ' is-on' : ''}`,
                 onClick: () => setChoices(previous => ({ ...previous, [detailPhase.id]: artifact.id })),
-              }, h('b', null, String.fromCharCode(65 + i)), artifact.label))),
+              }, h('b', null, String.fromCharCode(65 + i)), h('span', { className: 'rd-doc-tab-sep' }, '·'), artifact.label))),
               h('div', { className: 'rd-doc-canvas' },
+                detailChosen
+                  ? h('div', { className: 'rd-doc-canvasbar' },
+                    h('b', null, String.fromCharCode(65 + Math.max(0, detailArtifacts.findIndex(item => item.id === detailChosen.id)))),
+                    h('span', null, detailChosen.label),
+                    detailChosen.kind === 'html'
+                      ? h('div', { className: 'rd-doc-canvasbar-controls' },
+                        h('button', { type: 'button', className: `rd-pipe-btn${docMode === 'region' ? ' primary' : ''}`, onClick: () => setDocMode('region') }, t('pipeModeRegion')),
+                        h('button', { type: 'button', className: `rd-pipe-btn${docMode === 'text' ? ' primary' : ''}`, onClick: () => setDocMode('text') }, t('pipeModeText')),
+                        [75, 100, 125].map(level => h('button', { key: level, type: 'button', className: `rd-pipe-btn${docZoom === level ? ' primary' : ''}`, onClick: () => setDocZoom(level) }, `${level}%`)))
+                      : h('span', { className: 'rd-doc-canvasbar-right' }, t('flowCanvasTools')))
+                  : null,
                 detailChosen
                   ? h(ArtifactViewer, {
                     artifact: detailChosen, notes: detailNotes, t, sessionId, tall: true,
+                    controlledMode: detailChosen.kind === 'html' ? docMode : undefined,
+                    onModeChange: detailChosen.kind === 'html' ? setDocMode : undefined,
+                    controlledZoom: detailChosen.kind === 'html' ? docZoom : undefined,
+                    onZoomChange: detailChosen.kind === 'html' ? setDocZoom : undefined,
                     draftRegion: draft !== null && draft.phase === detailPhase.id && draft.artifact === detailChosen.id ? draft.region : null,
                     onComment: (target) => openDraft(detailPhase, { artifact: detailChosen.id, ...target }),
                   })
                   : h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent'))),
-              h('div', { className: 'rd-doc-hint' }, t('pipeSelectHint')))
+              null)
             : null,
           openFeedback.length > 0
             ? h('section', { className: 'rd-doc-sec' },
@@ -692,13 +718,7 @@ window.__ModuleLoader__.load({
                 h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: (draft.text ?? '').trim() === '', onClick: submit }, t('pipeSendComment')),
                 h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setDraft(null) }, t('pipeCancel'))))
             : null,
-          (detailPhase.activity ?? []).length > 0
-            ? h('details', { className: 'rd-pipe-activity' },
-              h('summary', null, `${t('pipeActivity')} (${detailPhase.activity.length})`),
-              detailPhase.activity.map((item, i) => h('div', { key: i, className: 'rd-pipe-activity-item' },
-                h('span', { className: 'rd-pipe-activity-tool' }, item.tool),
-                h('span', null, item.detail || ''))))
-            : null),
+          null),
         rollbackTarget === detailPhase.id
           ? h('div', { className: 'rd-pipe-confirm' },
             h('div', null, t('pipeRollbackConfirm')),
@@ -712,18 +732,16 @@ window.__ModuleLoader__.load({
         h('div', { className: 'rd-doc-foot' },
           h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(detailPhase) }, t('pipeFeedback')),
           h('span', { className: 'rd-doc-foot-space' }),
-          detailIndex < current
-            ? h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(detailPhase.id) }, t('pipeRollback'))
-            : null,
+          h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(detailPhase.id) }, t('pipeRollback')),
           h('button', {
             type: 'button', className: 'rd-pipe-btn primary',
             disabled: !canConfirm || !detailPhase.gate || openFeedback.length > 0,
             title: !canConfirm ? t('flowStatePrev') : !detailPhase.gate ? t('pipeGateMissing') : openFeedback.length > 0 ? t('pipeFeedbackOpen') : '',
             onClick: () => { act(ctxRef, sessionId, `/workflow advance ${detailPhase.id}`, `【流程确认】「${detailPhase.label}」阶段我已确认通过，请进入下一阶段。`); setView({ kind: 'flow' }) },
-          }, t('pipeApprove')),
+          }, t('flowConfirm')),
           !canConfirm || !detailPhase.gate || openFeedback.length > 0
             ? h('div', { className: 'rd-doc-blocked' }, !canConfirm ? t('flowStatePrev') : !detailPhase.gate ? t('pipeGateMissing') : t('pipeFeedbackOpen'))
-            : null))
+            : null)))
     }
 
     /** One record row of a phase card. */
@@ -1234,6 +1252,89 @@ window.__ModuleLoader__.load({
       .rd-doc-blocked{font-size:10px;line-height:14px;color:#8a93a6;max-width:140px}
       .rd-doc .rd-pipe-view{border:1px solid #e8ecf3;border-radius:12px;box-shadow:0 8px 24px rgba(20,30,55,.06)}
       .rd-doc .rd-pipe-modes{background:#f8fafc}
+
+      /* Metro mock shell (01-metro.html) */
+      .rd-flow{box-sizing:border-box;height:100%;padding:14px;background:#eef1f6;font-family:"Inter","PingFang SC",system-ui,sans-serif;display:flex}
+      .rd-flow-panel{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff;border-radius:20px;box-shadow:0 24px 70px rgba(20,30,55,.16),0 2px 6px rgba(20,30,55,.05);overflow:hidden}
+      .rd-flow .rd-flow-top{position:static;box-shadow:none;background:#fff;flex:0 0 auto}
+      .rd-flow .rd-pipe-head{padding:20px 20px 12px}
+      .rd-flow-kicker{font-size:10px;letter-spacing:.14em;color:#8a93a6}
+      .rd-flow-headline{font-size:19px;line-height:1.25;margin-top:6px;color:#15181f}
+      .rd-flow .rd-pipe-goal{font-size:12px;color:#8a93a6;margin-top:2px}
+      .rd-flow-counter{font-size:15px;color:#2563eb}
+      .rd-flow-toolbar{padding:0 20px 2px;gap:8px}
+      .rd-pipe-pill{height:24px;padding:0 10px;font-size:12px;border:1px solid #e3e8f0;color:#5a6478;background:#fff}
+      .rd-pipe-pill.is-solid{background:#111827;border-color:#111827;color:#fff}
+      .rd-flow .rd-flow-progress{margin:10px 20px 0;height:4px}
+      .rd-flow-legend{padding:10px 20px 0;gap:14px;font-size:11px;color:#8a93a6}
+      .rd-flow .rd-graph{flex:1;min-height:0;overflow:auto;padding:14px 20px 20px;gap:0}
+      .rd-flow .rd-graph::before{left:10px;top:20px;bottom:20px;width:4px}
+      .rd-flow .rd-flow-node{box-sizing:border-box;min-height:50px;margin-left:38px;margin-bottom:9px;padding:7px 10px;border-radius:12px;border:1px solid #e8ecf3;box-shadow:0 1px 2px rgba(20,30,55,.04)}
+      .rd-flow .rd-flow-node-top{gap:7px}
+      .rd-flow .rd-flow-node-num{font-size:10px;min-width:16px;width:16px;color:#8a93a6}
+      .rd-flow .rd-flow-node-label{font-size:13px;font-weight:600;line-height:17px}
+      .rd-flow .rd-flow-node-state{font-size:10px;color:#8a93a6}
+      .rd-flow .rd-flow-node-meta{margin-top:1px;font-size:11px;line-height:15px;color:#6b7385}
+      .rd-flow .rd-flow-node-dot{left:-27px;width:16px;height:16px;border-width:3px}
+      .rd-flow .rd-flow-node.is-history .rd-flow-node-meta{color:#8a93a6}
+      .rd-flow .rd-flow-node.is-current{padding:8px 10px;border-color:#bfdbfe;background:#f8fbff;box-shadow:0 8px 24px rgba(37,99,235,.10)}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-meta{color:#5a6478}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{width:16px;height:16px;left:-27px;box-shadow:0 0 0 4px rgba(37,99,235,.16)}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-state{font-size:10px}
+      .rd-flow .rd-flow-node.is-abandoned{margin-left:38px;padding:7px 10px;background:#fffdf7;border:1px dashed #fcd34d}
+      .rd-flow .rd-flow-node.is-abandoned .rd-flow-node-dot{left:-25px;width:14px;height:14px;border-width:2px;border-style:dashed}
+      .rd-flow .rd-flow-node-branchline{display:block;margin-top:1px;font-size:10px;line-height:14px;color:#b45309}
+      .rd-flow .rd-flow-node.is-abandoned .rd-flow-node-state{color:#b45309}
+      .rd-flow .rd-flow-node.is-redo,.rd-flow .rd-flow-node.is-pending{padding:7px 10px;border:1px dashed #e5e9f1}
+      .rd-flow .rd-flow-node.is-redo .rd-flow-node-dot,.rd-flow .rd-flow-node.is-pending .rd-flow-node-dot{left:-25px;width:14px;height:14px;border-width:2px;border-style:dashed}
+      .rd-flow .rd-pipe-checkpoint{padding:0 20px 12px;font-size:10px}
+
+      .rd-flow .rd-flow-node.is-pending{opacity:.6}
+      .rd-flow .rd-flow-node.is-pending:last-child{opacity:.45}
+
+      /* exact mock geometry */
+      .rd-flow{justify-content:center;padding:14px}
+      .rd-flow-panel{width:100%;max-width:420px;margin:0 auto}
+      .rd-flow .rd-pipe-head{padding:22px 22px 14px}
+      .rd-flow-kicker{font-size:11px}
+      .rd-flow-headline{font-size:19px;font-weight:650}
+      .rd-flow .rd-pipe-goal{margin-top:3px}
+      .rd-flow-counter{font-size:15px;font-weight:700}
+      .rd-flow-toolbar{padding:12px 22px 4px}
+      .rd-flow .rd-flow-progress{margin:10px 22px 0}
+      .rd-flow-legend{padding:10px 22px 0;font-size:11px}
+      .rd-flow .rd-graph{padding:14px 22px 14px}
+      .rd-flow .rd-graph::before{left:38px}
+      .rd-flow .rd-flow-node{min-height:58px;margin-left:36px;margin-bottom:10px;padding:10px 12px}
+      .rd-flow .rd-flow-node-dot{left:-29px;width:16px;height:16px;border-width:4px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{width:16px;height:16px;left:-30px;border-width:4px}
+      .rd-flow .rd-flow-node.is-abandoned{margin-left:36px;padding:10px 12px}
+      .rd-flow .rd-flow-node.is-abandoned .rd-flow-node-dot{left:-26px;width:14px;height:14px;border-width:2px}
+      .rd-flow .rd-flow-node.is-redo,.rd-flow .rd-flow-node.is-pending{padding:10px 12px}
+      .rd-flow .rd-flow-node.is-pending{opacity:.62}
+      .rd-flow .rd-flow-node.is-pending:last-child{opacity:.45}
+      .rd-flow-foot{display:flex;align-items:center;gap:10px;flex:0 0 auto;height:52px;padding:12px 22px;border-top:1px solid #eceff4;background:#fff}
+      .rd-flow-foot-label{flex:1;min-width:0;font-size:12px;color:#8a93a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .rd-pipe-cta{height:32px;padding:0 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+      .rd-doc{max-width:460px;width:100%;margin:0 auto}
+      .rd-doc-head{padding:16px 20px 12px}
+      .rd-doc-title{font-size:17px}
+      .rd-doc-foot .rd-pipe-btn{height:32px;padding:0 14px;border-radius:9px}
+
+      .rd-doc-canvasbar{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #e8ecf3;border-bottom:0;border-radius:12px 12px 0 0;background:#f8fafc;font-size:11px;color:#5a6478}
+      .rd-doc-canvasbar b{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:5px;background:#2563eb;color:#fff;font-size:9px}
+      .rd-doc-canvasbar-right{margin-left:auto;color:#8a93a6;font-size:10px}
+      .rd-doc-canvas .rd-pipe-view{border-radius:0 0 12px 12px;border-top:0}
+
+      .rd-doc-shell{box-sizing:border-box;height:100%;padding:14px;background:#eef1f6;display:flex;justify-content:center}
+      .rd-doc{max-width:460px;width:100%;height:100%;margin:0 auto;background:#fff;border-radius:18px;box-shadow:0 24px 70px rgba(20,30,55,.18);overflow:hidden}
+      .rd-doc .rd-doc-title{font-size:17px;line-height:1.25;font-weight:650}
+      .rd-doc-tab-sep{color:#8a93a6;font-size:11px;margin:0 2px}
+      .rd-doc-canvasbar-controls{display:flex;align-items:center;gap:4px;margin-left:auto}
+      .rd-doc-canvasbar-controls .rd-pipe-btn{height:22px;padding:0 8px;border-radius:6px;font-size:10px}
+      .rd-doc .rd-pipe-view .rd-pipe-frame{height:150px}
+      .rd-doc .rd-pipe-view .rd-pipe-frame-inner{height:100%;width:100%}
+      .rd-doc-foot{border-radius:0 0 18px 18px}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
