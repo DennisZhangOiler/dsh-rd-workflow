@@ -48,7 +48,8 @@
     "check": "node test/check.mjs",
     "test:smoke": "node test/smoke-temp-profile.mjs",
     "publish:npm": "npm publish --registry=https://registry.npmjs.org --access public",
-    "publish:github": "npm publish --registry=https://npm.pkg.github.com --access public"
+    "publish:github": "npm publish --registry=https://npm.pkg.github.com --access public",
+    "e2e:functions": "node test/e2e-functions.mjs"
   },
   "author": "DennisZhangOiler",
   "homepage": "https://github.com/DennisZhangOiler/dsh-rd-workflow#readme",
@@ -60,7 +61,7 @@
     "url": "git+https://github.com/DennisZhangOiler/dsh-rd-workflow.git"
   },
   "dependencies": {
-    "@denniszhangoiler/dsh-rd-workflow-client": "0.10.25",
+    "@denniszhangoiler/dsh-rd-workflow-client": "0.10.26",
     "zod": "^4.6.7"
   },
   "dsh": {

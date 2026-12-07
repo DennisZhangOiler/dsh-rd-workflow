@@ -254,7 +254,9 @@ test('every phase can be confirmed once a gate is recorded', () => {
     assert.equal(state.current, step + 1 < 7 ? step + 1 : 6, `advance from ${id}`)
     if (step < 6) assert.equal(state.phases[step].approved, true, `${id} is approved before the move`)
   }
-  assert.deepEqual(state.phases.map(phase => phase.approved), [true, true, true, true, true, true, false])
+  assert.deepEqual(state.phases.map(phase => phase.approved), [true, true, true, true, true, true, true])
+  assert.equal(state.current, 6)
+  assert.equal(state.finished, true, 'confirming the last phase completes the pipeline')
 })
 
 test('rollback keeps a branch snapshot and switch restores it', () => {

@@ -1,23 +1,28 @@
 # 功能测试矩阵（rd-workflow）
 
-自动化：`npm test`（26 个，node:test，无需浏览器）
+## 自动化：`npm test`（28 个，node:test，无需浏览器）
 
-| 功能 | 覆盖 | 测试位置 |
-| --- | --- | --- |
-| 状态投影只 fold 核心事件 | projection key/version、tool/call、command/run、非插件事件 | plugin.test.mjs |
-| start / update / gate / 七阶段确认 | 每个阶段有 gate 后可确认；无 gate 拒绝；模型需已 approve | every phase can be confirmed… |
-| 回退（rollback/goto） | 清下游、标记 abandoned、保留旧分支快照 | rollback keeps a branch snapshot… |
-| 分支切换 | switch 恢复记录/产物；当前标记置于 trail 末尾；切回后需重新确认 | rollback keeps… / 命令测试 |
-| 有分支时继续推进 | 切换后 advance 正常 | rollback keeps…（advance contract） |
-| 历史 feedback 重开 | 已确认阶段被意见重开、下游 abandoned | plugin.test.mjs |
-| 意见 resolve / 限制 | 索引校验、未解决阻止确认 | plugin.test.mjs |
-| artifacts | 注册/更新/上限/过大拒绝 | plugin.test.mjs |
-| 命令语法与回显 | usage、switch narration、错误分支 | plugin.test.mjs |
-| 客户端契约 | 文案 key 唯一、关键交互标记存在 | plugin.test.mjs |
+覆盖：投影只 fold 核心事件；start/update/gate；**完整七阶段（含交付完成态）**；gate/approval/暂停/非法输入的守卫；回退快照；**分支切换 + 切换后确认 + 切回**；feedback 重开；**thread 多消息**；resolve；artifacts 上限；命令解析；客户端契约与 locale 唯一性。
 
-浏览器 E2E（手动/评审脚本，不在 npm test）：
-- 全流程 7 阶段确认（本轮已验证 6/7；deliver 因 demo 数据无 gate 而正确拒绝）；
-- 回退后推进、分支快照查看、切换/切回、切换后确认、路线状态、控制台无错误（ui-reviewer 8/8 PASS）；
-- 方案墙（N 个 HTML 产物）→ 独立方案页 → 选择/讨论入口（本轮 DOM 验证）。
+## 功能 E2E：`npm run e2e:functions`（隔离实例）
 
-未覆盖：真实 agent 多轮回复与讨论线程；1024 下的像素级回归；跨会话并发。
+先启动隔离实例（**不要用真实 DSH**）：
+
+```sh
+DSH_HOME=$HOME/.dsh-test-3097 TMPDIR=$HOME/.cache/dsh-tmp dsh --profile web --port 3097 --no-open
+DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:functions
+```
+
+用例：全流程跑到 finished；回退保留快照；切换分支并确认/继续；切回旧分支；线程两条消息；resolve。当前结果：**7/7 PASS**。
+
+## 浏览器 E2E（脚本/评审，非 npm test）
+
+- 方案墙（3 套）→ 大屏 overlay（视口级、非卡片）→ 独立方案页；
+- 选中文字/框选 → 只出现浮动引用按钮 → 点击进入讨论页并带引用；
+- 讨论页多轮消息、未解决数；发送会唤醒 agent 处理；
+- 分支：回退/切换/切回、确认推进；空态/无会话；1024/1440 无空白、控制台 0 异常。
+
+## 已知未自动化
+
+- 真实 agent 的多轮回复质量与自动 resolve 时机（依赖模型，E2E 只验证命令/存储）；
+- 真实项目 dogfood（在隔离实例跑一个小项目，下一步）。

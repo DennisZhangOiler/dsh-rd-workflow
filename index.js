@@ -194,6 +194,7 @@ function blankState(goal) {
     paused: false,
     checkpoint: '',
     trail: [{ phase: PHASES[0].id, status: 'current' }],
+    finished: false,
   }
 }
 
@@ -392,7 +393,15 @@ function reduceWorkflow(state, args) {
   if (state === null || state === undefined) state = blankState(args.goal)
 
   if (action === 'advance') {
-    if (state.current >= state.phases.length - 1) return state
+    if (state.current >= state.phases.length - 1) {
+      if (args.fromUser !== true || typeof args.phase !== 'string') return state
+      if (phaseIndex(state, args.phase) !== state.current) return state
+      const last = state.phases[state.current]
+      if ((last.gate ?? '') === '') return state
+      if ((last.feedback ?? []).some(item => item.resolved !== true)) return state
+      const phases = state.phases.map((phase, i) => (i === state.current ? { ...phase, approved: true } : phase))
+      return { ...state, finished: true, phases }
+    }
     if (args.fromUser === true && typeof args.phase !== 'string') return state
     if (typeof args.phase === 'string' && phaseIndex(state, args.phase) !== state.current) return state
     const from = state.current
@@ -580,6 +589,7 @@ function commandToAction(rawInput) {
   if (verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
   if (verb === 'switch') return { action: 'switch', index: Number(rest[0]), branchPhase: rest[1], fromUser: true }
+  if (verb === 'resolve') return { action: 'resolve', target: Number(rest[0]), phase: rest[1], fromUser: true }
   if (verb === 'choose') return { action: 'choose', phase: rest.length > 1 ? rest[0] : undefined, artifact: rest.length > 1 ? rest[1] : rest[0], fromUser: true }
   if (verb === 'feedback') {
     const raw = typeof rawInput === 'string' ? rawInput.trim() : ''
@@ -662,6 +672,7 @@ function pipelineValueSchema() {
       phase: { type: 'string' },
       paused: { type: 'boolean' },
       checkpoint: { type: 'string' },
+      finished: { type: 'boolean' },
       approved: { type: 'boolean' },
       trail: {
         type: 'array',
@@ -754,6 +765,7 @@ function pipelineValue(state) {
     phase: phases[current]?.label ?? '',
     paused: state?.paused ?? false,
     checkpoint: state?.checkpoint ?? '',
+    finished: state?.finished === true,
     approved: phases[current]?.approved === true,
     trail: (() => {
       const mapped = (state?.trail ?? [{ phase: PHASES[0].id, status: 'current' }]).map(entry => ({ phase: entry.phase, status: entry.status, ...(entry.snapshot !== undefined ? { snapshot: entry.snapshot } : {}) }))
@@ -870,6 +882,7 @@ const workflowStateSchema = z.object({
   current: z.number().int().nonnegative(),
   paused: z.boolean(),
   checkpoint: z.string(),
+  finished: z.boolean().optional(),
   trail: z.array(z.object({ phase: z.string(), status: z.enum(['current', 'done', 'abandoned']), snapshot: z.any().optional() })),
 }).nullable()
 
@@ -1061,7 +1074,7 @@ export function applyWithMode(ctx, mode = 'standard') {
           input: { hint: '[status|advance|pause|resume|rollback <phase>|switch <branch-index>|start <goal>|feedback <phase> <note>|choose <artifact-id>]' },
           handler: async (invocation) => {
             const action = commandToAction(invocation.rawInput)
-            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|switch <分支序号>|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
+            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|switch <分支序号>|resolve <意见序号> [phase]|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
             if (action === undefined) return { kind: 'error', text: usage }
             if (action.action === 'goto' && !PHASES.some(item => item.id === action.phase)) {
               return { kind: 'error', text: '用法：/workflow rollback <phase-id>（phase-id 见 /workflow status）' }
@@ -1069,6 +1082,13 @@ export function applyWithMode(ctx, mode = 'standard') {
             // `command/run` is appended before the handler, so this read
             // already reflects the command; the handler only narrates it.
             const state = await readState(invocation.agent.session)
+            if (action.action === 'resolve') {
+              const target = state?.phases?.[state.current]
+              if (!Number.isInteger(action.target) || action.target < 0 || action.target >= (target?.feedback?.length ?? 0)) {
+                return { kind: 'error', text: '用法：/workflow resolve <意见序号>（序号见讨论线程/意见列表）' }
+              }
+              return { kind: 'success', text: `已标记「${target.label}」的第 ${action.target + 1} 条意见为已解决。` }
+            }
             if (action.action === 'switch') {
               const index = Number(action.index)
               if (!Number.isInteger(index)) {
@@ -1104,6 +1124,10 @@ export function applyWithMode(ctx, mode = 'standard') {
               const target = typeof action.phase === 'string' ? phaseIndex(state ?? blankState(), action.phase) : -1
               if (target < 0) {
                 return { kind: 'error', text: '用法：/workflow advance <phase-id>（phase-id 见 /workflow status）' }
+              }
+              const finished = state?.finished === true && target === state.current && state?.phases?.[target]?.approved === true
+              if (finished) {
+                return { kind: 'success', text: `流程已完成：「${state.phases[target].label}」已确认，七个阶段全部通过。` }
               }
               const moved = target >= 0 && state?.phases?.[target]?.approved === true && state.current !== target
               if (target >= 0 && !moved) {

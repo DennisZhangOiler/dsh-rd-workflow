@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({
       label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
       flowLabel: '流程进度', flowAria: '研发流程进度', flowGoal: '目标', flowNoGoal: '未设置目标',
       flowPause: '暂停', flowResume: '继续', flowRollback: '回退一步', flowAdvance: '下一步',
-      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowViewOption: '查看', flowChooseOption: '选择此方案', flowDiscussOption: '在此方案上讨论修改', flowBackPhase: '返回阶段', flowArtifactTitle: '方案', flowOpenBig: '大屏查看', flowDiscussion: '讨论', flowBackOption: '返回方案', flowThreadHint: '可以多轮讨论，直到修改意见明确', flowThreadEmpty: '还没有消息，先描述你要改什么。', flowThreadPlaceholder: '继续补充你的想法…', flowThreadSend: '发送', flowYou: '我', flowClose: '关闭', flowOverlayHint: '预览、选择方案，或直接开始讨论', flowBranchSnapshot: '分支快照', flowBranchReadonly: '只读分支快照', flowSwitchBranch: '切换到此分支', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
+      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowViewOption: '查看', flowChooseOption: '选择此方案', flowDiscussOption: '在此方案上讨论修改', flowBackPhase: '返回阶段', flowArtifactTitle: '方案', flowOpenBig: '大屏查看', flowDiscussion: '讨论', flowBackOption: '返回方案', flowThreadHint: '可以多轮讨论，直到修改意见明确', flowThreadEmpty: '还没有消息，先描述你要改什么。', flowThreadPlaceholder: '继续补充你的想法…', flowThreadSend: '发送', flowFinished: '已完成', flowFinishedLabel: '流程已完成', flowYou: '我', flowClose: '关闭', flowOverlayHint: '预览、选择方案，或直接开始讨论', flowBranchSnapshot: '分支快照', flowBranchReadonly: '只读分支快照', flowSwitchBranch: '切换到此分支', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
       flowClose: '关闭', flowPhase: '阶段', flowUiHint: '可选设计插件',
       pipeTitle: '流程', pipeOpen: '流程', pipeEmpty: '还没有流程 —— 发 /workflow start <目标> 开始。',
       pipeNoGoal: '未设置目标', pipeApproved: '已确认', pipeRollback: '回退到此步',
@@ -403,6 +403,7 @@ window.__ModuleLoader__.load({
       const stateText = (kind, phaseId) => {
         if (kind === 'history-done') return t('flowStatePrev')
         if (kind === 'abandoned') return t('flowAbandonedShort')
+        if (kind === 'current' && flow.finished === true) return t('flowFinished')
         if (kind === 'current') return `${t('flowCurrent')} · ${t('flowOpenDetailShort')}`
         if (kind === 'done') return approvedOf(phaseId) === true ? t('pipeApproved') : t('flowStateDone')
         if (kind === 'redo') return t('flowRedo')
@@ -480,7 +481,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'rd-graph' }, entries),
         h('div', { className: 'rd-flow-foot' },
           h('span', { className: 'rd-flow-foot-label' },
-            `${t('flowCurrentLabel')}：${labelOf(currentPass[currentPass.length - 1]?.phase)} · ${t('flowRound')} ${history.filter(entry => entry.status === 'abandoned').length + 1}${t('flowRoundSuffix')}`),
+            flow.finished === true ? t('flowFinishedLabel') : `${t('flowCurrentLabel')}：${labelOf(currentPass[currentPass.length - 1]?.phase)} · ${t('flowRound')} ${history.filter(entry => entry.status === 'abandoned').length + 1}${t('flowRoundSuffix')}`),
           h('button', {
             type: 'button', className: 'rd-pipe-cta',
             onClick: () => onOpen(currentPass[currentPass.length - 1]?.phase),
@@ -521,7 +522,15 @@ window.__ModuleLoader__.load({
       const [docMode, setDocMode] = useState('region')
       const [docMenu, setDocMenu] = useState(false)
       const [overlay, setOverlay] = useState(null)
+      const goDiscussion = (phase, artifactId, target = {}) => {
+        if (phase === undefined || artifactId === undefined) return
+        const existing = (phase.feedback ?? []).find(item => item.artifact === artifactId && typeof item.thread === 'string' && item.thread !== '')
+        setThreadQuote(target.quote !== undefined || target.region !== undefined ? { quote: target.quote, region: target.region } : null)
+        setOverlay(null)
+        setView({ kind: 'thread', phaseId: phase.id, artifactId, threadId: existing?.thread ?? `t-${Date.now()}`, trailIndex: view.trailIndex })
+      }
       const [threadText, setThreadText] = useState('')
+      const [threadQuote, setThreadQuote] = useState(null)
       useEffect(() => { setThreadText('') }, [view.kind, view.threadId])
       const [docZoom, setDocZoom] = useState(100)
       useEffect(() => { setDocMode('region'); setDocZoom(100); setDocMenu(false) }, [view.kind === 'detail' ? view.id : null])
@@ -707,8 +716,14 @@ window.__ModuleLoader__.load({
         const sendMessage = () => {
           const text = threadText.trim()
           if (text === '' || threadPhase === undefined || threadArtifact === undefined) return
-          act(ctxRef, sessionId, `/workflow feedback ${JSON.stringify({ phase: threadPhase.id, text, artifact: threadArtifact.id, thread: view.threadId })}`)
+          const payload = { phase: threadPhase.id, text, artifact: threadArtifact.id, thread: view.threadId }
+          if (threadQuote?.quote) payload.quote = threadQuote.quote
+          if (threadQuote?.region) payload.region = threadQuote.region
+          act(ctxRef, sessionId,
+            `/workflow feedback ${JSON.stringify(payload)}`,
+            `【方案讨论】在「${threadPhase.label}」的「${threadArtifact.label}」上继续讨论：${text}${threadQuote?.quote ? `（引用：${threadQuote.quote}）` : ''} 请回复并处理这些修改意见，完成后用 resolve 标记对应条目。`)
           setThreadText('')
+          setThreadQuote(null)
         }
         return h('div', { className: 'rd-doc-shell' },
           h('style', null, css),
@@ -727,6 +742,10 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'rd-thread-meta' }, `${item.source === 'user' ? t('flowYou') : 'agent'}${item.resolved === true ? ` · ${t('pipeResolved')}` : ''}`),
                   item.quote ? h('div', { className: 'rd-thread-quote' }, `「${item.quote}」`) : null,
                   h('div', { className: 'rd-thread-text' }, item.text))),
+              threadQuote !== null
+                ? h('div', { className: 'rd-thread-quoted' },
+                  threadQuote.quote ? `「${threadQuote.quote}」` : `区域 ${threadQuote.region?.x}%,${threadQuote.region?.y}% · ${threadQuote.region?.w}×${threadQuote.region?.h}%`)
+                : null,
               h('div', { className: 'rd-thread-composer' },
                 h('textarea', {
                   className: 'rd-pipe-input', rows: 3, value: threadText,
@@ -760,11 +779,11 @@ window.__ModuleLoader__.load({
               h(ArtifactViewer, {
                 artifact: pageArtifact, notes: (pagePhase.feedback ?? []).filter(item => item.artifact === pageArtifact.id).map((item, i) => ({ ...item, index: i + 1 })), t, sessionId, tall: true,
                 draftRegion: draft !== null && draft.phase === pagePhase.id && draft.artifact === pageArtifact.id ? draft.region : null,
-                onComment: (target) => openDraft(pagePhase, { artifact: pageArtifact.id, ...target }),
+                onComment: (target) => goDiscussion(pagePhase, pageArtifact.id, target),
               })),
             h('div', { className: 'rd-doc-foot' },
               h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: () => setChoices(previous => ({ ...previous, [pagePhase.id]: pageArtifact.id })) }, t('flowChooseOption')),
-              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'thread', phaseId: pagePhase.id, artifactId: pageArtifact.id, threadId: (pagePhase.feedback ?? []).find(item => item.artifact === pageArtifact.id && item.thread)?.thread ?? `t-${Date.now()}`, trailIndex: view.trailIndex }) }, t('flowDiscussOption')),
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => goDiscussion(pagePhase, pageArtifact.id) }, t('flowDiscussOption')),
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setOverlay({ phaseId: pagePhase.id, artifactId: pageArtifact.id }) }, t('flowOpenBig')),
               h('span', { className: 'rd-doc-foot-space' }),
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'phase', id: pagePhase.id, trailIndex: view.trailIndex }) }, t('flowBackPhase'))))),
@@ -772,7 +791,7 @@ window.__ModuleLoader__.load({
             phase: pagePhase, artifacts: pagePhase.artifacts, chosenId: pagePhase.chosen,
             onChoose: (artifactId) => { setChoices(previous => ({ ...previous, [pagePhase.id]: artifactId })); setOverlay(null) },
             onClose: () => setOverlay(null),
-            onDiscuss: (target) => { setOverlay(null); openDraft(pagePhase, { ...target, artifact: target.artifactId ?? target.artifact }) },
+            onDiscuss: (target) => goDiscussion(pagePhase, target.artifactId ?? target.artifact, target),
             t, sessionId, notes: [],
           }) : null)
       }
@@ -790,7 +809,7 @@ window.__ModuleLoader__.load({
         .map((item, i) => ({ ...item, index: i + 1 }))
         .filter(item => item.region !== undefined)
       const openFeedback = (detailPhase.feedback ?? []).filter(item => item.resolved !== true)
-      const canConfirm = trailStatus === 'current' && !historical
+      const canConfirm = trailStatus === 'current' && !historical && detailPhase.approved !== true
       const statusLabel = historical ? t('flowBranchSnapshot') : detailPhase.approved ? t('pipeApproved') : trailStatus === 'current' ? t('flowCurrent') : trailStatus === 'abandoned' ? t('flowAbandoned') : t('flowStatePrev')
       const record = (label, value) => h('section', { className: 'rd-doc-sec' },
         h('div', { className: 'rd-doc-label' }, label),
@@ -813,7 +832,7 @@ window.__ModuleLoader__.load({
             phase: detailPhase, artifacts: detailArtifacts, chosenId: detailChosen?.id,
             onChoose: (artifactId) => { setChoices(previous => ({ ...previous, [detailPhase.id]: artifactId })); setOverlay(null) },
             onClose: () => setOverlay(null),
-            onDiscuss: (target) => { setOverlay(null); openDraft(detailPhase, { ...target, artifact: target.artifactId ?? target.artifact }) },
+            onDiscuss: (target) => goDiscussion(detailPhase, target.artifactId ?? target.artifact, target),
             t, sessionId, notes: [],
           }) : null,
           h('div', { className: 'rd-doc-meta' }, `${flow.goal || t('pipeNoGoal')} · ${detailIndex + 1}/${phases.length} · ${historical ? t('flowBranchReadonly') : detailPhase.approved ? t('pipeApproved') : t('flowCurrentMeta')}`),
@@ -1597,6 +1616,8 @@ window.__ModuleLoader__.load({
       .rd-thread-composer textarea{flex:1}
       .rd-thread-composer .rd-pipe-btn{height:32px;padding:0 14px;flex:0 0 auto}
       .rd-threadpage .rd-doc-body{flex:1;overflow:auto}
+
+      .rd-thread-quoted{font-size:11px;line-height:17px;color:#5a6478;border-left:2px solid #2563eb;padding:2px 0 2px 8px;margin-bottom:6px;white-space:pre-wrap}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
