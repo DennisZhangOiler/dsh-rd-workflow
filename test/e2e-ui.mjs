@@ -45,6 +45,7 @@ const discover = (rows, preferred, predicate) => {
 }
 let uiTitle = ''
 let closedTitle = ''
+const seedGoal = '历史详情验收 · UI 选择'
 {
   const stamp = Date.now().toString(36)
   const rows = await allSessions()
@@ -65,7 +66,9 @@ let closedTitle = ''
   const historySeed = await forkAndRename(clean ?? ui, `历史详情验收 · UI 选择`)
   if (historySeed !== null) {
     const sid = historySeed.sid
-    await run(sid, '/workflow goal 历史详情验收 · UI 选择')
+    await run(sid, `/workflow goal ${seedGoal}`)
+    const afterGoal = (await rpc('session/projections', { request: { sessionId: sid } }))?.value?.values?.rdWorkflow
+    if (afterGoal?.goal !== seedGoal) throw new Error(`goal command failed: ${afterGoal?.goal}`)
     for (const phase of ['goal', 'contract']) {
       const state = (await rpc('session/projections', { request: { sessionId: sid } }))?.value?.values?.rdWorkflow
       if ((state?.current ?? 0) <= 1) await run(sid, `/workflow advance ${phase}`)
@@ -79,7 +82,9 @@ let closedTitle = ''
     }
     for (const phase of ['ui', 'build', 'test', 'accept', 'deliver']) await run(sid, `/workflow advance ${phase}`)
     closedTitle = historySeed.title
-    console.log('seeded closed workflow:', JSON.stringify({ goal: seeded?.goal, closed: (await rpc('session/projections', { request: { sessionId: sid } }))?.value?.values?.rdWorkflow?.closed }))
+    const finalSeed = (await rpc('session/projections', { request: { sessionId: sid } }))?.value?.values?.rdWorkflow
+    console.log('seeded closed workflow:', JSON.stringify({ goal: finalSeed?.goal, closed: finalSeed?.closed }))
+    if (finalSeed?.goal !== seedGoal || finalSeed?.closed !== true) throw new Error('seeded archive does not match the requested goal/closed state')
   } else {
     closedTitle = closed?.title ?? ''
   }
@@ -163,7 +168,8 @@ try {
   check('goal history lists archived workflows', historyRows >= 1, `rows=${historyRows}`)
   await ev(`(()=>{const rows=[...document.querySelectorAll('.rd-history-row')];const r=rows[rows.length-1];if(r)r.click();return true})()`)
   await sleep(700)
-  const archived = await ev(`({phases:document.querySelectorAll('.rd-archive-phase').length,handoff:document.querySelectorAll('.rd-closed-handoff').length,chips:[...document.querySelectorAll('.rd-doc-chip')].map(c=>c.innerText),branches:document.querySelector('.rd-archive-branches')?.innerText})`)
+  const archived = await ev(`({goal:document.querySelector('.rd-doc-title')?.innerText,phases:document.querySelectorAll('.rd-archive-phase').length,handoff:document.querySelectorAll('.rd-closed-handoff').length,chips:[...document.querySelectorAll('.rd-doc-chip')].map(c=>c.innerText),branches:document.querySelector('.rd-archive-branches')?.innerText})`)
+  check('archive keeps the requested goal', archived.goal === seedGoal, `${archived.goal} vs ${seedGoal}`)
   check('archived workflow opens with its phases', archived.phases >= 1 && archived.handoff >= 1, JSON.stringify(archived))
   check('archived workflow keeps artifact labels/paths', archived.chips.length >= 1 && archived.chips.some(chip => /（html）|（markdown）/u.test(chip) || chip.includes('/')), JSON.stringify(archived.chips.slice(0, 3)))
   check('archived workflow shows its branch trail', typeof archived.branches === 'string' && archived.branches !== '', archived.branches)

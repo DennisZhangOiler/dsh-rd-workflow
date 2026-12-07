@@ -540,6 +540,12 @@ function reduceWorkflow(state, args) {
     })
     return { ...state, current: target, paused: false, trail, phases }
   }
+  if (action === 'history') return state
+  if (action === 'goal') {
+    const text = typeof args.goal === 'string' ? args.goal.trim() : ''
+    if (args.fromUser !== true || text === '') return state
+    return { ...state, goal: text.slice(0, 200) }
+  }
   if (action === 'pause') return state.paused ? state : { ...state, paused: true }
   if (action === 'resume') return state.paused ? { ...state, paused: false } : state
   if (action === 'checkpoint') {

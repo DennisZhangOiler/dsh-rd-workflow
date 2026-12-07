@@ -205,6 +205,16 @@ test('pipeline tool owns a distinct name and the registry contracts', () => {
   assert.match(command.input.hint, /rollback/u)
 })
 
+test('the goal command renames the goal without resetting the pipeline', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'Old goal' }))
+  state = unit.apply(state, commandRun(' goal New goal'))
+  assert.equal(state.goal, 'New goal')
+  assert.equal(state.current, 0)
+  assert.equal(state.phases.length, 7)
+})
+
 test('goal history keeps at most twenty workflows and drops the oldest', () => {
   const { projections } = mountPipeline()
   const unit = projections[0]
