@@ -205,12 +205,35 @@ test('pipeline tool owns a distinct name and the registry contracts', () => {
   assert.match(command.input.hint, /rollback/u)
 })
 
+test('rollback keeps a branch snapshot and switch restores it', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'Branch switch' }))
+  state = unit.apply(state, toolCall({ action: 'update', phase: 'goal', gate: 'scope', summary: 'goal-summary' }))
+  state = unit.apply(state, commandRun(' advance goal'))
+  state = unit.apply(state, toolCall({ action: 'update', phase: 'contract', gate: 'contract-gate', summary: 'contract-summary' }))
+  state = unit.apply(state, toolCall({ action: 'artifact', phase: 'contract', artifacts: [{ label: '契约 A', kind: 'markdown', content: '# AC' }] }))
+  state = unit.apply(state, commandRun(' rollback goal'))
+  const branchIndex = state.trail.findIndex(entry => entry.phase === 'contract' && entry.status === 'abandoned')
+  assert.ok(branchIndex >= 0, 'rollback leaves an abandoned branch entry')
+  assert.ok(state.trail[branchIndex].snapshot, 'the abandoned entry keeps a snapshot')
+  assert.equal(state.phases[1].summary, '', 'rolling back clears the live step')
+  assert.equal(unit.apply(state, commandRun(' switch 99')), state, 'unknown branch indices are ignored')
+  const switched = unit.apply(state, commandRun(` switch ${branchIndex}`))
+  assert.equal(switched.current, 1)
+  assert.equal(switched.phases[1].summary, 'contract-summary')
+  assert.equal(switched.phases[1].gate, 'contract-gate')
+  assert.equal(switched.phases[1].artifacts[0].name ?? switched.phases[1].artifacts[0].label, '契约 A')
+  assert.equal(switched.trail[branchIndex].status, 'current')
+  assert.equal(switched.phases[1].approved, false, 'switching back requires a fresh confirmation')
+})
+
 test('pipeline projection folds core events and never a plugin event', () => {
   const { projections } = mountPipeline()
   assert.equal(projections.length, 1)
   const unit = projections[0]
   assert.equal(unit.key, 'rdWorkflow')
-  assert.equal(unit.stateVersion, 5)
+  assert.equal(unit.stateVersion, 6)
   assert.equal(unit.init(), null)
 
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))

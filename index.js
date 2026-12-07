@@ -197,6 +197,33 @@ function blankState(goal) {
   }
 }
 
+/** Snapshot of one phase, kept on abandoned trail entries so a branch can be
+ * inspected and switched back to after a rollback. */
+function snapshotPhase(phase) {
+  if (!phase) return undefined
+  return {
+    summary: phase.summary,
+    plan: phase.plan,
+    gate: phase.gate,
+    evidence: (phase.evidence ?? []).slice(),
+    artifacts: (phase.artifacts ?? []).map(artifact => ({ ...artifact })),
+    chosen: phase.chosen,
+    approved: phase.approved,
+    feedback: (phase.feedback ?? []).slice(-10),
+  }
+}
+
+/** Attach snapshots to trail entries for steps after `cutoff` that are about
+ * to be left behind, without changing their status. */
+function captureTrail(state, cutoff) {
+  return (state.trail ?? []).map(entry => {
+    const index = phaseIndex(state, entry.phase)
+    if (index <= cutoff || index < 0 || entry.snapshot !== undefined) return entry
+    if (entry.status !== 'done' && entry.status !== 'current') return entry
+    return { ...entry, snapshot: snapshotPhase(state.phases[index]) }
+  })
+}
+
 /**
  * Move to one phase. Forward movement closes the previous trail entry as
  * `done`; a rollback marks it `abandoned` so the flow view can draw the branch
@@ -386,6 +413,7 @@ function reduceWorkflow(state, args) {
     if (index < 0 || index === state.current) return state
     if (args.fromUser !== true && index > state.current) return state
     if (args.fromUser === true && index > state.current) return state
+    const trail = captureTrail(state, index)
     const phases = args.fromUser === true
       ? state.phases.map((phase, i) => {
         if (i === index) return { ...phase, approved: false }
@@ -395,7 +423,31 @@ function reduceWorkflow(state, args) {
         return phase
       })
       : state.phases
-    return moveTo({ ...state, phases }, index, { abandon: args.fromUser === true })
+    return moveTo({ ...state, trail, phases }, index, { abandon: args.fromUser === true })
+  }
+  if (action === 'switch') {
+    if (args.fromUser !== true) return state
+    const index = Number(args.index)
+    const entry = state.trail?.[index]
+    if (!entry || entry.snapshot === undefined) return state
+    const target = phaseIndex(state, entry.phase)
+    if (target < 0 || target === state.current && state.phases[target]?.approved === true) return state
+    const captured = captureTrail(state, target)
+    const trail = captured.map((item, i) => {
+      if (i === index) return { ...item, status: 'current' }
+      const pi = phaseIndex(state, item.phase)
+      if (item.status === 'current' || (pi >= target && item.status !== 'abandoned' && pi >= 0)) {
+        return { ...item, status: 'abandoned', snapshot: item.snapshot ?? snapshotPhase(state.phases[pi]) }
+      }
+      return item
+    })
+    while (trail.length > 50) trail.shift()
+    const phases = state.phases.map((phase, i) => {
+      if (i === target) return { ...phase, ...entry.snapshot, approved: false, status: 'current' }
+      if (i > target) return { ...phase, approved: false, gate: '', summary: '', plan: '', evidence: [], status: 'pending' }
+      return { ...phase, status: 'done' }
+    })
+    return { ...state, current: target, paused: false, trail, phases }
   }
   if (action === 'pause') return state.paused ? state : { ...state, paused: true }
   if (action === 'resume') return state.paused ? { ...state, paused: false } : state
@@ -462,6 +514,7 @@ function reduceWorkflow(state, args) {
     if (index !== state.current && args.fromUser === true) {
       // Reviewing a step behind the current one reopens it: the branch after it
       // is abandoned and the step must pass the gate again.
+      const trail = captureTrail(state, index)
       const phases = state.phases.map((item, i) => i === index
         ? { ...item, approved: false }
         : i > index ? { ...item, approved: false, gate: '', summary: '', plan: '', evidence: [] } : item)
@@ -471,7 +524,7 @@ function reduceWorkflow(state, args) {
       const regionReopen = normalizeRegion(args.region)
       if (regionReopen !== undefined) entryReopen.region = regionReopen
       const base = { ...state, phases }
-      return moveTo({ ...base, phases: base.phases.map((item, i) => i === index ? { ...item, feedback: [...item.feedback, entryReopen].slice(-FEEDBACK_LIMIT), ...chosen } : item) }, index, { abandon: true })
+      return moveTo({ ...base, trail, phases: base.phases.map((item, i) => i === index ? { ...item, feedback: [...item.feedback, entryReopen].slice(-FEEDBACK_LIMIT), ...chosen } : item) }, index, { abandon: true })
     }
     const entry = { text, source: args.fromUser === true ? 'user' : 'agent', resolved: false }
     if (typeof args.artifact === 'string' && args.artifact !== '') entry.artifact = args.artifact
@@ -522,6 +575,7 @@ function commandToAction(rawInput) {
   if (verb === 'advance') return { action: 'advance', phase: rest[0], choose: rest[1], fromUser: true }
   if (verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
+  if (verb === 'switch') return { action: 'switch', index: Number(rest[0]), fromUser: true }
   if (verb === 'choose') return { action: 'choose', phase: rest.length > 1 ? rest[0] : undefined, artifact: rest.length > 1 ? rest[1] : rest[0], fromUser: true }
   if (verb === 'feedback') {
     const raw = typeof rawInput === 'string' ? rawInput.trim() : ''
@@ -610,7 +664,7 @@ function pipelineValueSchema() {
           type: 'object',
           additionalProperties: false,
           required: ['phase', 'status'],
-          properties: { phase: { type: 'string' }, status: { type: 'string' } },
+          properties: { phase: { type: 'string' }, status: { type: 'string' }, snapshot: { type: 'object' } },
         },
       },
       phases: {
@@ -695,7 +749,7 @@ function pipelineValue(state) {
     paused: state?.paused ?? false,
     checkpoint: state?.checkpoint ?? '',
     approved: phases[current]?.approved === true,
-    trail: (state?.trail ?? [{ phase: PHASES[0].id, status: 'current' }]).map(entry => ({ phase: entry.phase, status: entry.status })),
+    trail: (state?.trail ?? [{ phase: PHASES[0].id, status: 'current' }]).map(entry => ({ phase: entry.phase, status: entry.status, ...(entry.snapshot !== undefined ? { snapshot: entry.snapshot } : {}) })),
     phases: phases.map(phase => ({
       id: phase.id,
       label: phase.label,
@@ -802,7 +856,7 @@ const workflowStateSchema = z.object({
   current: z.number().int().nonnegative(),
   paused: z.boolean(),
   checkpoint: z.string(),
-  trail: z.array(z.object({ phase: z.string(), status: z.enum(['current', 'done', 'abandoned']) })),
+  trail: z.array(z.object({ phase: z.string(), status: z.enum(['current', 'done', 'abandoned']), snapshot: z.any().optional() })),
 }).nullable()
 
 /**
@@ -872,7 +926,7 @@ export function applyWithMode(ctx, mode = 'standard') {
     ctx.inject(['sessionProjections', 'tools', 'commands'], (serviceCtx) => {
       const registered = serviceCtx.sessionProjections.register({
         key: 'rdWorkflow',
-        stateVersion: 5,
+        stateVersion: 6,
         stateSchema: workflowStateSchema,
         init: () => null,
         apply: foldPipeline,
@@ -989,11 +1043,11 @@ export function applyWithMode(ctx, mode = 'standard') {
       serviceCtx.effect(
         () => serviceCtx.commands.register({
           name: PIPELINE_COMMAND,
-          description: 'Workflow pipeline: status, advance, pause, resume, rollback <phase>, start <goal>, feedback <phase> <note>, or choose <artifact-id>',
-          input: { hint: '[status|advance|pause|resume|rollback <phase>|start <goal>|feedback <phase> <note>|choose <artifact-id>]' },
+          description: 'Workflow pipeline: status, advance, pause, resume, rollback <phase>, switch <branch-index>, start <goal>, feedback <phase> <note>, or choose <artifact-id>',
+          input: { hint: '[status|advance|pause|resume|rollback <phase>|switch <branch-index>|start <goal>|feedback <phase> <note>|choose <artifact-id>]' },
           handler: async (invocation) => {
             const action = commandToAction(invocation.rawInput)
-            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
+            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|switch <分支序号>|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
             if (action === undefined) return { kind: 'error', text: usage }
             if (action.action === 'goto' && !PHASES.some(item => item.id === action.phase)) {
               return { kind: 'error', text: '用法：/workflow rollback <phase-id>（phase-id 见 /workflow status）' }
@@ -1001,6 +1055,13 @@ export function applyWithMode(ctx, mode = 'standard') {
             // `command/run` is appended before the handler, so this read
             // already reflects the command; the handler only narrates it.
             const state = await readState(invocation.agent.session)
+            if (action.action === 'switch') {
+              const index = Number(action.index)
+              const entry = state?.trail?.[index]
+              if (!Number.isInteger(index) || !entry || entry.snapshot === undefined) {
+                return { kind: 'error', text: '用法：/workflow switch <分支序号>（序号见流程路线里「上一轮路径」或「已放弃」的站点；只有保留快照的分支可切换）' }
+              }
+            }
             const current = state?.phases?.[state.current]
             const position = `（${(state?.current ?? 0) + 1}/${PHASES.length}）`
             const suffix = state?.paused ? ' · 已暂停' : ''
@@ -1036,6 +1097,9 @@ export function applyWithMode(ctx, mode = 'standard') {
                 }
                 return { kind: 'error', text: '这一阶段还没有记录「为什么能过」（gate），或已经确认过。先让 agent 用 pipeline update 补上 gate，再确认。' }
               }
+            }
+            if (action.action === 'switch') {
+              return { kind: 'success', text: `已切换到「${current?.label ?? ''}」分支${position}${suffix}${goal}\n该分支的产物与记录已恢复为当前；后续步骤需要重新确认。` }
             }
             if (action.action === 'status') {
               const lines = (state?.phases ?? blankState().phases).map(item => {

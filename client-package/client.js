@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({
       label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
       flowLabel: '流程进度', flowAria: '研发流程进度', flowGoal: '目标', flowNoGoal: '未设置目标',
       flowPause: '暂停', flowResume: '继续', flowRollback: '回退一步', flowAdvance: '下一步',
-      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
+      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowBranchSnapshot: '分支快照', flowBranchReadonly: '只读分支快照', flowSwitchBranch: '切换到此分支', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
       flowClose: '关闭', flowPhase: '阶段', flowUiHint: '可选设计插件',
       pipeTitle: '流程', pipeOpen: '流程', pipeEmpty: '还没有流程 —— 发 /workflow start <目标> 开始。',
       pipeNoGoal: '未设置目标', pipeApproved: '已确认', pipeRollback: '回退到此步',
@@ -355,11 +355,11 @@ window.__ModuleLoader__.load({
         return t('flowPending')
       }
       const station = (entry, key, opts) => {
-        const { kind, clickable, isCurrent, phaseId, feedbackCount } = opts
+        const { kind, clickable, isCurrent, phaseId, feedbackCount, trailIndex } = opts
         const Tag = clickable ? 'button' : 'div'
         return h(Tag, {
           key,
-          ...(clickable ? { type: 'button', onClick: () => onOpen(phaseId) } : {}),
+          ...(clickable ? { type: 'button', onClick: () => onOpen(phaseId, trailIndex) } : {}),
           ref: isCurrent ? currentRef : null,
           className: `rd-flow-node is-${kind === 'history-done' ? 'done is-history' : kind}`,
         },
@@ -382,7 +382,8 @@ window.__ModuleLoader__.load({
       const entries = [
         ...history.map((entry, index) => station(entry, `h-${index}`, {
           kind: entry.status === 'abandoned' ? 'abandoned' : 'history-done',
-          clickable: false,
+          clickable: true,
+          trailIndex: index,
           phaseId: entry.phase,
           feedbackCount: openCount(entry.phase),
         })),
@@ -390,6 +391,7 @@ window.__ModuleLoader__.load({
           kind: entry.status === 'current' ? 'current' : 'done',
           clickable: true,
           isCurrent: entry.status === 'current',
+          trailIndex: lastAbandoned + 1 + index,
           phaseId: entry.phase,
           feedbackCount: openCount(entry.phase),
         })),
@@ -628,11 +630,14 @@ window.__ModuleLoader__.load({
       }
 
       if (view.kind === 'flow') {
-        return h(FlowView, { flow: { ...flow, sessionId }, t, onOpen: (id) => setView({ kind: 'phase', id }) })
+        return h(FlowView, { flow: { ...flow, sessionId }, t, onOpen: (id, trailIndex) => setView({ kind: 'phase', id, trailIndex }) })
       }
       const detailIndex = Math.max(0, phases.findIndex(phase => phase.id === view.id))
-      const detailPhase = phases[detailIndex] ?? phases[current]
-      const trailEntry = [...(flow.trail ?? [])].reverse().find(entry => entry.phase === detailPhase.id)
+      const basePhase = phases[detailIndex] ?? phases[current]
+      const explicitEntry = typeof view.trailIndex === 'number' ? (flow.trail ?? [])[view.trailIndex] : undefined
+      const historical = explicitEntry !== undefined && explicitEntry.snapshot !== undefined
+      const detailPhase = historical ? { ...basePhase, ...explicitEntry.snapshot, approved: false } : basePhase
+      const trailEntry = explicitEntry !== undefined ? explicitEntry : [...(flow.trail ?? [])].reverse().find(entry => entry.phase === detailPhase.id)
       const trailStatus = trailEntry?.status ?? detailPhase.status
       const detailArtifacts = detailPhase.artifacts ?? []
       const chosenId = choices[detailPhase.id] ?? detailPhase.chosen
@@ -641,8 +646,8 @@ window.__ModuleLoader__.load({
         .map((item, i) => ({ ...item, index: i + 1 }))
         .filter(item => item.region !== undefined)
       const openFeedback = (detailPhase.feedback ?? []).filter(item => item.resolved !== true)
-      const canConfirm = trailStatus === 'current'
-      const statusLabel = detailPhase.approved ? t('pipeApproved') : trailStatus === 'current' ? t('flowCurrent') : trailStatus === 'abandoned' ? t('flowAbandoned') : t('flowStatePrev')
+      const canConfirm = trailStatus === 'current' && !historical
+      const statusLabel = historical ? t('flowBranchSnapshot') : detailPhase.approved ? t('pipeApproved') : trailStatus === 'current' ? t('flowCurrent') : trailStatus === 'abandoned' ? t('flowAbandoned') : t('flowStatePrev')
       const record = (label, value) => h('section', { className: 'rd-doc-sec' },
         h('div', { className: 'rd-doc-label' }, label),
         h('div', { className: value ? 'rd-doc-text' : 'rd-doc-text is-empty' }, value || t('pipeUnrecorded')))
@@ -660,7 +665,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rd-doc-sub' }, flow.goal || t('pipeNoGoal'))),
           h('span', { className: 'rd-doc-status' }, statusLabel)),
         h('div', { className: 'rd-doc-body' },
-          h('div', { className: 'rd-doc-meta' }, `${flow.goal || t('pipeNoGoal')} · ${detailIndex + 1}/${phases.length} · ${detailPhase.approved ? t('pipeApproved') : t('flowCurrentMeta')}`),
+          h('div', { className: 'rd-doc-meta' }, `${flow.goal || t('pipeNoGoal')} · ${detailIndex + 1}/${phases.length} · ${historical ? t('flowBranchReadonly') : detailPhase.approved ? t('pipeApproved') : t('flowCurrentMeta')}`),
           record(t('pipeSummary'), detailPhase.summary),
           record(t('pipeGate'), detailPhase.gate),
           evidence,
@@ -740,18 +745,26 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(null) }, t('pipeCancel'))))
           : null,
         h('div', { className: 'rd-doc-foot' },
-          h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(detailPhase) }, t('pipeFeedback')),
+          historical ? null : h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(detailPhase) }, t('pipeFeedback')),
           h('span', { className: 'rd-doc-foot-space' }),
           h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(detailPhase.id) }, t('pipeRollback')),
-          h('button', {
+          historical
+            ? h('button', {
+              type: 'button', className: 'rd-pipe-btn primary',
+              onClick: () => {
+                act(ctxRef, sessionId, `/workflow switch ${view.trailIndex}`, `【切换分支】我要把「${detailPhase.label}」的上一轮分支切回当前，请从该分支继续。`)
+                setView({ kind: 'flow' })
+              },
+            }, t('flowSwitchBranch'))
+            : h('button', {
             type: 'button', className: 'rd-pipe-btn primary',
             disabled: !canConfirm || !detailPhase.gate || openFeedback.length > 0,
             title: !canConfirm ? t('flowStatePrev') : !detailPhase.gate ? t('pipeGateMissing') : openFeedback.length > 0 ? t('pipeFeedbackOpen') : '',
             onClick: () => { act(ctxRef, sessionId, `/workflow advance ${detailPhase.id}`, `【流程确认】「${detailPhase.label}」阶段我已确认通过，请进入下一阶段。`); setView({ kind: 'flow' }) },
           }, t('flowConfirm')),
-          !canConfirm || !detailPhase.gate || openFeedback.length > 0
+          historical ? null : (!canConfirm || !detailPhase.gate || openFeedback.length > 0
             ? h('div', { className: 'rd-doc-blocked' }, !canConfirm ? t('flowStatePrev') : !detailPhase.gate ? t('pipeGateMissing') : t('pipeFeedbackOpen'))
-            : null)))
+            : null))))
     }
 
     /** One record row of a phase card. */
