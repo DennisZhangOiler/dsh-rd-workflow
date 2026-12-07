@@ -2177,6 +2177,12 @@ window.__ModuleLoader__.load({
       .rd-frame-skeleton{position:absolute;inset:0;z-index:3;background:linear-gradient(100deg,#f3f5f9 30%,#e9edf4 50%,#f3f5f9 70%);background-size:200% 100%;animation:rd-shimmer 1.2s linear infinite;display:grid;place-items:center;color:#6b7280;font-size:12px}
       .rd-frame-state{display:flex;flex-direction:column;align-items:center;gap:8px;color:#6b7280;font-size:12px}
       .rd-doc-blocked{flex:0 0 100%!important;width:100%!important;order:-1!important}
+
+      @media (max-width: 1100px) {
+        .rd-doc-foot:has(.rd-doc-blocked){flex-direction:column;align-items:stretch}
+        .rd-doc-foot:has(.rd-doc-blocked) .rd-doc-blocked{max-width:none!important}
+        .rd-doc-foot:has(.rd-doc-blocked) .rd-pipe-btn{width:100%}
+      }
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
@@ -2326,10 +2332,23 @@ window.__ModuleLoader__.load({
         const position = flowPosition(flow)
         const preset = useSessions?.(state => state.byId[sessionId]?.projectionValues?.agentPreset)
         const trigger = useRef(null)
+        const [emptyOpen, setEmptyOpen] = useState(false)
+        const [emptyGoal, setEmptyGoal] = useState('')
         const state = useStore()
         const open = state.flowOpen && state.flowSession === sessionId
         if (!position) {
-          return h('button', { type: 'button', className: 'rd-flow-chip is-empty', ref: trigger, onClick: () => openPipelinePane(ctx, trigger.current) }, h('style', null, css), h('span', { className: 'rd-mode-label' }, t('pipeOpen')))
+          return h(React.Fragment, null,
+            h('button', { type: 'button', className: 'rd-flow-chip is-empty', ref: trigger, onClick: () => setEmptyOpen(true) }, h('style', null, css), h('span', { className: 'rd-mode-label' }, t('pipeOpen'))),
+            emptyOpen
+              ? h('div', { className: 'rd-goal-dialog', role: 'dialog', 'aria-modal': 'true' },
+                h('div', { className: 'rd-goal-card' },
+                  h('div', { className: 'rd-goal-title' }, t('flowStartNew')),
+                  h('div', { className: 'rd-goal-hint' }, t('pipeEmpty')),
+                  h('textarea', { className: 'rd-pipe-input', rows: 2, autoFocus: true, value: emptyGoal, placeholder: t('flowGoalPlaceholder'), onChange: (event) => setEmptyGoal(event.target.value) }),
+                  h('div', { className: 'rd-goal-actions' },
+                    h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setEmptyOpen(false) }, t('pipeCancel')),
+                    h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: emptyGoal.trim() === '', onClick: () => { const goal = emptyGoal.trim(); setEmptyOpen(false); setEmptyGoal(''); runCommand(ctx, sessionId, `/workflow start ${goal}`); runPrompt(ctx, sessionId, `【新目标】开始新流程：${goal}`) } }, t('flowStartGoal')))))
+              : null)
         }
         const text = `${position.index}/${position.total}`
         const aria = `${t('flowAria')}: ${position.phase?.label ?? ''} (${text})${position.paused ? ` · ${t('flowResume')}` : ''}`
