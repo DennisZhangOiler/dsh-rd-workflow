@@ -17,9 +17,9 @@ DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:functions
 
 ## 浏览器 E2E：`npm run e2e:ui`（隔离实例，自动化）
 
-`DSH_TEST_URL=... UI_SESSION_TITLE=... CLOSED_SESSION_TITLE=... npm run e2e:ui`
+`DSH_TEST_URL=... npm run e2e:ui`（会话自动发现，可用 UI_SESSION_TITLE/CLOSED_SESSION_TITLE 覆盖）
 
-断言：进入 UI 阶段自动全屏（≥1200px）；≥2 列并排且每列宽度 <60% 视口；手机视口单列；方案选择写入 projection；closed 显示交接摘要；查看历史出现阶段行；无未捕获异常。当前：**9/9 PASS**。
+断言：进入 UI 阶段自动全屏（≥1200px）；≥2 列并排且每列右边缘在视口内、`.rd-cmp-body` 无横向滚动；手机视口 grid 只有 1 条轨道；方案选择写入 projection；closed 显示交接摘要；查看历史出现七行阶段；无未捕获异常。当前：**9/9 PASS**。
 
 其他浏览器行为（浮动引用、讨论多轮、回退/切换）由功能 E2E + 评审覆盖。
 

@@ -1683,8 +1683,8 @@ window.__ModuleLoader__.load({
       .rd-cmp-viewports{display:flex;gap:6px;margin-left:auto}
       .rd-cmp-viewport{height:28px;padding:0 10px;border:1px solid #e8ecf3;border-radius:8px;background:#fff;color:#5a6478;font-family:inherit;font-size:11px;cursor:pointer}
       .rd-cmp-viewport.is-on{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb;color:#2563eb;font-weight:600}
-      .rd-cmp-grid{display:flex;gap:14px;min-height:100%;align-items:flex-start}
-      .rd-cmp-col{flex:0 0 clamp(290px,32vw,520px);min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #e8ecf3;border-radius:14px;background:#fff;cursor:pointer}
+      .rd-cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;min-height:100%;align-items:stretch}
+      .rd-cmp-col{min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #e8ecf3;border-radius:14px;background:#fff;cursor:pointer}
       .rd-cmp-col.is-on{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb}
       .rd-cmp-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
       .rd-cmp-head b{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#2563eb;color:#fff;font-size:10px}
@@ -1702,13 +1702,13 @@ window.__ModuleLoader__.load({
       .rd-closed-handoff{margin:0;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #eef1f6;font:12px/20px "Inter","PingFang SC",system-ui,sans-serif;color:#3d4658;white-space:pre-wrap;overflow:auto}
       .rd-closed-meta{font-size:11px;color:#8a93a6}
       @media (max-width: 720px) {
-        .rd-cmp-grid{flex-direction:column;align-items:stretch}
+        .rd-cmp-grid{grid-template-columns:1fr}
         .rd-cmp-col{flex:1 1 auto;width:100%}
         .rd-overlay-head{flex-wrap:wrap}
         .rd-cmp-viewports{margin-left:0;order:3;width:100%}
       }
 
-      .rd-cmp-grid.is-mobile{flex-direction:column;align-items:stretch}
+      .rd-cmp-grid.is-mobile{grid-template-columns:1fr}
       .rd-cmp-grid.is-mobile .rd-cmp-col{flex:1 1 auto;width:100%}
 
       .rd-closed-history{margin-top:4px;align-self:flex-start}
