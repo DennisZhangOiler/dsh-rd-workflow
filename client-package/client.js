@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
-      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '上一轮路径', flowCurrentPass: '本轮', flowHeadline: '流程路线', flowKicker: 'Pipeline · Route', flowStatePrev: 'previous pass', flowStateDone: 'done', flowHistoryLabel: 'previous', flowLegendDone: '已完成', flowLegendCurrent: '当前', flowLegendBranch: '已放弃', flowLegendPending: '未开始', pipeArtifactHint: '界面类产物，通常应放在 UI 设计阶段', flowBranchRow: '分支', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '只读；重开时下游记录会清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
+      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '上一轮路径', flowCurrentPass: '本轮', flowHeadline: '流程路线', flowKicker: 'Pipeline · Route', flowStatePrev: '上一轮', flowStateDone: '已完成', flowHistoryLabel: '上一轮', flowLegendDone: '已完成', flowLegendCurrent: '当前', flowLegendBranch: '已放弃', flowLegendPending: '未开始', pipeArtifactHint: '界面类产物，通常应放在 UI 设计阶段', flowBranchRow: '分支', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '只读；重开时下游记录会清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
       pipeQuote: '选中段落', pipeArtifact: '产物', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理', pipeCopyCmd: '复制命令模板', pipeNoSession: '当前会话没有启用「研发流程」预设。请切到研发流程会话，或在新会话里发 /workflow start <目标>。', pipeCopied: '已复制', pipeConfirm: '确认回退',
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
@@ -328,7 +328,7 @@ window.__ModuleLoader__.load({
       const currentRef = useRef(null)
       useEffect(() => {
         const node = currentRef.current
-        if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center' })
+        if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'nearest' })
       }, [flow.current, trail.length])
       const openCount = (id) => (flow.phases.find(phase => phase.id === id)?.feedback ?? []).filter(item => item.resolved !== true).length
       const approvedOf = (id) => flow.phases.find(phase => phase.id === id)?.approved === true
@@ -337,7 +337,7 @@ window.__ModuleLoader__.load({
       const stateText = (kind, phaseId) => {
         if (kind === 'history-done') return t('flowStatePrev')
         if (kind === 'abandoned') return t('flowAbandoned')
-        if (kind === 'current') return t('flowOpenDetail')
+        if (kind === 'current') return `${t('flowCurrent')} · ${t('flowOpenDetail')}`
         if (kind === 'done') return approvedOf(phaseId) === true ? t('pipeApproved') : t('flowStateDone')
         if (kind === 'redo') return t('flowRedoTag')
         return t('flowPending')
@@ -1034,6 +1034,58 @@ window.__ModuleLoader__.load({
       .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{width:18px;height:18px;left:-25px;box-shadow:0 0 0 5px color-mix(in srgb,var(--rd-accent) 16%,transparent)}
       .rd-flow .rd-flow-node.is-abandoned::before{left:-40px;width:36px}
       .rd-flow .rd-flow-node.is-history .rd-flow-node-dot{border-width:3px}
+
+      /* Metro fidelity pass: fixed blue accent + mock measurements */
+      .rd-flow{--rd-accent:#2563eb}
+      .rd-flow .rd-pipe-head{padding:20px 20px 10px;border-bottom:0}
+      .rd-flow-kicker{font-size:10px;letter-spacing:.16em;color:#8a93a6}
+      .rd-flow-headline{font-size:19px;font-weight:650;color:#15181f;margin-top:6px}
+      .rd-flow .rd-pipe-goal{font-size:12px;color:#8a93a6;margin-top:2px}
+      .rd-flow-counter{font-size:15px;font-weight:700;color:var(--rd-accent)}
+      .rd-flow-toolbar{padding:4px 20px 2px;gap:8px}
+      .rd-pipe-pill{height:24px;padding:0 10px;border:1px solid #e3e8f0;color:#5a6478;font-size:12px;font-weight:500}
+      .rd-pipe-pill.is-solid{background:#111827;border-color:#111827;color:#fff}
+      .rd-pipe-pill.is-quiet{color:#8a93a6;border-color:transparent}
+      .rd-flow .rd-flow-progress{margin:10px 20px 0;height:4px;background:#edf0f5;border-radius:4px}
+      .rd-flow .rd-flow-progress span{background:linear-gradient(90deg,#2563eb,#60a5fa)}
+      .rd-flow-legend{gap:14px;padding:10px 20px 2px;color:#8a93a6;font-size:11px}
+      .rd-flow-legend i.is-done{background:#93b4f7}
+      .rd-flow-legend i.is-current{background:#111827}
+      .rd-flow-legend i.is-branch{background:#f59e0b}
+      .rd-flow-legend i.is-pending{background:#e5e9f1}
+      .rd-flow .rd-graph{padding:18px 20px 22px}
+      .rd-flow .rd-graph::before{left:27px;width:4px;background:#2563eb}
+      .rd-flow .rd-flow-node{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-height:58px;margin-left:36px;margin-bottom:10px;padding:10px 12px;border:1px solid #e8ecf3;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(20,30,55,.04)}
+      .rd-flow .rd-flow-node-top{display:flex;align-items:center;gap:8px;min-width:0;padding-right:96px}
+      .rd-flow .rd-flow-node-num{min-width:0;width:auto;height:auto;padding:0;background:transparent;color:#8a93a6;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+      .rd-flow .rd-flow-node-label{font-size:14px;font-weight:650;color:#15181f}
+      .rd-flow .rd-flow-node-sub{position:absolute;right:12px;top:50%;transform:translateY(-50%);margin:0;display:flex;gap:6px;align-items:center}
+      .rd-flow .rd-flow-node-state{font-size:11px;color:#8a93a6;white-space:nowrap}
+      .rd-flow .rd-flow-node-hint{display:none}
+      .rd-flow .rd-flow-node-caret{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#2563eb;font-size:16px;display:none}
+      .rd-flow .rd-flow-node-dot{position:absolute;left:-25px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:4px solid #2563eb;background:#fff;color:transparent;font-size:0}
+      .rd-flow .rd-flow-node.is-history{border-color:#e8ecf3;background:#fff}
+      .rd-flow .rd-flow-node.is-history .rd-flow-node-dot{border-color:#93b4f7}
+      .rd-flow .rd-flow-node.is-history .rd-flow-node-label{font-weight:500;color:#3d4658}
+      .rd-flow .rd-flow-node.is-current{background:#f8fbff;border-color:#bfdbfe;box-shadow:0 8px 24px rgba(37,99,235,.10);padding:12px 12px 12px 12px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{border-color:#111827;background:#111827;box-shadow:0 0 0 5px rgba(37,99,235,.16);width:20px;height:20px;left:-25px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-label{font-weight:650}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-state{color:#2563eb;font-weight:600}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-top{padding-right:120px}
+      .rd-flow .rd-flow-node.is-abandoned{margin-left:52px;border:1px dashed #fcd34d;background:#fffdf7;box-shadow:none}
+      .rd-flow .rd-flow-node.is-abandoned .rd-flow-node-dot{left:-30px;width:16px;height:16px;border:3px dashed #f59e0b;background:#fff7ed;top:50%}
+      .rd-flow .rd-flow-node.is-abandoned::before{content:'';position:absolute;left:-36px;top:50%;width:28px;border-top:2px dashed #fcd34d}
+      .rd-flow .rd-flow-node.is-abandoned .rd-flow-node-state{color:#b45309}
+      .rd-flow .rd-flow-node.is-redo,.rd-flow .rd-flow-node.is-pending{border-style:dashed;border-color:#e5e9f1;background:transparent;box-shadow:none;opacity:1}
+      .rd-flow .rd-flow-node.is-redo .rd-flow-node-dot,.rd-flow .rd-flow-node.is-pending .rd-flow-node-dot{left:-24px;width:17px;height:17px;border:3px dashed #d7dde8;background:#fff}
+      .rd-flow .rd-flow-node.is-pending .rd-flow-node-label{color:#8a93a6;font-weight:500}
+      .rd-flow .rd-flow-node.is-pending .rd-flow-node-state{color:#8a93a6}
+      .rd-flow .rd-flow-node.is-redo .rd-flow-node-label{color:#3d4658;font-weight:500}
+
+      .rd-flow .rd-flow-node{box-sizing:border-box;min-height:58px;padding:10px 12px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-num{background:transparent;color:var(--rd-accent);padding:0}
+      .rd-flow .rd-flow-node.is-current{padding:10px 12px}
+      .rd-flow .rd-flow-node.is-abandoned{padding:10px 12px}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
