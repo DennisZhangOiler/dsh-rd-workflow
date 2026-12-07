@@ -764,7 +764,7 @@ window.__ModuleLoader__.load({
           }) : null)
       }
       if (view.kind === 'history') {
-        const items = flow.history ?? []
+        const items = (flow.history ?? []).filter(item => item.closed === true)
         return h('div', { className: 'rd-doc-shell' },
           h('style', null, css),
           h('div', { className: 'rd-doc rd-historypage' },
@@ -793,7 +793,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rd-doc-head' },
               h('button', { type: 'button', className: 'rd-flow-back', onClick: () => setView({ kind: 'history' }) }, `← ${t('flowHistoryTitle')}`),
               h('div', { className: 'rd-doc-headmain' },
-                h('div', { className: 'rd-doc-kicker' }, t('flowArchiveDetail')),
+                h('div', { className: 'rd-doc-kicker' }, `${t('flowHistoryScope')} · ${t('flowArchiveDetail')}`),
                 h('div', { className: 'rd-doc-title' }, entry.goal || t('pipeNoGoal'))),
               h('span', { className: 'rd-doc-status' }, entry.closed ? t('pipeApproved') : t('flowStatePrev'))),
             h('div', { className: 'rd-doc-body' },
@@ -829,7 +829,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rd-doc-head' },
               h('button', { type: 'button', className: 'rd-flow-back', onClick: () => setView({ kind: 'archive', index: view.index }) }, `← ${t('flowArchiveDetail')}`),
               h('div', { className: 'rd-doc-headmain' },
-                h('div', { className: 'rd-doc-kicker' }, `${t('flowArchiveDetail')} · ${entry.goal || t('pipeNoGoal')}`),
+                h('div', { className: 'rd-doc-kicker' }, `${t('flowHistoryScope')} · ${t('flowArchiveDetail')}`),
                 h('div', { className: 'rd-doc-title' }, archived.label)),
               h('span', { className: 'rd-doc-status' }, archived.approved ? t('pipeApproved') : archived.status)),
             h('div', { className: 'rd-doc-body' },

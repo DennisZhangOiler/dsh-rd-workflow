@@ -462,7 +462,6 @@ function reduceWorkflow(state, args) {
   if (action === 'status') return state
   if (action === 'start') {
     const history = [...(state?.history ?? [])]
-    if (state !== null && state !== undefined && state.closed !== true && (state.goal ?? '') !== '') history.push(archiveWorkflow(state))
     const next = blankState(args.goal)
     return { ...next, history: history.slice(-20) }
   }

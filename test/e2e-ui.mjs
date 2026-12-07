@@ -34,6 +34,7 @@ const allSessions = async () => {
   }
   return rows
 }
+const run = async (sid, line) => (await rpc('commands/execute', { agentId: sid, line, submittedAttachments: [] }))?.value?.result
 const sessionState = async (title) => (await allSessions()).find(row => row.title === title) ?? null
 const discover = (rows, preferred, predicate) => {
   if (preferred !== undefined && preferred !== '') {
@@ -55,10 +56,27 @@ let closedTitle = ''
     const sid = forked?.value?.sessionId
     if (sid === undefined) return null
     await rpc('session/rename', { request: { sessionId: sid, title } })
-    return title
+    return { sid, title }
   }
-  uiTitle = await forkAndRename(ui, `E2E UI · ${stamp}`) ?? ui?.title ?? ''
-  closedTitle = await forkAndRename(closed, `E2E closed · ${stamp}`) ?? closed?.title ?? ''
+  const uiPrepared = await forkAndRename(ui, `E2E UI · ${stamp}`)
+  uiTitle = uiPrepared?.title ?? ui?.title ?? ''
+  // Build a deterministic closed archive with a chosen option and feedback.
+  const historySeed = await forkAndRename(ui, `E2E closed · ${stamp}`)
+  if (historySeed !== null) {
+    const sid = historySeed.sid
+    await run(sid, '/workflow choose ui a2')
+    await run(sid, `/workflow feedback ${JSON.stringify({ phase: 'ui', text: '标题再大一点', artifact: 'a2', thread: 't-e2e-ui', quote: '标题' })}`)
+    const seeded = (await rpc('session/projections', { request: { sessionId: sid } }))?.value?.values?.rdWorkflow
+    const uiFeedback = seeded?.phases?.[2]?.feedback ?? []
+    for (let index = uiFeedback.length - 1; index >= 0; index -= 1) {
+      if (uiFeedback[index].resolved !== true) await run(sid, `/workflow resolve ${index} ui`)
+    }
+    for (const phase of ['ui', 'build', 'test', 'accept', 'deliver']) await run(sid, `/workflow advance ${phase}`)
+    closedTitle = historySeed.title
+    console.log('seeded closed workflow:', JSON.stringify({ goal: seeded?.goal, closed: (await rpc('session/projections', { request: { sessionId: sid } }))?.value?.values?.rdWorkflow?.closed }))
+  } else {
+    closedTitle = closed?.title ?? ''
+  }
   console.log('prepared UI:', uiTitle, '| closed:', closedTitle)
 }
 
@@ -78,7 +96,7 @@ try {
   ws.onmessage = (event) => {
     const message = JSON.parse(event.data)
     if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id) }
-    if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params.exceptionDetails?.text ?? 'exception')
+    if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params.exceptionDetails?.exception?.description ?? message.params.exceptionDetails?.text ?? 'exception')
   }
   const call = (method, params = {}) => new Promise(resolve => { const mid = ++id; pending.set(mid, resolve); ws.send(JSON.stringify({ id: mid, method, params })) })
   await call('Runtime.enable')
@@ -137,7 +155,7 @@ try {
   await sleep(600)
   const historyRows = await ev(`document.querySelectorAll('.rd-history-row').length`)
   check('goal history lists archived workflows', historyRows >= 1, `rows=${historyRows}`)
-  await ev(`(()=>{const r=document.querySelector('.rd-history-row');if(r)r.click();return true})()`)
+  await ev(`(()=>{const rows=[...document.querySelectorAll('.rd-history-row')];const r=rows[rows.length-1];if(r)r.click();return true})()`)
   await sleep(700)
   const archived = await ev(`({phases:document.querySelectorAll('.rd-archive-phase').length,handoff:document.querySelectorAll('.rd-closed-handoff').length,chips:[...document.querySelectorAll('.rd-doc-chip')].map(c=>c.innerText),branches:document.querySelector('.rd-archive-branches')?.innerText})`)
   check('archived workflow opens with its phases', archived.phases >= 1 && archived.handoff >= 1, JSON.stringify(archived))
@@ -147,6 +165,7 @@ try {
   await sleep(900)
   const archivedPhase = await ev(`({title:document.querySelector('.rd-doc-title')?.innerText,labels:document.querySelectorAll('.rd-doc-label').length,chosen:[...document.querySelectorAll('.rd-doc-chipbtn')].map(b=>b.innerText).filter(t=>t.startsWith('✓')),feedback:document.querySelectorAll('.rd-doc-note').length})`)
   check('archived phase opens its read-only detail', typeof archivedPhase.title === 'string' && archivedPhase.title !== '' && archivedPhase.labels >= 2, JSON.stringify(archivedPhase))
+  check('archived phase shows the chosen option and feedback', archivedPhase.chosen.length >= 1 && archivedPhase.feedback >= 1, JSON.stringify(archivedPhase))
   check('no uncaught page exceptions', exceptions.length === 0, JSON.stringify(exceptions.slice(0, 3)))
   ws.close()
 } finally {
