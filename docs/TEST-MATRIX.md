@@ -40,3 +40,10 @@ DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:functions
 - 交付完成进入 closed：显示交接摘要、开始新目标入口，流程只读；
 - 简单任务指引写入 preset prompt（单步改动建议直接做，不启流程）；
 - 浏览器 E2E：自动 overlay、3 列、视口切换、手机单列、closed handoff、无控制台错误。
+
+## 目标历史（本轮）
+
+- 完成流程自动归档：goal、交接摘要、七阶段记录、产物路径、分支；
+- `/workflow start` 新目标保留历史（最多 20 条）；`/workflow history` 可列出；
+- UI：closed 页「目标历史」→ 归档列表 → 归档详情（交接摘要+阶段记录）；closed 阶段行可点进只读详情；
+- E2E：`e2e:ui` 断言目标历史列表与归档阶段；单测覆盖 finish 归档、start 保留历史。

@@ -197,6 +197,7 @@ function blankState(goal) {
     finished: false,
     closed: false,
     handoff: '',
+    history: [],
   }
 }
 
@@ -229,6 +230,34 @@ function buildHandoff(state) {
   const open = state.phases.reduce((total, phase) => total + (phase.feedback ?? []).filter(item => item.resolved !== true).length, 0)
   if (open > 0) lines.push('', `## 遗留`, `- 未解决意见：${open} 条`)
   return lines.join('\n').slice(0, 4000)
+}
+
+/** Compact archive of one workflow, kept for the goal history after a new
+ * goal starts. Artifact contents are intentionally not copied; paths/labels and
+ * phase records are enough to review what happened. */
+function archiveWorkflow(state) {
+  return {
+    id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    goal: state.goal || '',
+    closed: state.closed === true,
+    finished: state.finished === true,
+    handoff: state.handoff || '',
+    archivedAt: new Date().toISOString(),
+    phases: (state.phases ?? []).map(phase => ({
+      id: phase.id,
+      label: phase.label,
+      summary: phase.summary,
+      plan: phase.plan,
+      gate: phase.gate,
+      evidence: phase.evidence,
+      approved: phase.approved,
+      status: phase.status,
+      chosen: phase.chosen,
+      artifacts: (phase.artifacts ?? []).map(artifact => ({ id: artifact.id, label: artifact.label, kind: artifact.kind, path: artifact.path ?? '', note: artifact.note ?? '' })),
+      openFeedback: (phase.feedback ?? []).filter(item => item.resolved !== true).length,
+    })),
+    trail: (state.trail ?? []).map(entry => ({ phase: entry.phase, status: entry.status })),
+  }
 }
 
 /** Snapshot of one phase, kept on abandoned trail entries so a branch can be
@@ -422,11 +451,17 @@ function recordActivity(state, name, raw) {
 function reduceWorkflow(state, args) {
   const action = args.action
   if (action === 'status') return state
-  if (action === 'start') return blankState(args.goal)
+  if (action === 'start') {
+    const history = [...(state?.history ?? [])]
+    if (state !== null && state !== undefined && state.closed !== true && (state.goal ?? '') !== '') history.push(archiveWorkflow(state))
+    const next = blankState(args.goal)
+    return { ...next, history: history.slice(-20) }
+  }
   if (state === null || state === undefined) state = blankState(args.goal)
 
   if (action === 'advance') {
     if (state.current >= state.phases.length - 1) {
+      if (state.closed === true) return state
       if (args.fromUser !== true || typeof args.phase !== 'string') return state
       if (phaseIndex(state, args.phase) !== state.current) return state
       const last = state.phases[state.current]
@@ -434,7 +469,10 @@ function reduceWorkflow(state, args) {
       if ((last.feedback ?? []).some(item => item.resolved !== true)) return state
       const phases = state.phases.map((phase, i) => (i === state.current ? { ...phase, approved: true } : phase))
       const completed = { ...state, finished: true, closed: true, phases }
-      return { ...completed, handoff: buildHandoff(completed), checkpoint: '' }
+      const handoff = buildHandoff(completed)
+      const archived = archiveWorkflow({ ...completed, handoff })
+      const history = [...(state.history ?? []), archived].slice(-20)
+      return { ...completed, handoff, checkpoint: '', history }
     }
     if (args.fromUser === true && typeof args.phase !== 'string') return state
     if (typeof args.phase === 'string' && phaseIndex(state, args.phase) !== state.current) return state
@@ -621,6 +659,7 @@ function commandToAction(rawInput) {
   if (verb === 'start') return { action: 'start', goal: rest.join(' '), fromUser: true }
   if (verb === 'advance') return { action: 'advance', phase: rest[0], choose: rest[1], fromUser: true }
   if (verb === 'pause' || verb === 'resume') return { action: verb, fromUser: true }
+  if (verb === 'history') return { action: 'history', fromUser: true }
   if (verb === 'rollback') return { action: 'goto', phase: rest[0], fromUser: true }
   if (verb === 'switch') return { action: 'switch', index: Number(rest[0]), branchPhase: rest[1], fromUser: true }
   if (verb === 'resolve') return { action: 'resolve', target: Number(rest[0]), phase: rest[1], fromUser: true }
@@ -709,6 +748,7 @@ function pipelineValueSchema() {
       finished: { type: 'boolean' },
       closed: { type: 'boolean' },
       handoff: { type: 'string' },
+      history: { type: 'array', items: { type: 'object' } },
       approved: { type: 'boolean' },
       trail: {
         type: 'array',
@@ -804,6 +844,7 @@ function pipelineValue(state) {
     finished: state?.finished === true,
     closed: state?.closed === true,
     handoff: typeof state?.handoff === 'string' ? state.handoff : '',
+    history: Array.isArray(state?.history) ? state.history : [],
     approved: phases[current]?.approved === true,
     trail: (() => {
       const mapped = (state?.trail ?? [{ phase: PHASES[0].id, status: 'current' }]).map(entry => ({ phase: entry.phase, status: entry.status, ...(entry.snapshot !== undefined ? { snapshot: entry.snapshot } : {}) }))
@@ -923,6 +964,7 @@ const workflowStateSchema = z.object({
   finished: z.boolean().optional(),
   closed: z.boolean().optional(),
   handoff: z.string().optional(),
+  history: z.array(z.any()).optional(),
   trail: z.array(z.object({ phase: z.string(), status: z.enum(['current', 'done', 'abandoned']), snapshot: z.any().optional() })),
 }).nullable()
 
@@ -993,7 +1035,7 @@ export function applyWithMode(ctx, mode = 'standard') {
     ctx.inject(['sessionProjections', 'tools', 'commands'], (serviceCtx) => {
       const registered = serviceCtx.sessionProjections.register({
         key: 'rdWorkflow',
-        stateVersion: 8,
+        stateVersion: 9,
         stateSchema: workflowStateSchema,
         init: () => null,
         apply: foldPipeline,
@@ -1110,11 +1152,11 @@ export function applyWithMode(ctx, mode = 'standard') {
       serviceCtx.effect(
         () => serviceCtx.commands.register({
           name: PIPELINE_COMMAND,
-          description: 'Workflow pipeline: status, advance, pause, resume, rollback <phase>, switch <branch-index>, start <goal>, feedback <phase> <note>, or choose <artifact-id>',
+          description: 'Workflow pipeline: status, advance, pause, resume, rollback <phase>, switch <branch-index>, resolve <index>, history, start <goal>, feedback <phase> <note>, or choose <artifact-id>',
           input: { hint: '[status|advance|pause|resume|rollback <phase>|switch <branch-index>|start <goal>|feedback <phase> <note>|choose <artifact-id>]' },
           handler: async (invocation) => {
             const action = commandToAction(invocation.rawInput)
-            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|switch <分支序号>|resolve <意见序号> [phase]|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
+            const usage = '用法：/workflow status|advance <phase>|pause|resume|rollback <phase>|switch <分支序号>|resolve <意见序号> [phase]|history|start <goal>|feedback <phase> <意见>|choose <artifact-id>'
             if (action === undefined) return { kind: 'error', text: usage }
             if (action.action === 'goto' && !PHASES.some(item => item.id === action.phase)) {
               return { kind: 'error', text: '用法：/workflow rollback <phase-id>（phase-id 见 /workflow status）' }
@@ -1122,6 +1164,12 @@ export function applyWithMode(ctx, mode = 'standard') {
             // `command/run` is appended before the handler, so this read
             // already reflects the command; the handler only narrates it.
             const state = await readState(invocation.agent.session)
+            if (action.action === 'history') {
+              const items = state?.history ?? []
+              if (items.length === 0) return { kind: 'success', text: '还没有已完成的目标记录；完成一次流程后会自动归档。' }
+              const lines = items.map((item, index) => `${index + 1}. ${item.goal || '（未命名目标）'} · ${item.closed ? '已完成' : '未完成'} · ${item.archivedAt?.slice(0, 10) ?? ''}`)
+              return { kind: 'success', text: `目标历史（${items.length}）\n${lines.join('\n')}` }
+            }
             if (action.action === 'resolve') {
               const target = state?.phases?.[state.current]
               if (!Number.isInteger(action.target) || action.target < 0 || action.target >= (target?.feedback?.length ?? 0)) {

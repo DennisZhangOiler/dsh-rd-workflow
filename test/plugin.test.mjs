@@ -205,6 +205,27 @@ test('pipeline tool owns a distinct name and the registry contracts', () => {
   assert.match(command.input.hint, /rollback/u)
 })
 
+test('finished workflows are archived and survive a new goal', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'First goal' }))
+  for (const id of ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']) {
+    state = unit.apply(state, toolCall({ action: 'update', phase: id, gate: `${id} gate`, summary: `${id} summary` }))
+  }
+  for (const id of ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']) {
+    state = unit.apply(state, commandRun(` advance ${id}`))
+  }
+  assert.equal(state.closed, true)
+  assert.equal(state.history.length, 1, 'the completed workflow is archived')
+  assert.equal(state.history[0].goal, 'First goal')
+  assert.equal(state.history[0].closed, true)
+  const next = unit.apply(state, commandRun(' start Second goal'))
+  assert.equal(next.goal, 'Second goal')
+  assert.equal(next.current, 0)
+  assert.equal(next.history.length, 1, 'history survives starting a new goal')
+  assert.equal(next.history[0].goal, 'First goal')
+})
+
 test('gates, approvals, pause and invalid inputs are enforced', () => {
   const { projections } = mountPipeline()
   const unit = projections[0]
@@ -292,7 +313,7 @@ test('pipeline projection folds core events and never a plugin event', () => {
   assert.equal(projections.length, 1)
   const unit = projections[0]
   assert.equal(unit.key, 'rdWorkflow')
-  assert.equal(unit.stateVersion, 8)
+  assert.equal(unit.stateVersion, 9)
   assert.equal(unit.init(), null)
 
   const started = unit.apply(null, toolCall({ action: 'start', goal: 'Ship 0.11.0' }))

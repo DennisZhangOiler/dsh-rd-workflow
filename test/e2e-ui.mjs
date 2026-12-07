@@ -44,6 +44,23 @@ const discover = (rows, preferred, predicate) => {
 }
 let uiTitle = ''
 let closedTitle = ''
+{
+  const stamp = Date.now().toString(36)
+  const rows = await allSessions()
+  const ui = discover(rows, preferredUi, row => row.wf?.closed !== true && (row.wf?.phases?.[2]?.artifacts?.length ?? 0) >= 2 && row.wf?.current === 2)
+  const closed = discover(rows, preferredClosed, row => row.wf?.closed === true && typeof row.wf?.handoff === 'string' && row.wf.handoff !== '')
+  const forkAndRename = async (source, title) => {
+    if (source === null) return null
+    const forked = await rpc('session/fork', { request: { sessionId: source.sid } })
+    const sid = forked?.value?.sessionId
+    if (sid === undefined) return null
+    await rpc('session/rename', { request: { sessionId: sid, title } })
+    return title
+  }
+  uiTitle = await forkAndRename(ui, `E2E UI · ${stamp}`) ?? ui?.title ?? ''
+  closedTitle = await forkAndRename(closed, `E2E closed · ${stamp}`) ?? closed?.title ?? ''
+  console.log('prepared UI:', uiTitle, '| closed:', closedTitle)
+}
 
 const chromeBin = process.env.CHROME_BIN ?? 'google-chrome'
 const chrome = spawn(chromeBin, ['--headless=new', '--window-size=1440,900', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=9281', `--user-data-dir=${process.cwd()}/.e2e-ui-profile`, '--no-first-run', 'about:blank'], { stdio: 'ignore' })
@@ -74,19 +91,10 @@ try {
     await sleep(2200)
     return opened
   }
-  {
-    const rows = await allSessions()
-    const ui = discover(rows, preferredUi, row => row.wf?.closed !== true && (row.wf?.phases?.[2]?.artifacts?.length ?? 0) >= 2 && row.wf?.current === 2)
-    const closed = discover(rows, preferredClosed, row => row.wf?.closed === true && typeof row.wf?.handoff === 'string' && row.wf.handoff !== '')
-    uiTitle = ui?.title ?? ''
-    closedTitle = closed?.title ?? ''
-    console.log('discovered UI:', uiTitle, '| closed:', closedTitle)
-  }
   const openFlow = async () => {
     await ev(`(()=>{const c=document.querySelector('.rd-flow-chip')||document.querySelector('.rd-pipe-open');if(c)c.click();return true})()`)
     await sleep(1600)
   }
-
   // 1) UI step opens the full-screen comparison automatically
   check('opens UI session', await openSession(uiTitle))
   await openFlow()
@@ -119,6 +127,20 @@ try {
   await sleep(400)
   const rows = await ev(`document.querySelectorAll('.rd-closed-row').length`)
   check('closed workflow exposes the route history', rows > 0, `rows=${rows}`)
+  await ev(`(()=>{const r=document.querySelector('.rd-closed-row');if(r)r.click();return true})()`)
+  await sleep(900)
+  const phaseDetail = await ev(`({doc:document.querySelectorAll('.rd-doc').length,title:document.querySelector('.rd-doc-title')?.innerText})`)
+  check('past phase opens its read-only detail', phaseDetail.doc > 0 && typeof phaseDetail.title === 'string' && phaseDetail.title !== '', JSON.stringify(phaseDetail))
+  await ev(`(()=>{const b=[...document.querySelectorAll('.rd-doc-head button')].find(x=>/返回流程|Back to flow/.test(x.innerText||''));if(b)b.click();return true})()`)
+  await sleep(700)
+  await ev(`(()=>{const b=[...document.querySelectorAll('.rd-closed-foot button, .rd-closed button')].find(x=>/目标历史|Goal history/.test(x.innerText||''));if(b)b.click();return true})()`)
+  await sleep(600)
+  const historyRows = await ev(`document.querySelectorAll('.rd-history-row').length`)
+  check('goal history lists archived workflows', historyRows >= 1, `rows=${historyRows}`)
+  await ev(`(()=>{const r=document.querySelector('.rd-history-row');if(r)r.click();return true})()`)
+  await sleep(700)
+  const archived = await ev(`({phases:document.querySelectorAll('.rd-archive-phase').length,handoff:document.querySelectorAll('.rd-closed-handoff').length})`)
+  check('archived workflow opens with its phases', archived.phases >= 1 && archived.handoff >= 1, JSON.stringify(archived))
   check('no uncaught page exceptions', exceptions.length === 0, JSON.stringify(exceptions.slice(0, 3)))
   ws.close()
 } finally {
