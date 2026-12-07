@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: 'What should change in this step? The agent only reworks this step and waits for your confirmation.',
       pipeSend: 'Send request', pipeCancel: 'Cancel', pipeApprove: 'Approve and continue',
       pipePaused: 'paused', pipeFootnote: 'The agent advances only after you approve. Feedback and rollback are recorded in this session.',
-      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'Previous pass', flowCurrentPass: 'This pass', flowHeadline: 'Workflow route', flowKicker: 'Pipeline · Route', flowStatePrev: 'previous pass', flowStateDone: 'done', flowHistoryLabel: 'previous', flowLegendDone: 'Done', flowLegendCurrent: 'Current', flowLegendBranch: 'Abandoned', flowLegendPending: 'Not started', pipeArtifactHint: 'UI artifact — usually belongs to the UI step', flowBranchRow: 'branch', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowChosen: 'selected', flowOptions: 'options', flowHistoryNote: 'read-only; reopening clears downstream records', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeZoom: 'Scale', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
+      pipeActivity: 'What happened', flowAbandoned: 'left behind', flowOpenDetail: 'open the step', flowBack: 'Back to flow', flowPending: 'not started', flowHistory: 'Previous pass', flowCurrentPass: 'This pass', flowHeadline: 'Workflow route', flowKicker: 'Pipeline · Route', flowStatePrev: 'previous pass', flowStateDone: 'done', flowHistoryLabel: 'previous', flowLegendDone: 'Done', flowLegendCurrent: 'Current', flowLegendBranch: 'Abandoned', flowLegendPending: 'Not started', pipeArtifactHint: 'UI artifact — usually belongs to the UI step', flowBranchRow: 'branch', flowRedo: 'Needs redo', flowRedoTag: 'redo', flowHistoryReadonly: 'read-only', flowChosen: 'selected', flowOptions: 'options', flowHistoryNote: 'read-only; reopening clears downstream records', flowOpenPage: 'Open the comparison page', pipeModeRegion: 'Box a region', pipeModeText: 'Point at text', pipeZoom: 'Scale', pipeTextModeHint: 'Region picking is off. Select text in the page: it fills the quote field in the drawer above automatically (copy/paste also works).', pipeQuotePlaceholder: 'Quoted passage (paste what you selected)', pipeQuoteAction: 'Quote this', pipeRegionAction: 'Comment on this area', pipeSelectHint: 'Pick a passage, or drag a box on the design, then write what should change.',
       pipeQuote: 'Selected passage', pipeArtifact: 'artifact', pipeRegion: 'Selected area', pipeResolved: 'resolved', pipeOpenState: 'open', pipeCopyCmd: 'Copy the command template', pipeNoSession: 'This conversation does not use the R&D workflow preset. Open a 研发流程 conversation, or start one with /workflow start <goal>.', pipeCopied: 'Copied', pipeConfirm: 'Roll back',
       pipeNoContent: 'No inline preview (path only)', pipeLoadingPage: 'Loading the comparison page…', pipeComment: 'Your change request', pipeSendComment: 'Send request',
       pipeApproveHint: 'Only this button marks the phase approved.', pipeUnrecorded: 'not recorded yet', pipeRollbackConfirm: 'Roll back to this step? Downstream approvals and records are cleared, and the current branch is kept as abandoned.', pipeFeedbackOpen: 'Resolve the open change requests before confirming this step.', pipeGateMissing: 'Record a gate before confirming this phase.',
@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({
       label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
       flowLabel: '流程进度', flowAria: '研发流程进度', flowGoal: '目标', flowNoGoal: '未设置目标',
       flowPause: '暂停', flowResume: '继续', flowRollback: '回退一步', flowAdvance: '下一步',
-      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowBranchSnapshot: '分支快照', flowBranchReadonly: '只读分支快照', flowSwitchBranch: '切换到此分支', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
+      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowViewOption: '查看', flowChooseOption: '选择此方案', flowDiscussOption: '在此方案上讨论修改', flowBackPhase: '返回阶段', flowArtifactTitle: '方案', flowBranchSnapshot: '分支快照', flowBranchReadonly: '只读分支快照', flowSwitchBranch: '切换到此分支', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
       flowClose: '关闭', flowPhase: '阶段', flowUiHint: '可选设计插件',
       pipeTitle: '流程', pipeOpen: '流程', pipeEmpty: '还没有流程 —— 发 /workflow start <目标> 开始。',
       pipeNoGoal: '未设置目标', pipeApproved: '已确认', pipeRollback: '回退到此步',
@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
       pipeFeedbackPlaceholder: '这一步要怎么改？agent 只会重做这一步，改完等你确认。',
       pipeSend: '提交意见', pipeCancel: '取消', pipeApprove: '确认通过，下一步',
       pipePaused: '已暂停', pipeFootnote: '你确认后流程才会往下走；意见与回退都会记录在本会话里。',
-      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '上一轮路径', flowCurrentPass: '本轮', flowHeadline: '流程路线', flowKicker: 'Pipeline · Route', flowStatePrev: '上一轮', flowStateDone: '已完成', flowHistoryLabel: '上一轮', flowLegendDone: '已完成', flowLegendCurrent: '当前', flowLegendBranch: '已放弃', flowLegendPending: '未开始', pipeArtifactHint: '界面类产物，通常应放在 UI 设计阶段', flowBranchRow: '分支', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '只读；重开时下游记录会清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
+      pipeActivity: '系统记录（实际做了什么）', flowAbandoned: '已放弃的分支', flowOpenDetail: '点击进入这一步', flowBack: '返回流程', flowPending: '未开始', flowHistory: '上一轮路径', flowCurrentPass: '本轮', flowHeadline: '流程路线', flowKicker: 'Pipeline · Route', flowStatePrev: '上一轮', flowStateDone: '已完成', flowHistoryLabel: '上一轮', flowLegendDone: '已完成', flowLegendCurrent: '当前', flowLegendBranch: '已放弃', flowLegendPending: '未开始', pipeArtifactHint: '界面类产物，通常应放在 UI 设计阶段', flowBranchRow: '分支', flowRedo: '需重做', flowRedoTag: '重做', flowHistoryReadonly: '只读', flowChosen: '已选', flowOptions: '套方案', flowHistoryNote: '只读；重开时下游记录会清空', flowOpenPage: '打开对比页面', pipeModeRegion: '框选区域', pipeModeText: '文字定位', pipeZoom: '缩放', pipeTextModeHint: '已切到文字模式：在页面里选中文字，会自动填入上方抽屉的「引用段落」（也支持复制粘贴）。', pipeQuotePlaceholder: '引用段落（粘贴你选中的文字）', pipeQuoteAction: '引用这段', pipeRegionAction: '对这块提意见', pipeSelectHint: '选中一段文字，或在设计稿上框选区域，然后写修改意见。',
       pipeQuote: '选中段落', pipeArtifact: '产物', pipeRegion: '框选区域', pipeResolved: '已解决', pipeOpenState: '待处理', pipeCopyCmd: '复制命令模板', pipeNoSession: '当前会话没有启用「研发流程」预设。请切到研发流程会话，或在新会话里发 /workflow start <目标>。', pipeCopied: '已复制', pipeConfirm: '确认回退',
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
@@ -128,6 +128,7 @@ window.__ModuleLoader__.load({
       const [drag, setDrag] = useState(null)
       const [src, setSrc] = useState('')
       const [ratio, setRatio] = useState('')
+      const [bubble, setBubble] = useState(null)
       const [pageSrc, setPageSrc] = useState('')
       const [pageLoading, setPageLoading] = useState(false)
       const [localMode, setLocalMode] = useState('region')
@@ -196,7 +197,7 @@ window.__ModuleLoader__.load({
         const listener = (event) => {
           if (typeof event.data?.__rdQuote !== 'string') return
           const quote = event.data.__rdQuote.trim()
-          if (quote !== '') onComment({ quote })
+          if (quote !== '') setBubble({ quote, x: 50, y: 12 })
         }
         window.addEventListener('message', listener)
         return () => window.removeEventListener('message', listener)
@@ -208,6 +209,7 @@ window.__ModuleLoader__.load({
           const x = ((event.clientX - rect.left) / rect.width) * 100
           const y = ((event.clientY - rect.top) / rect.height) * 100
           dragRef.current = { rect, x, y }
+          setBubble(null)
           setDrag({ x: pct(x), y: pct(y), w: 0, h: 0 })
         },
         onMouseMove: (event) => {
@@ -227,7 +229,7 @@ window.__ModuleLoader__.load({
             ? start.value
             : { x: pct(start.x - 3), y: pct(start.y - 3), w: 6, h: 6 }
           setDrag(null)
-          onComment({ region: value })
+          setBubble({ region: value, x: value.x + value.w, y: value.y })
         },
       }
       const marks = (notes ?? []).filter(note => note.region !== undefined).map((note, index) => h('div', {
@@ -260,7 +262,12 @@ window.__ModuleLoader__.load({
           inner,
           h('div', { className: 'rd-pipe-region-layer', style: mode === 'text' ? { pointerEvents: 'none' } : undefined, ...dragHandlers }),
           mode === 'text' ? null : marks,
-          mode === 'text' ? null : draw))
+          mode === 'text' ? null : draw,
+          bubble !== null && artifact.kind !== 'text' ? h('button', {
+            type: 'button', className: 'rd-quote-bubble',
+            style: { left: `${bubble.x}%`, top: `${bubble.y}%` },
+            onClick: () => { const pending = bubble; setBubble(null); onComment(pending) },
+          }, `↪ ${bubble.quote ? t('pipeQuoteAction') : t('pipeRegionAction')}`) : null))
 
       if (artifact.kind === 'html') {
         const source = typeof artifact.content === 'string' && artifact.content !== ''
@@ -312,8 +319,20 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'rd-pipe-view' },
           h('div', { className: 'rd-pipe-text', ref: textRef, onMouseUp: () => {
             const quote = selectionQuote(textRef.current)
-            if (quote !== '') onComment({ quote })
-          } }, h('pre', { className: 'rd-pipe-pre' }, artifact.content)))
+            if (quote === '') return
+            const range = window.getSelection?.()?.rangeCount > 0 ? window.getSelection().getRangeAt(0) : null
+            const box = range?.getBoundingClientRect?.()
+            const host = textRef.current?.getBoundingClientRect?.()
+            const x = box && host ? ((box.left + box.width / 2 - host.left) / host.width) * 100 : 50
+            const y = box && host ? ((box.top - host.top) / host.height) * 100 : 8
+            setBubble({ quote, x, y })
+          } },
+          h('pre', { className: 'rd-pipe-pre' }, artifact.content),
+          bubble !== null ? h('button', {
+            type: 'button', className: 'rd-quote-bubble',
+            style: { left: `${bubble.x}%`, top: `${bubble.y}%` },
+            onClick: () => { const pending = bubble; setBubble(null); onComment(pending) },
+          }, `↪ ${t('pipeQuoteAction')}`) : null))
       }
       return h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent'), artifact.path ? ` · ${artifact.path}` : '')
     }
@@ -632,6 +651,34 @@ window.__ModuleLoader__.load({
       if (view.kind === 'flow') {
         return h(FlowView, { flow: { ...flow, sessionId }, t, onOpen: (id, trailIndex) => setView({ kind: 'phase', id, trailIndex }) })
       }
+      if (view.kind === 'artifact') {
+        const pagePhase = phases.find(phase => phase.id === view.phaseId)
+        const pageArtifact = pagePhase?.artifacts?.find(item => item.id === view.artifactId)
+        if (pagePhase === undefined || pageArtifact === undefined) {
+          return h('div', { className: 'rd-doc-shell' }, h('style', null, css), h('div', { className: 'rd-doc' }, h('div', { className: 'rd-doc-body' }, t('pipeNoContent'))))
+        }
+        return h('div', { className: 'rd-doc-shell' },
+          h('style', null, css),
+          h('div', { className: 'rd-doc rd-artpage' },
+            h('div', { className: 'rd-doc-head' },
+              h('button', { type: 'button', className: 'rd-flow-back', onClick: () => setView({ kind: 'phase', id: pagePhase.id, trailIndex: view.trailIndex }) }, `← ${t('flowBackPhase')}`),
+              h('div', { className: 'rd-doc-headmain' },
+                h('div', { className: 'rd-doc-kicker' }, `${t('flowArtifactTitle')} · ${pagePhase.label}`),
+                h('div', { className: 'rd-doc-title' }, pageArtifact.label),
+                h('div', { className: 'rd-doc-sub' }, flow.goal || t('pipeNoGoal'))),
+              h('span', { className: 'rd-doc-status' }, pageArtifact.kind.toUpperCase())),
+            h('div', { className: 'rd-doc-body rd-artpage-body' },
+              h(ArtifactViewer, {
+                artifact: pageArtifact, notes: (pagePhase.feedback ?? []).filter(item => item.artifact === pageArtifact.id).map((item, i) => ({ ...item, index: i + 1 })), t, sessionId, tall: true,
+                draftRegion: draft !== null && draft.phase === pagePhase.id && draft.artifact === pageArtifact.id ? draft.region : null,
+                onComment: (target) => openDraft(pagePhase, { artifact: pageArtifact.id, ...target }),
+              })),
+            h('div', { className: 'rd-doc-foot' },
+              h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: () => setChoices(previous => ({ ...previous, [pagePhase.id]: pageArtifact.id })) }, t('flowChooseOption')),
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(pagePhase, { artifact: pageArtifact.id }) }, t('flowDiscussOption')),
+              h('span', { className: 'rd-doc-foot-space' }),
+              h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'phase', id: pagePhase.id, trailIndex: view.trailIndex }) }, t('flowBackPhase')))))
+      }
       const detailIndex = Math.max(0, phases.findIndex(phase => phase.id === view.id))
       const basePhase = phases[detailIndex] ?? phases[current]
       const explicitEntry = typeof view.trailIndex === 'number' ? (flow.trail ?? [])[view.trailIndex] : undefined
@@ -672,6 +719,23 @@ window.__ModuleLoader__.load({
           detailArtifacts.length > 0
             ? h('section', { className: 'rd-doc-sec' },
               h('div', { className: 'rd-doc-label' }, t('flowArtifacts')),
+              detailArtifacts.length > 1
+                ? h('div', { className: 'rd-doc-gallery' }, detailArtifacts.map((artifact, i) => h('article', {
+                  key: artifact.id,
+                  className: `rd-doc-galcard${detailChosen?.id === artifact.id ? ' is-on' : ''}`,
+                },
+                h('header', { className: 'rd-doc-galhead' },
+                  h('b', null, String.fromCharCode(65 + i)),
+                  h('span', null, artifact.label),
+                  detailChosen?.id === artifact.id ? h('em', null, t('flowChosen')) : null),
+                h('div', { className: 'rd-doc-galthumb' },
+                  artifact.kind === 'html' && typeof artifact.content === 'string'
+                    ? h('iframe', { sandbox: '', srcDoc: artifact.content, title: artifact.label })
+                    : h('div', { className: 'rd-doc-galph' }, artifact.kind.toUpperCase())),
+                h('div', { className: 'rd-doc-galactions' },
+                  h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'artifact', phaseId: detailPhase.id, artifactId: artifact.id, trailIndex: view.trailIndex }) }, t('flowViewOption')),
+                  h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: () => setChoices(previous => ({ ...previous, [detailPhase.id]: artifact.id })) }, t('flowChooseOption'))))))
+                : h(React.Fragment, null,
               h('div', { className: 'rd-doc-tabs' }, detailArtifacts.map((artifact, i) => h('button', {
                 key: artifact.id, type: 'button',
                 className: `rd-doc-tab${(detailChosen?.id === artifact.id) ? ' is-on' : ''}`,
@@ -708,7 +772,7 @@ window.__ModuleLoader__.load({
                     draftRegion: draft !== null && draft.phase === detailPhase.id && draft.artifact === detailChosen.id ? draft.region : null,
                     onComment: (target) => openDraft(detailPhase, { artifact: detailChosen.id, ...target }),
                   })
-                  : h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent'))),
+                  : h('div', { className: 'rd-pipe-artifact-empty' }, t('pipeNoContent')))),
               null)
             : null,
           openFeedback.length > 0
@@ -1372,6 +1436,27 @@ window.__ModuleLoader__.load({
       .rd-doc-canvasbar .rd-doc-canvasbar-right{display:none}
 
       .rd-doc .rd-pipe-openpage{display:none}
+
+      .rd-pipe-view{position:relative}
+      .rd-quote-bubble{position:absolute;z-index:6;transform:translate(-50%,-115%);display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border:1px solid #dbe3ef;border-radius:999px;background:#fff;color:#2563eb;font-family:inherit;font-size:11px;font-weight:600;box-shadow:0 6px 18px rgba(20,40,80,.18);cursor:pointer;white-space:nowrap}
+      .rd-quote-bubble:hover{background:#f8fbff}
+
+      .rd-doc-gallery{display:grid;grid-template-columns:1fr;gap:10px}
+      .rd-doc-galcard{border:1px solid #e8ecf3;border-radius:12px;padding:10px;background:#fff}
+      .rd-doc-galcard.is-on{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb;background:#f8fbff}
+      .rd-doc-galhead{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+      .rd-doc-galhead b{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#2563eb;color:#fff;font-size:10px}
+      .rd-doc-galhead em{margin-left:auto;font-style:normal;font-size:10px;color:#2563eb;font-weight:600}
+      .rd-doc-galthumb{margin-top:8px;height:96px;border:1px solid #eef1f6;border-radius:8px;overflow:hidden;background:#f8fafc;display:grid;place-items:center}
+      .rd-doc-galthumb iframe{width:100%;height:100%;border:0;pointer-events:none;background:#fff}
+      .rd-doc-galph{font-size:11px;color:#8a93a6;letter-spacing:.12em}
+      .rd-doc-galactions{display:flex;gap:6px;margin-top:8px}
+      .rd-artpage-body{padding:14px 20px}
+      .rd-artpage .rd-pipe-view{height:100%}
+
+      .rd-flow .rd-flow-node{height:auto;min-height:58px;align-items:center}
+      .rd-flow .rd-flow-node-meta{white-space:normal;line-height:16px;overflow:visible;text-overflow:clip}
+      .rd-flow .rd-flow-node.is-current{height:auto}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}

@@ -205,6 +205,22 @@ test('pipeline tool owns a distinct name and the registry contracts', () => {
   assert.match(command.input.hint, /rollback/u)
 })
 
+test('every phase can be confirmed once a gate is recorded', () => {
+  const { projections } = mountPipeline()
+  const unit = projections[0]
+  let state = unit.apply(null, toolCall({ action: 'start', goal: 'Full run' }))
+  for (const id of ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver']) {
+    state = unit.apply(state, toolCall({ action: 'update', phase: id, gate: `${id} gate`, summary: `${id} summary` }))
+  }
+  for (let step = 0; step < 7; step += 1) {
+    const id = ['goal', 'contract', 'ui', 'build', 'test', 'accept', 'deliver'][step]
+    state = unit.apply(state, commandRun(` advance ${id}`))
+    assert.equal(state.current, step + 1 < 7 ? step + 1 : 6, `advance from ${id}`)
+    if (step < 6) assert.equal(state.phases[step].approved, true, `${id} is approved before the move`)
+  }
+  assert.deepEqual(state.phases.map(phase => phase.approved), [true, true, true, true, true, true, false])
+})
+
 test('rollback keeps a branch snapshot and switch restores it', () => {
   const { projections } = mountPipeline()
   const unit = projections[0]
