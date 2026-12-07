@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({
       label: '流程', aria: '研发流程强度', light: '轻量', standard: '标准', deep: '深度', error: '切换失败',
       flowLabel: '流程进度', flowAria: '研发流程进度', flowGoal: '目标', flowNoGoal: '未设置目标',
       flowPause: '暂停', flowResume: '继续', flowRollback: '回退一步', flowAdvance: '下一步',
-      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowConfirm: '确认通过', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
+      flowCurrent: '当前', flowCurrentMeta: '等待你确认', flowAbandonedMeta: '回退时放弃，仅作记录', flowCurrentLabel: '当前', flowRound: '第', flowContinue: '继续', flowArtifacts: '产物', flowRoundSuffix: '轮', flowBranchLine: '分支 · 回退时放弃', flowCanvasTools: '框选 · 文字 · 100%', flowBarRegion: '框选', flowBarText: '文字', flowConfirm: '确认通过', flowAbandonedShort: '已放弃', flowOpenDetailShort: '点击进入', flowCheckpoint: '检查点', flowNotStarted: '流程尚未开始',
       flowClose: '关闭', flowPhase: '阶段', flowUiHint: '可选设计插件',
       pipeTitle: '流程', pipeOpen: '流程', pipeEmpty: '还没有流程 —— 发 /workflow start <目标> 开始。',
       pipeNoGoal: '未设置目标', pipeApproved: '已确认', pipeRollback: '回退到此步',
@@ -463,8 +463,9 @@ window.__ModuleLoader__.load({
       const [rollbackTarget, setRollbackTarget] = useState(null)
       const [choices, setChoices] = useState({})
       const [docMode, setDocMode] = useState('region')
+      const [docMenu, setDocMenu] = useState(false)
       const [docZoom, setDocZoom] = useState(100)
-      useEffect(() => { setDocMode('region'); setDocZoom(100) }, [view.kind === 'detail' ? view.id : null])
+      useEffect(() => { setDocMode('region'); setDocZoom(100); setDocMenu(false) }, [view.kind === 'detail' ? view.id : null])
       useEffect(() => { setView({ kind: 'flow' }); setChoices({}); setDraft(null) }, [sessionId])
       const position = flowPosition(flow)
       if (!position) {
@@ -676,12 +677,18 @@ window.__ModuleLoader__.load({
                   ? h('div', { className: 'rd-doc-canvasbar' },
                     h('b', null, String.fromCharCode(65 + Math.max(0, detailArtifacts.findIndex(item => item.id === detailChosen.id)))),
                     h('span', null, detailChosen.label),
-                    detailChosen.kind === 'html'
-                      ? h('div', { className: 'rd-doc-canvasbar-controls' },
-                        h('button', { type: 'button', className: `rd-pipe-btn${docMode === 'region' ? ' primary' : ''}`, onClick: () => setDocMode('region') }, t('pipeModeRegion')),
-                        h('button', { type: 'button', className: `rd-pipe-btn${docMode === 'text' ? ' primary' : ''}`, onClick: () => setDocMode('text') }, t('pipeModeText')),
-                        [75, 100, 125].map(level => h('button', { key: level, type: 'button', className: `rd-pipe-btn${docZoom === level ? ' primary' : ''}`, onClick: () => setDocZoom(level) }, `${level}%`)))
-                      : h('span', { className: 'rd-doc-canvasbar-right' }, t('flowCanvasTools')))
+                    h('span', { className: 'rd-doc-canvasbar-static' },
+                      `${t('flowBarRegion')} · ${t('flowBarText')} · `,
+                      h('span', { className: 'rd-doc-canvasbar-pct' }, `${docZoom}%`)),
+                    h('button', { type: 'button', className: 'rd-doc-canvasbar-more', 'aria-label': t('flowOptions'), onClick: () => setDocMenu(open => !open) }, '⋯'),
+                    docMenu
+                      ? h('div', { className: 'rd-doc-canvasmenu' },
+                        h('div', { className: 'rd-doc-canvasmenu-row' },
+                          h('button', { type: 'button', className: `rd-pipe-btn${docMode === 'region' ? ' primary' : ''}`, onClick: () => setDocMode('region') }, t('pipeModeRegion')),
+                          h('button', { type: 'button', className: `rd-pipe-btn${docMode === 'text' ? ' primary' : ''}`, onClick: () => setDocMode('text') }, t('pipeModeText'))),
+                        h('div', { className: 'rd-doc-canvasmenu-row' },
+                          [75, 100, 125].map(level => h('button', { key: level, type: 'button', className: `rd-pipe-btn${docZoom === level ? ' primary' : ''}`, onClick: () => setDocZoom(level) }, `${level}%`))))
+                      : null)
                   : null,
                 detailChosen
                   ? h(ArtifactViewer, {
@@ -1306,10 +1313,10 @@ window.__ModuleLoader__.load({
       .rd-flow .rd-graph{padding:14px 22px 14px}
       .rd-flow .rd-graph::before{left:38px}
       .rd-flow .rd-flow-node{min-height:58px;margin-left:36px;margin-bottom:10px;padding:10px 12px}
-      .rd-flow .rd-flow-node-dot{left:-29px;width:16px;height:16px;border-width:4px}
-      .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{width:16px;height:16px;left:-30px;border-width:4px}
+      .rd-flow .rd-flow-node-dot{left:-29px;width:12px;height:12px;border-width:4px}
+      .rd-flow .rd-flow-node.is-current .rd-flow-node-dot{width:12px;height:12px;left:-29px;border-width:4px}
       .rd-flow .rd-flow-node.is-abandoned{margin-left:36px;padding:10px 12px}
-      .rd-flow .rd-flow-node.is-abandoned .rd-flow-node-dot{left:-26px;width:14px;height:14px;border-width:2px}
+      .rd-flow .rd-flow-node.is-abandoned .rd-flow-node-dot{left:-28px;width:14px;height:14px;border-width:2px}
       .rd-flow .rd-flow-node.is-redo,.rd-flow .rd-flow-node.is-pending{padding:10px 12px}
       .rd-flow .rd-flow-node.is-pending{opacity:.62}
       .rd-flow .rd-flow-node.is-pending:last-child{opacity:.45}
@@ -1335,6 +1342,18 @@ window.__ModuleLoader__.load({
       .rd-doc .rd-pipe-view .rd-pipe-frame{height:150px}
       .rd-doc .rd-pipe-view .rd-pipe-frame-inner{height:100%;width:100%}
       .rd-doc-foot{border-radius:0 0 18px 18px}
+
+      .rd-doc-canvasbar{position:relative;display:flex;align-items:center;gap:8px;height:30px;padding:0 34px 0 10px;box-sizing:border-box;background:#f8fafc;border:1px solid #e8ecf3;border-bottom:1px solid #eef1f6;border-radius:12px 12px 0 0;font-size:11px;color:#5a6478}
+      .rd-doc-canvasbar-static{flex:0 0 auto;width:max-content;min-width:max-content;white-space:nowrap;margin-left:auto;font-size:11px;color:#8a93a6}
+      .rd-doc-canvasbar-pct{color:#2563eb}
+      
+      .rd-doc-canvasbar-more{position:absolute;right:8px;top:4px;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#8a93a6;font-size:14px;line-height:1;cursor:pointer}
+      .rd-doc-canvasbar-more:hover{background:#eef1f6}
+      .rd-doc-canvasmenu{position:absolute;right:8px;top:30px;z-index:8;min-width:190px;padding:8px;border:1px solid #e8ecf3;border-radius:10px;background:#fff;box-shadow:0 12px 30px rgba(20,30,55,.14)}
+      .rd-doc-canvasmenu-row{display:flex;gap:6px;margin-top:6px}
+      .rd-doc-canvasmenu-row:first-child{margin-top:0}
+      .rd-doc-canvasmenu .rd-pipe-btn{height:24px;padding:0 8px;border-radius:6px;font-size:11px}
+      .rd-doc-canvasbar .rd-doc-canvasbar-right{display:none}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
