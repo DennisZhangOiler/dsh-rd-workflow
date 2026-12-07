@@ -46,7 +46,7 @@ GitHub Packages 需要先配置 `@denniszhangoiler:registry` 和认证；target 
 
 ## Notes
 
-- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.17`（先于主包发布）。
+- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.18`（先于主包发布）。
 - `/workflow` 与 `pipeline` 工具共用同一状态；不需要第三种记录方式。
 - 管线状态不写入私有事件类型，卸载后会话仍可重新打开。
 - 不修改 profile 默认预设，不删除会话历史。
