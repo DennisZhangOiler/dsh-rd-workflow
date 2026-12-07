@@ -39,8 +39,8 @@ window.__ModuleLoader__.load({
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
     }
-    Object.assign(EN, {"flowAbandonedShort": "abandoned", "flowArtifactTitle": "Option", "flowArtifacts": "Artifacts", "flowBackOption": "Back to option", "flowBackPhase": "Back to step", "flowBarRegion": "Box", "flowBarText": "Text", "flowBranchLine": "Branch · abandoned on rollback", "flowBranchReadonly": "read-only branch snapshot", "flowBranchRows": "history branches", "flowBranchSnapshot": "branch snapshot", "flowChooseOption": "Choose this option", "flowClosedHint": "Simple follow-ups can be done directly; start a workflow only for multi-phase work.", "flowClosedTitle": "Workflow complete", "flowCompare": "compare", "flowCompareHint": "Click a column to compare, choose, or start a discussion", "flowConfirm": "Confirm", "flowContinue": "Continue", "flowCurrentLabel": "Current", "flowCurrentMeta": "waiting for your confirmation", "flowDiscussOption": "Discuss changes", "flowDiscussion": "Discussion", "flowFinished": "finished", "flowFinishedLabel": "Pipeline complete", "flowHandoff": "Handoff summary", "flowOpenBig": "Big screen", "flowOpenDetailShort": "enter", "flowRound": "round", "flowRoundSuffix": "", "flowStartNew": "Start a new goal", "flowSwitchBranch": "Switch to this branch", "flowThreadEmpty": "No messages yet. Describe the change you want.", "flowThreadHint": "Keep talking until the change is clear", "flowThreadPlaceholder": "Write another message…", "flowThreadSend": "Send", "flowViewOption": "View", "flowViewportDesktop": "Desktop 1440", "flowViewportMobile": "Mobile 390", "flowViewportTablet": "Tablet 768", "flowYou": "you"})
-    Object.assign(ZH, {"flowAbandonedShort": "已放弃", "flowArtifactTitle": "方案", "flowArtifacts": "产物", "flowBackOption": "返回方案", "flowBackPhase": "返回阶段", "flowBarRegion": "框选", "flowBarText": "文字", "flowBranchLine": "分支 · 回退时放弃", "flowBranchReadonly": "只读分支快照", "flowBranchRows": "历史分支", "flowBranchSnapshot": "分支快照", "flowChooseOption": "选择此方案", "flowClosedHint": "简单改动可直接做，多阶段工作再开启新流程。", "flowClosedTitle": "流程已完成", "flowCompare": "并排对比", "flowCompareHint": "点击一列进行对比、选择或讨论", "flowConfirm": "确认通过", "flowContinue": "继续", "flowCurrentLabel": "当前", "flowCurrentMeta": "等待你确认", "flowDiscussOption": "在此方案上讨论修改", "flowDiscussion": "讨论", "flowFinished": "已完成", "flowFinishedLabel": "流程已完成", "flowHandoff": "交接摘要", "flowOpenBig": "大屏查看", "flowOpenDetailShort": "点击进入", "flowRound": "第", "flowRoundSuffix": "轮", "flowStartNew": "开始新目标", "flowSwitchBranch": "切换到此分支", "flowThreadEmpty": "还没有消息，先描述你要改什么。", "flowThreadHint": "可以多轮讨论，直到修改意见明确", "flowThreadPlaceholder": "继续补充你的想法…", "flowThreadSend": "发送", "flowViewOption": "查看", "flowViewportDesktop": "桌面 1440", "flowViewportMobile": "手机 390", "flowViewportTablet": "平板 768", "flowYou": "我"})
+    Object.assign(EN, {"flowAbandonedShort": "abandoned", "flowArtifactTitle": "Option", "flowArtifacts": "Artifacts", "flowBackOption": "Back to option", "flowBackPhase": "Back to step", "flowBarRegion": "Box", "flowBarText": "Text", "flowBranchLine": "Branch · abandoned on rollback", "flowBranchReadonly": "read-only branch snapshot", "flowBranchRows": "history branches", "flowBranchSnapshot": "branch snapshot", "flowChooseOption": "Choose this option", "flowClosedHint": "Simple follow-ups can be done directly; start a workflow only for multi-phase work.", "flowClosedTitle": "Workflow complete", "flowCompare": "compare", "flowCompareHint": "Click a column to compare, choose, or start a discussion", "flowConfirm": "Confirm", "flowContinue": "Continue", "flowCurrentLabel": "Current", "flowCurrentMeta": "waiting for your confirmation", "flowDiscussOption": "Discuss changes", "flowDiscussion": "Discussion", "flowFinished": "finished", "flowFinishedLabel": "Pipeline complete", "flowHandoff": "Handoff summary", "flowOpenBig": "Big screen", "flowOpenDetailShort": "enter", "flowRound": "round", "flowRoundSuffix": "", "flowStartNew": "Start a new goal", "flowSwitchBranch": "Switch to this branch", "flowThreadEmpty": "No messages yet. Describe the change you want.", "flowThreadHint": "Keep talking until the change is clear", "flowThreadPlaceholder": "Write another message…", "flowThreadSend": "Send", "flowViewOption": "View", "flowViewHistory": "View history", "flowViewportDesktop": "Desktop 1440", "flowViewportMobile": "Mobile 390", "flowViewportTablet": "Tablet 768", "flowYou": "you"})
+    Object.assign(ZH, {"flowAbandonedShort": "已放弃", "flowArtifactTitle": "方案", "flowArtifacts": "产物", "flowBackOption": "返回方案", "flowBackPhase": "返回阶段", "flowBarRegion": "框选", "flowBarText": "文字", "flowBranchLine": "分支 · 回退时放弃", "flowBranchReadonly": "只读分支快照", "flowBranchRows": "历史分支", "flowBranchSnapshot": "分支快照", "flowChooseOption": "选择此方案", "flowClosedHint": "简单改动可直接做，多阶段工作再开启新流程。", "flowClosedTitle": "流程已完成", "flowCompare": "并排对比", "flowCompareHint": "点击一列进行对比、选择或讨论", "flowConfirm": "确认通过", "flowContinue": "继续", "flowCurrentLabel": "当前", "flowCurrentMeta": "等待你确认", "flowDiscussOption": "在此方案上讨论修改", "flowDiscussion": "讨论", "flowFinished": "已完成", "flowFinishedLabel": "流程已完成", "flowHandoff": "交接摘要", "flowOpenBig": "大屏查看", "flowOpenDetailShort": "点击进入", "flowRound": "第", "flowRoundSuffix": "轮", "flowStartNew": "开始新目标", "flowSwitchBranch": "切换到此分支", "flowThreadEmpty": "还没有消息，先描述你要改什么。", "flowThreadHint": "可以多轮讨论，直到修改意见明确", "flowThreadPlaceholder": "继续补充你的想法…", "flowThreadSend": "发送", "flowViewOption": "查看", "flowViewHistory": "查看历史", "flowViewportDesktop": "桌面 1440", "flowViewportMobile": "手机 390", "flowViewportTablet": "平板 768", "flowYou": "我"})
     const COPY = {
       zh: ZH, en: EN, ja: EN, es: EN, fr: EN, de: EN, ru: EN, pt: EN,
     }
@@ -389,6 +389,7 @@ window.__ModuleLoader__.load({
 
 /** Flow chart page: only where the pipeline stands, with branches left behind. */
     function FlowView({ flow, t, onOpen }) {
+      const [showHistory, setShowHistory] = useState(false)
       const position = flowPosition(flow)
       const trail = flow.trail ?? [{ phase: flow.phases[position?.current ?? 0]?.id, status: 'current' }]
       const lastAbandoned = trail.reduce((found, entry, index) => (entry.status === 'abandoned' ? index : found), -1)
@@ -483,7 +484,17 @@ window.__ModuleLoader__.load({
             h('div', { className: 'rd-closed-body' },
               h('div', { className: 'rd-doc-label' }, t('flowHandoff')),
               h('pre', { className: 'rd-closed-handoff' }, flow.handoff || t('pipeUnrecorded')),
-              h('div', { className: 'rd-closed-meta' }, `${labelOf(flow.phases[position.current]?.id)} · ${(flow.trail ?? []).filter(entry => entry.status === 'abandoned').length} ${t('flowBranchRows')}`)),
+              h('div', { className: 'rd-closed-meta' }, `${labelOf(flow.phases[position.current]?.id)} · ${(flow.trail ?? []).filter(entry => entry.status === 'abandoned').length} ${t('flowBranchRows')}`),
+              h('button', { type: 'button', className: 'rd-pipe-btn rd-closed-history', onClick: () => setShowHistory(value => !value) }, showHistory ? t('flowClose') : t('flowViewHistory')),
+              showHistory
+                ? h('div', { className: 'rd-closed-list' },
+                  (flow.phases ?? []).map(phase => h('div', { key: phase.id, className: 'rd-closed-row' },
+                    h('span', null, phase.label),
+                    h('em', null, phase.approved === true ? t('pipeApproved') : phase.status))),
+                  (flow.trail ?? []).filter(entry => entry.status === 'abandoned').length > 0
+                    ? h('div', { className: 'rd-closed-branches' }, t('flowBranchRows'), `：`, (flow.trail ?? []).filter(entry => entry.status === 'abandoned').map(entry => labelOf(entry.phase)).join('、'))
+                    : null)
+                : null),
             h('div', { className: 'rd-flow-foot' },
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => { try { void navigator.clipboard?.writeText('/workflow start ') } catch (error) { console.error('rd-workflow: clipboard unavailable', error) } } }, t('flowStartNew')),
               h('span', { className: 'rd-flow-foot-label' }, t('flowClosedHint')))))
@@ -739,7 +750,11 @@ window.__ModuleLoader__.load({
             phase: phases.find(p => p.id === overlay.phaseId) ?? phases[current],
             artifacts: (phases.find(p => p.id === overlay.phaseId) ?? phases[current]).artifacts ?? [],
             chosenId: (phases.find(p => p.id === overlay.phaseId) ?? phases[current]).chosen,
-            onChoose: (artifactId) => { setChoices(previous => ({ ...previous, [overlay.phaseId]: artifactId })); setOverlay(null) },
+            onChoose: (artifactId) => {
+              setChoices(previous => ({ ...previous, [overlay.phaseId]: artifactId }))
+              if (flow.closed !== true && phases[current]?.id === overlay.phaseId) act(ctxRef, sessionId, `/workflow choose ${overlay.phaseId} ${artifactId}`)
+              setOverlay(null)
+            },
             onClose: () => setOverlay(null),
             onDiscuss: (target) => { const pid = overlay.phaseId; setOverlay(null); openDraft(phases.find(p => p.id === pid) ?? detailPhase, target) },
             t, sessionId,
@@ -826,7 +841,11 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setView({ kind: 'phase', id: pagePhase.id, trailIndex: view.trailIndex }) }, t('flowBackPhase'))))),
           overlay !== null ? h(OptionOverlay, {
             phase: pagePhase, artifacts: pagePhase.artifacts, chosenId: pagePhase.chosen,
-            onChoose: (artifactId) => { setChoices(previous => ({ ...previous, [pagePhase.id]: artifactId })); setOverlay(null) },
+            onChoose: (artifactId) => {
+              setChoices(previous => ({ ...previous, [pagePhase.id]: artifactId }))
+              if (flow.closed !== true && pagePhase.id === phases[current]?.id) act(ctxRef, sessionId, `/workflow choose ${pagePhase.id} ${artifactId}`)
+              setOverlay(null)
+            },
             onClose: () => setOverlay(null),
             onDiscuss: (target) => goDiscussion(pagePhase, target.artifactId ?? target.artifact, target),
             t, sessionId, notes: [],
@@ -867,7 +886,11 @@ window.__ModuleLoader__.load({
         h('div', { className: 'rd-doc-body' },
           overlay !== null ? h(OptionOverlay, {
             phase: detailPhase, artifacts: detailArtifacts, chosenId: detailChosen?.id,
-            onChoose: (artifactId) => { setChoices(previous => ({ ...previous, [detailPhase.id]: artifactId })); setOverlay(null) },
+            onChoose: (artifactId) => {
+              setChoices(previous => ({ ...previous, [detailPhase.id]: artifactId }))
+              if (flow.closed !== true && detailPhase.id === phases[current]?.id) act(ctxRef, sessionId, `/workflow choose ${detailPhase.id} ${artifactId}`)
+              setOverlay(null)
+            },
             onClose: () => setOverlay(null),
             onDiscuss: (target) => goDiscussion(detailPhase, target.artifactId ?? target.artifact, target),
             t, sessionId, notes: [],
@@ -1661,7 +1684,7 @@ window.__ModuleLoader__.load({
       .rd-cmp-viewport{height:28px;padding:0 10px;border:1px solid #e8ecf3;border-radius:8px;background:#fff;color:#5a6478;font-family:inherit;font-size:11px;cursor:pointer}
       .rd-cmp-viewport.is-on{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb;color:#2563eb;font-weight:600}
       .rd-cmp-grid{display:flex;gap:14px;min-height:100%;align-items:flex-start}
-      .rd-cmp-col{flex:0 0 clamp(290px,32vw,520px);display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #e8ecf3;border-radius:14px;background:#fff;cursor:pointer}
+      .rd-cmp-col{flex:0 0 clamp(290px,32vw,520px);min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #e8ecf3;border-radius:14px;background:#fff;cursor:pointer}
       .rd-cmp-col.is-on{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb}
       .rd-cmp-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
       .rd-cmp-head b{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#2563eb;color:#fff;font-size:10px}
@@ -1687,6 +1710,12 @@ window.__ModuleLoader__.load({
 
       .rd-cmp-grid.is-mobile{flex-direction:column;align-items:stretch}
       .rd-cmp-grid.is-mobile .rd-cmp-col{flex:1 1 auto;width:100%}
+
+      .rd-closed-history{margin-top:4px;align-self:flex-start}
+      .rd-closed-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+      .rd-closed-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#3d4658;padding:6px 8px;border:1px solid #eef1f6;border-radius:8px}
+      .rd-closed-row em{font-style:normal;color:#8a93a6;font-size:11px}
+      .rd-closed-branches{font-size:11px;color:#8a93a6;margin-top:6px}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}

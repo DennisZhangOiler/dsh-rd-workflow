@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+/**
+ * Browser E2E for the new UI features. Requires an ISOLATED instance:
+ *   DSH_TEST_URL=http://127.0.0.1:3097/?token=... node test/e2e-ui.mjs
+ * Sessions used:
+ *   UI_SESSION_TITLE   default 「评审2 · UI 方案与讨论」 (UI step current, 3 options)
+ *   CLOSED_SESSION_TITLE default 「Dogfood · 番茄钟」 (closed workflow)
+ */
+import { spawn } from 'node:child_process'
+
+const base = process.env.DSH_TEST_URL ?? 'http://127.0.0.1:3097/'
+if (!/^http:\/\/127\.0\.0\.1:(3097|3\d{3})\//u.test(base)) throw new Error('refusing non-isolated instance')
+const token = new URL(base).searchParams.get('token') ?? ''
+const origin = new URL(base).origin
+const uiTitle = process.env.UI_SESSION_TITLE ?? '评审2 · UI 方案与讨论'
+const closedTitle = process.env.CLOSED_SESSION_TITLE ?? 'Dogfood · 番茄钟'
+const login = await fetch(`${origin}/?token=${token}`, { redirect: 'manual' })
+const cookie = (login.headers.getSetCookie?.() ?? [login.headers.get('set-cookie')])[0]?.split(';')[0] ?? ''
+const rpc = async (method, args) => {
+  const res = await fetch(`${origin}/api/${method}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie },
+    body: JSON.stringify({ type: 'client-request', rpcId: crypto.randomUUID(), method, payload: { args } }),
+  })
+  const text = await res.text()
+  try { return JSON.parse(text)?.result } catch { return text }
+}
+const sessionState = async (title) => {
+  const list = await rpc('session/list', { _request: {} })
+  for (const row of list?.value?.items ?? []) {
+    const p = await rpc('session/projections', { request: { sessionId: row.sessionId } })
+    if (p?.value?.values?.title === title) return { sid: row.sessionId, wf: p?.value?.values?.rdWorkflow }
+  }
+  return null
+}
+
+const chromeBin = process.env.CHROME_BIN ?? 'google-chrome'
+const chrome = spawn(chromeBin, ['--headless=new', '--window-size=1440,900', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=9281', `--user-data-dir=${process.cwd()}/.e2e-ui-profile`, '--no-first-run', 'about:blank'], { stdio: 'ignore' })
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+let failures = 0
+const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`); if (!ok) failures += 1 }
+try {
+  for (let i = 0; i < 40; i += 1) { try { await (await fetch('http://127.0.0.1:9281/json/version')).json(); break } catch { await sleep(250) } }
+  const page = await (await fetch(`http://127.0.0.1:9281/json/new?${encodeURIComponent(`${origin}/?token=${token}`)}`, { method: 'PUT' })).json()
+  const ws = new WebSocket(page.webSocketDebuggerUrl)
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject })
+  let id = 0
+  const pending = new Map()
+  const exceptions = []
+  ws.onmessage = (event) => {
+    const message = JSON.parse(event.data)
+    if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id) }
+    if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params.exceptionDetails?.text ?? 'exception')
+  }
+  const call = (method, params = {}) => new Promise(resolve => { const mid = ++id; pending.set(mid, resolve); ws.send(JSON.stringify({ id: mid, method, params })) })
+  await call('Runtime.enable')
+  const ev = async (expression) => (await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }))?.result?.result?.value
+  await sleep(12000)
+  await ev(`(()=>{const el=[...document.querySelectorAll('button,div,span')].find(n=>/展开其余/.test(n.textContent||'')&&(n.textContent||'').length<30);if(el)el.click();return true})()`)
+  await sleep(600)
+  const openSession = async (title) => {
+    const opened = await ev(`(()=>{const e=[...document.querySelectorAll('[class*="sessionRow"]')].find(x=>(x.innerText||'').includes(${JSON.stringify(title)}));if(!e)return false;e.click();return true})()`)
+    await sleep(2200)
+    return opened
+  }
+  const openFlow = async () => {
+    await ev(`(()=>{const c=document.querySelector('.rd-flow-chip')||document.querySelector('.rd-pipe-open');if(c)c.click();return true})()`)
+    await sleep(1600)
+  }
+
+  // 1) UI step opens the full-screen comparison automatically
+  check('opens UI session', await openSession(uiTitle))
+  await openFlow()
+  await ev(`(()=>{const n=document.querySelector('.rd-flow-node.is-current');if(n)n.click();return true})()`)
+  await sleep(1800)
+  const overlay = await ev(`(()=>{const o=document.querySelector('.rd-overlay');if(!o)return null;const r=o.getBoundingClientRect();return {w:r.width,h:r.height,cols:document.querySelectorAll('.rd-cmp-col').length,widths:[...document.querySelectorAll('.rd-cmp-col')].map(c=>Math.round(c.getBoundingClientRect().width))}})()`)
+  check('UI step auto-opens full-screen compare', overlay !== null && overlay.w >= 1200, JSON.stringify(overlay))
+  check('options are side by side', overlay !== null && overlay.cols >= 2 && overlay.widths.filter(w => w < overlay.w * 0.6).length >= 2, JSON.stringify(overlay?.widths))
+
+  // 2) viewport matrix + mobile single column
+  await ev(`(()=>{const b=[...document.querySelectorAll('.rd-cmp-viewport')].find(x=>/手机|Mobile/.test(x.innerText||''));if(b)b.click();return true})()`)
+  await sleep(400)
+  const direction = await ev(`getComputedStyle(document.querySelector('.rd-cmp-grid')).flexDirection`)
+  check('mobile viewport stacks options', direction === 'column', direction)
+
+  // 3) choosing B persists to the projection
+  const before = await sessionState(uiTitle)
+  const target = before?.wf?.phases?.[2]?.artifacts?.[1]
+  await ev(`(()=>{const col=document.querySelectorAll('.rd-cmp-col')[1];if(!col)return false;const b=[...col.querySelectorAll('button')].find(x=>/选择此方案|Choose this option/.test(x.innerText||''));if(b)b.click();return true})()`)
+  await sleep(1800)
+  const after = await sessionState(uiTitle)
+  check('choice is persisted to the projection', target !== undefined && after?.wf?.phases?.[2]?.chosen === target.id, `${after?.wf?.phases?.[2]?.chosen} vs ${target?.id}`)
+
+  // 4) closed workflow shows handoff + history
+  check('opens closed session', await openSession(closedTitle))
+  await openFlow()
+  const closed = await ev(`({closed:document.querySelectorAll('.rd-closed').length,handoff:document.querySelectorAll('.rd-closed-handoff').length})`)
+  check('closed workflow shows the handoff', closed.closed > 0 && closed.handoff > 0, JSON.stringify(closed))
+  console.log('closed buttons:', await ev(`[...document.querySelectorAll('.rd-closed button')].map(b=>b.innerText)`))
+  await ev(`(()=>{const b=[...document.querySelectorAll('.rd-closed button')].find(x=>/查看历史|View history/.test(x.innerText||''));if(b)b.click();return true})()`)
+  await sleep(400)
+  const rows = await ev(`document.querySelectorAll('.rd-closed-row').length`)
+  check('closed workflow exposes the route history', rows > 0, `rows=${rows}`)
+  check('no uncaught page exceptions', exceptions.length === 0, JSON.stringify(exceptions.slice(0, 3)))
+  ws.close()
+} finally {
+  chrome.kill('SIGKILL')
+}
+console.log(failures === 0 ? '\nUI E2E PASS' : `\nUI E2E FAIL (${failures})`)
+process.exit(failures === 0 ? 0 : 1)
