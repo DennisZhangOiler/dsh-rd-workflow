@@ -136,6 +136,7 @@ window.__ModuleLoader__.load({
       const [frameReady, setFrameReady] = useState(false)
       const [frameError, setFrameError] = useState(false)
       const [frameKey, setFrameKey] = useState(0)
+      const [reloadKey, setReloadKey] = useState(0)
       const [localMode, setLocalMode] = useState(initialMode)
       const [localZoom, setLocalZoom] = useState(100)
       const mode = controlledMode ?? localMode
@@ -174,7 +175,7 @@ window.__ModuleLoader__.load({
           setSrc(url)
         }).catch((error) => { console.error('rd-workflow: image read failed', error) })
         return () => { active = false; if (url !== '') URL.revokeObjectURL(url) }
-      }, [artifact.id, artifact.kind, artifact.path, artifact.content, sessionId])
+      }, [artifact.id, artifact.kind, artifact.path, artifact.content, sessionId, reloadKey])
 
       useEffect(() => {
         if (artifact.kind !== 'html') return undefined
@@ -188,7 +189,7 @@ window.__ModuleLoader__.load({
         let url = ''
         setPageLoading(true)
         void remote.readBytes(sessionId, artifact.path, {}).then((result) => {
-          if (result?.ok === false) { console.error('rd-workflow: artifact read failed', result.error); return }
+          if (result?.ok === false) { console.error('rd-workflow: artifact read failed', result.error); setFrameError(true); return }
           const data = result?.value?.data ?? result?.data
           if (!active || !(data instanceof Uint8Array)) return
           const html = withQuoteBridge(new TextDecoder('utf-8').decode(data))
@@ -283,6 +284,12 @@ window.__ModuleLoader__.load({
           ? { srcDoc: withQuoteBridge(artifact.content) }
           : pageSrc !== '' ? { src: pageSrc } : null
         if (source === null) {
+          if (frameError) {
+            return h('div', { className: 'rd-pipe-frame', 'data-frame-state': 'error' },
+              h('div', { className: 'rd-frame-state' },
+                h('span', null, t('flowFrameError')),
+                h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => { setFrameError(false); setReloadKey(value => value + 1) } }, t('flowRetry'))))
+          }
           return h('div', { className: 'rd-pipe-artifact-empty' },
             pageLoading ? t('pipeLoadingPage') : t('pipeNoContent'),
             artifact.path ? ` · ${artifact.path}` : '')
@@ -293,7 +300,7 @@ window.__ModuleLoader__.load({
             className: 'rd-pipe-zoom',
             'data-zoom': zoom,
             style: { width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: 'top left' },
-          }, h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source, key: frameKey, onLoad: () => setTimeout(() => setFrameReady(true), 150), onError: () => setFrameError(true) }))),
+          }, h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source, key: frameKey, onLoad: () => setTimeout(() => setFrameReady(true), 400), onError: () => setFrameError(true) }))),
           h('button', {
             type: 'button', className: 'rd-pipe-btn rd-pipe-openpage',
             onClick: () => {
