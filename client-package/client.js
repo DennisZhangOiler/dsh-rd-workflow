@@ -293,7 +293,7 @@ window.__ModuleLoader__.load({
             className: 'rd-pipe-zoom',
             'data-zoom': zoom,
             style: { width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: 'top left' },
-          }, h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source, key: frameKey, onLoad: () => setFrameReady(true), onError: () => setFrameError(true) }))),
+          }, h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source, key: frameKey, onLoad: () => setTimeout(() => setFrameReady(true), 150), onError: () => setFrameError(true) }))),
           h('button', {
             type: 'button', className: 'rd-pipe-btn rd-pipe-openpage',
             onClick: () => {
@@ -1261,6 +1261,9 @@ window.__ModuleLoader__.load({
               } }, t('pipeConfirm')),
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setRollbackTarget(null) }, t('pipeCancel'))))
           : null,
+        historical || flow.closed === true ? null : (!canConfirm || !detailPhase.gate || openFeedback.length > 0
+          ? h('div', { className: 'rd-doc-warning' }, !canConfirm ? (detailArtifacts.length >= 2 && (choices[detailPhase.id] ?? detailPhase.chosen ?? '') === '' ? t('flowChooseFirst') : t('flowStatePrev')) : !detailPhase.gate ? t('pipeGateMissing') : t('pipeFeedbackOpen'))
+          : null),
         h('div', { className: 'rd-doc-foot', style: { flexWrap: 'wrap' } },
           historical || flow.closed === true ? null : h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => openDraft(detailPhase) }, t('pipeFeedback')),
           h('span', { className: 'rd-doc-foot-space' }),
@@ -1274,14 +1277,11 @@ window.__ModuleLoader__.load({
               },
             }, t('flowSwitchBranch'))
             : h('button', {
-            type: 'button', className: 'rd-pipe-btn primary',
-            disabled: !canConfirm || !detailPhase.gate || openFeedback.length > 0,
-            title: !canConfirm ? (detailArtifacts.length >= 2 && (choices[detailPhase.id] ?? detailPhase.chosen ?? '') === '' ? t('flowChooseFirst') : t('flowStatePrev')) : !detailPhase.gate ? t('pipeGateMissing') : openFeedback.length > 0 ? t('pipeFeedbackOpen') : '',
-            onClick: () => { act(ctxRef, sessionId, `/workflow advance ${detailPhase.id}`, `【流程确认】「${detailPhase.label}」阶段我已确认通过，请进入下一阶段。`); setView({ kind: 'flow' }) },
-          }, t('flowConfirm')),
-          historical || flow.closed === true ? null : (!canConfirm || !detailPhase.gate || openFeedback.length > 0
-            ? h('div', { className: 'rd-doc-blocked', style: { flexBasis: '100%', width: '100%', order: -1 } }, !canConfirm ? (detailArtifacts.length >= 2 && (choices[detailPhase.id] ?? detailPhase.chosen ?? '') === '' ? t('flowChooseFirst') : t('flowStatePrev')) : !detailPhase.gate ? t('pipeGateMissing') : t('pipeFeedbackOpen'))
-            : null))))
+              type: 'button', className: 'rd-pipe-btn primary',
+              disabled: !canConfirm || !detailPhase.gate || openFeedback.length > 0,
+              title: !canConfirm ? (detailArtifacts.length >= 2 && (choices[detailPhase.id] ?? detailPhase.chosen ?? '') === '' ? t('flowChooseFirst') : t('flowStatePrev')) : !detailPhase.gate ? t('pipeGateMissing') : openFeedback.length > 0 ? t('pipeFeedbackOpen') : '',
+              onClick: () => { act(ctxRef, sessionId, `/workflow advance ${detailPhase.id}`, `【流程确认】「${detailPhase.label}」阶段我已确认通过，请进入下一阶段。`); setView({ kind: 'flow' }) },
+            }, t('flowConfirm'))))) 
     }
 
     /** One record row of a phase card. */
@@ -2176,13 +2176,8 @@ window.__ModuleLoader__.load({
 
       .rd-frame-skeleton{position:absolute;inset:0;z-index:3;background:linear-gradient(100deg,#f3f5f9 30%,#e9edf4 50%,#f3f5f9 70%);background-size:200% 100%;animation:rd-shimmer 1.2s linear infinite;display:grid;place-items:center;color:#6b7280;font-size:12px}
       .rd-frame-state{display:flex;flex-direction:column;align-items:center;gap:8px;color:#6b7280;font-size:12px}
-      .rd-doc-blocked{flex:0 0 100%!important;width:100%!important;order:-1!important}
+      .rd-doc-warning{font-size:12px;line-height:16px;color:#b45309;margin:8px 20px 0}
 
-      @media (max-width: 1100px) {
-        .rd-doc-foot:has(.rd-doc-blocked){flex-direction:column;align-items:stretch}
-        .rd-doc-foot:has(.rd-doc-blocked) .rd-doc-blocked{max-width:none!important}
-        .rd-doc-foot:has(.rd-doc-blocked) .rd-pipe-btn{width:100%}
-      }
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
