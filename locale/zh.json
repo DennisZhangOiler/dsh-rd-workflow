@@ -3,5 +3,7 @@
     "title": "研发流程（R&D Workflow）",
     "description": "新增一个非默认的研发流程（R&D Workflow）智能体预设：开发 / 调研 / 项目编排三流程、会话内 7 阶段流程管线（侧边栏进度徽标 + composer 浮动面板）、项目约定 bootstrap、独立评审、隔离测试、只读验收，大型项目支持架构/UI demo/模块编排。在新会话的预设菜单中选择它；不会修改默认预设或其他会话。",
     "detail": "docs/DETAIL.zh.md"
-  }
+  },
+  "title": "研发管线（R&D Pipeline）",
+  "description": "带 7 阶段流程管线、轻量/标准/深度三档强度，以及 UI 多方案对比、全屏框选和修改意见的研发管线。"
 }

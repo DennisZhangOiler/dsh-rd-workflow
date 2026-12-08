@@ -3,5 +3,7 @@
     "title": "R&D Workflow",
     "description": "Adds a non-default R&D Workflow agent preset with Development, Research, and Program orchestration workflows, a seven-phase in-session pipeline (sidebar progress badge and composer panel), convention bootstrap, independent review, UI scoring, and recursive module/program orchestration. Select it in the new-session preset menu; it does not change the default preset or other sessions.",
     "detail": "docs/DETAIL.md"
-  }
+  },
+  "title": "R&D Pipeline",
+  "description": "A seven-phase R&D pipeline with Light/Standard/Deep intensity, multi-option UI comparison, full-screen region review and change requests."
 }

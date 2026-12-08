@@ -62,7 +62,7 @@
     "url": "git+https://github.com/DennisZhangOiler/dsh-rd-workflow.git"
   },
   "dependencies": {
-    "@denniszhangoiler/dsh-rd-workflow-client": "0.10.50",
+    "@denniszhangoiler/dsh-rd-workflow-client": "0.10.51",
     "zod": "^4.6.7"
   },
   "dsh": {

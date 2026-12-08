@@ -2,7 +2,7 @@
 #
 # Installing this bundle inserts the preset; it does not select it, change the
 # profile's default preset, or add any Host-wide row. A session uses the
-# pipeline only after the user explicitly picks "研发流程" (R&D Workflow).
+# pipeline only after the user explicitly picks "研发管线" (R&D Pipeline).
 #
 # The contract and playbooks come from dsh-rd-workflow, which
 # is mounted inside this preset composition only.
@@ -18,8 +18,8 @@
         # bundle card and detail page localize independently through
         # locale/*.json. To publish an English roster instead, replace these
         # two strings with the English copy in README.md.
-        name: 研发流程
-        description: 一个默认标准强度的研发流程 preset；在 composer 底部工具行常驻“强度”选择器，可在对话中切换轻量/标准/深度（prompt 级指令，不换工具集）。
+        name: 研发管线
+        description: 带 7 阶段流程管线、三档强度（轻量/标准/深度）和 UI 多方案对比的研发管线；强度只改流程要求，不换工具集。
         order: 5
         plugins:
           - id: persona

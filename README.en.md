@@ -13,7 +13,7 @@ A DeepSeek Harness preset for R&D work: a visible seven-phase pipeline, three sw
    ```
 
    The public registry currently has 0.10.0, which lacks the full pipeline described here; after 0.11.0 ships, use `@denniszhangoiler/dsh-rd-workflow@0.11.0`.
-2. Create a session and choose the **研发流程** preset.
+2. Create a session and choose the **研发管线** preset.
 3. The composer **Flow** chip opens the pipeline pane; the **Light / Standard / Deep** selector sets intensity.
 
 With no goal yet, click **Flow** to open the centered "Start a new goal" dialog and type one sentence. Simple tasks do not need the pipeline.

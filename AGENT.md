@@ -13,7 +13,7 @@ If this document conflicts with the live prompt/skills, the live prompt/skills w
 
 ## What this package is
 
-- One DSH preset named **研发流程**.
+- One DSH preset named **研发管线** (R&D Pipeline).
 - Three **intensity** levels: **Light / Standard / Deep**; default **Standard**.
 - Three **workflows**: **Development / Research / Program orchestration**.
 - The composer selector changes prompt instructions only; it does not swap tools or presets.
