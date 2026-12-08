@@ -141,12 +141,15 @@ try {
 
   // 3) choosing B persists to the projection
   const before = await sessionState(uiTitle)
-  const target = before?.wf?.phases?.[2]?.artifacts?.[1]
-  await ev(`(()=>{const col=document.querySelectorAll('.rd-compare-option')[1];if(!col)return false;const b=[...col.querySelectorAll('button')].find(x=>/选择此方案|Choose this option/.test(x.innerText||''));if(b)b.click();return true})()`)
+  const uiArtifacts = before?.wf?.phases?.[2]?.artifacts ?? []
+  const targetIndex = Math.max(0, uiArtifacts.findIndex(item => item.id !== before?.wf?.phases?.[2]?.chosen))
+  const target = uiArtifacts[targetIndex]
+  await ev(`(()=>{const col=document.querySelectorAll('.rd-compare-option')[${targetIndex}];if(!col)return false;const b=[...col.querySelectorAll('button')].find(x=>/选择此方案|Choose this option/.test(x.innerText||''));if(b)b.click();return true})()`)
   await sleep(1800)
   const after = await sessionState(uiTitle)
   check('choice is persisted to the projection', target !== undefined && after?.wf?.phases?.[2]?.chosen === target.id, `${after?.wf?.phases?.[2]?.chosen} vs ${target?.id}`)
   const chosenView = await ev(`({full:document.querySelectorAll('.rd-doc-shell.is-fullscreen').length,page:document.querySelectorAll('.rd-artpage').length})`)
+  console.log('after choose:', JSON.stringify(await ev(`({shell:document.querySelectorAll('.rd-doc-shell').length,art:document.querySelectorAll('.rd-artpage').length,flow:document.querySelectorAll('.rd-flow').length,text:document.querySelector('.rd-doc')?.innerText?.slice(0,160)})`)))
   const chosenKind = after?.wf?.phases?.[2]?.artifacts?.find(item => item.id === target?.id)?.kind
   check('choosing an HTML option opens the full-screen region review', chosenKind !== 'html' || (chosenView.full > 0 && chosenView.page > 0), `${chosenKind} ${JSON.stringify(chosenView)}`)
   await ev(`(()=>{const b=document.querySelector('.rd-flow-back');if(b)b.click();return true})()`)
