@@ -165,7 +165,7 @@ try {
   await ev(`(()=>{const b=[...document.querySelectorAll('.rd-closed button')].find(x=>/查看历史|View history/.test(x.innerText||''));if(b)b.click();return true})()`)
   await sleep(400)
   const rows = await ev(`document.querySelectorAll('.rd-closed-row').length`)
-  check('closed workflow exposes the route history', rows > 0, `rows=${rows}`)
+  check('closed workflow exposes the seven-phase route', rows === 7, `rows=${rows}`)
   await ev(`(()=>{const r=document.querySelector('.rd-closed-row');if(r)r.click();return true})()`)
   await sleep(900)
   const phaseDetail = await ev(`({doc:document.querySelectorAll('.rd-doc').length,title:document.querySelector('.rd-doc-title')?.innerText})`)

@@ -1,7 +1,8 @@
 # Verification: R&D Workflow 0.8.0 (historical)
 
-This is the historical verification record for release `v0.8.0`. Current release:
-`v0.10.0`; see `docs/RELEASE-0.10.0.md` for the documentation release. The 0.8.0 record below is not a current release status.
+> Historical snapshot (0.8–0.10). Current version is 0.11.0; see `docs/RELEASE-0.11.0.md` and `README.md`.
+
+This is the historical verification record for release `v0.8.0`. It is not a current release status; the current candidate is 0.11.0 (see `docs/RELEASE-0.11.0.md`).
 
 ## 1. Static checks
 

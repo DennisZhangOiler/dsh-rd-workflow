@@ -125,8 +125,9 @@ checkpoint, stop and ask.
 
 ## Interaction with intensity
 
-Light/Standard may skip the `ui` phase (no design work) and checkpointing when
-nothing risky is rewritten. Deep always uses the phases, the UI selection gate,
-and checkpoints. A phase you skip is stated with its reason in the report and in
-`WORKFLOW-STATE.md`, never silently; the tool has no `skipped` action, so the
-projection keeps that phase `pending`.
+Light/Standard may leave the `ui` phase content empty (no design work) and may
+checkpoint less often when nothing risky is rewritten. Deep always uses the
+phases, the UI selection gate, and checkpoints. A phase whose content is not
+applicable is stated with its reason in the report and in `WORKFLOW-STATE.md`,
+never silently; the seven phases are still confirmed in order, and the tool has
+no `skipped` action.

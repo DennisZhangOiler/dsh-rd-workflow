@@ -4,12 +4,12 @@
 
 ## 当前状态
 
-- 主包：`@denniszhangoiler/dsh-rd-workflow@0.11.0`
-- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.50`（本次有代码变化：流程管线 chip/面板/徽标）
-- npm 公共 registry：已发布
-- GitHub Packages：已发布
+- 主包：`@denniszhangoiler/dsh-rd-workflow@0.11.0`（发布候选，未上架）
+- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.50`（发布候选，未上架）
+- npm 公共 registry：`2026-12-08` 实查主包 latest 为 `0.10.0`、客户端为 `0.9.1`；0.11.0 / 0.10.50 尚未发布
+- GitHub Packages：0.11.0 / 0.10.50 尚未发布
 - GitHub repo：<https://github.com/DennisZhangOiler/dsh-rd-workflow>
-- GitHub Release：`v0.11.0`（发布后创建/更新）
+- GitHub Release：`v0.11.0`（发布后创建）
 - Marketplace index：暂未提供公共索引；GitHub/npm/GitHub Packages 是当前安装渠道
 
 ## 包结构
@@ -19,7 +19,7 @@
 @denniszhangoiler/dsh-rd-workflow-client  客户端包：composer 强度选择器 + 流程管线 chip/面板/侧边栏徽标
 ```
 
-主包 0.11.0 依赖客户端 0.10.50；客户端 0.10.50 尚未发布过，必须先发客户端再发主包。
+主包 0.11.0 依赖客户端 0.10.50；两者都尚未发布，必须先发客户端再发主包。发布前用 `npm view` 核对 registry 实际版本。
 
 ## 认证
 
