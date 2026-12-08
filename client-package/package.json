@@ -2,7 +2,7 @@
   "name": "@denniszhangoiler/dsh-rd-workflow-client",
   "version": "0.10.54",
   "type": "module",
-  "description": "Client-only composer mode selector for the DSH R&D Workflow preset.",
+  "description": "Client UI for the DSH R&D Pipeline preset: flow pane, adaptive UI comparison, full-screen region review and discussion.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

@@ -6,13 +6,8 @@ DeepSeek Harness 的 **研发管线**：把开发、调研和项目编排放进�
 
 ## 快速开始
 
-1. 安装：当前 0.11.0 为发布候选，尚未上架公共 registry。本地/测试用本仓库绝对路径安装：
-
-   ```text
-   plugin_manager action=install_bundle target=<本仓库绝对路径>
-   ```
-
-   公共 registry 最新版为 0.10.0，不含本文的完整管线；0.11.0 发布后 target 用 `@denniszhangoiler/dsh-rd-workflow@0.11.0`。
+1. 安装：`plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.11.0`
+   - 本地开发：target 填本仓库绝对路径。
 2. 新建会话，选择 **研发管线** 预设。
 3. composer 的 **流程** chip 打开右侧流程面板；旁边的 **轻量 / 标准 / 深度** 选择器控制流程强度。
 

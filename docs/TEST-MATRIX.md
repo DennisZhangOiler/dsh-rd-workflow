@@ -39,7 +39,7 @@ DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:ui
 2026-12-08 复跑 **19 项断言 PASS**：
 
 - UI 阶段自动打开对比工作台；≥2 列并排、无横向滚动；手机视口单列；
-- 选择写入 projection；**新选 HTML 方案 → 全屏、框选模式**；
+- 选择写入 projection；**新选 HTML 方案 → UI 讨论分栏**；自适应并排/手机多列；
 - closed 交接摘要、7 阶段行、只读阶段详情；
 - 目标历史行、归档目标、归档阶段 chosen/feedback；
 - 无未捕获页面异常。

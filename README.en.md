@@ -6,13 +6,8 @@ A DeepSeek Harness preset for R&D work: a visible seven-phase pipeline, three sw
 
 ## Quick start
 
-1. Install: 0.11.0 is a release candidate and not on the public registry yet. For local/testing installs, use this repository's absolute path:
-
-   ```text
-   plugin_manager action=install_bundle target=<repo-absolute-path>
-   ```
-
-   The public registry currently has 0.10.0, which lacks the full pipeline described here; after 0.11.0 ships, use `@denniszhangoiler/dsh-rd-workflow@0.11.0`.
+1. Install: `plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.11.0`
+   - Local development: use this repository's absolute path.
 2. Create a session and choose the **研发管线** preset.
 3. The composer **Flow** chip opens the pipeline pane; the **Light / Standard / Deep** selector sets intensity.
 

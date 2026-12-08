@@ -4,22 +4,22 @@
 
 ## 当前状态
 
-- 主包：`@denniszhangoiler/dsh-rd-workflow@0.11.0`（发布候选，未上架）
-- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.54`（发布候选，未上架）
-- npm 公共 registry：`2026-12-08` 实查主包 latest 为 `0.10.0`、客户端为 `0.9.1`；0.11.0 / 0.10.54 尚未发布
-- GitHub Packages：0.11.0 / 0.10.54 尚未发布
+- 主包：`@denniszhangoiler/dsh-rd-workflow@0.11.0`（已发布）
+- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.54`（已发布）
+- npm 公共 registry：2026-12-08 发布 0.11.0 / 0.10.54
+- GitHub Packages：本次未发布（本机无 packages 认证；npm 公共 registry 为主渠道）
 - GitHub repo：<https://github.com/DennisZhangOiler/dsh-rd-workflow>
-- GitHub Release：`v0.11.0`（发布后创建）
+- GitHub Release：`v0.11.0`（2026-12-08）
 - Marketplace index：暂未提供公共索引；GitHub/npm/GitHub Packages 是当前安装渠道
 
 ## 包结构
 
 ```text
 @denniszhangoiler/dsh-rd-workflow         主包：preset Host + prompt + skills + bundle patch
-@denniszhangoiler/dsh-rd-workflow-client  客户端包：composer 强度选择器 + 流程管线 chip/面板/侧边栏徽标
+@denniszhangoiler/dsh-rd-workflow-client  客户端包：流程面板、自适应 UI 对比、全屏框选讨论
 ```
 
-主包 0.11.0 依赖客户端 0.10.54；两者都尚未发布，必须先发客户端再发主包。发布前用 `npm view` 核对 registry 实际版本。
+主包 0.11.0 依赖客户端 0.10.54；发布顺序必须是先客户端、后主包。
 
 ## 认证
 
