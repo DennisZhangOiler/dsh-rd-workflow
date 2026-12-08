@@ -59,10 +59,16 @@ const seedGoal = '历史详情验收 · UI 选择'
     await rpc('session/rename', { request: { sessionId: sid, title } })
     return { sid, title }
   }
-  const uiPrepared = await forkAndRename(ui, `E2E UI · ${stamp}`)
-  uiTitle = uiPrepared?.title ?? ui?.title ?? ''
-  // Build a deterministic closed archive with a chosen option and feedback.
   const clean = rows.find(row => row.wf?.closed !== true && row.wf?.current === 0 && (row.wf?.phases ?? []).filter(phase => phase.gate).length >= 6 && (row.wf?.phases?.[2]?.artifacts?.length ?? 0) >= 2) ?? null
+  const uiPrepared = await forkAndRename(clean ?? ui, `E2E UI · ${stamp}`)
+  uiTitle = uiPrepared?.title ?? ui?.title ?? ''
+  if (uiPrepared !== null && clean !== null) {
+    for (const phase of ['goal', 'contract']) {
+      const state = (await rpc('session/projections', { request: { sessionId: uiPrepared.sid } }))?.value?.values?.rdWorkflow
+      if ((state?.current ?? 0) < 2) await run(uiPrepared.sid, `/workflow advance ${phase}`)
+    }
+  }
+  // Build a deterministic closed archive with a chosen option and feedback.
   const historySeed = await forkAndRename(clean ?? ui, `历史详情验收 · UI 选择`)
   if (historySeed !== null) {
     const sid = historySeed.sid
@@ -133,22 +139,13 @@ try {
   check('UI step auto-opens full-screen compare', overlay !== null && overlay.w >= 1200, JSON.stringify(overlay))
   check('options are side by side and fit the screen', overlay !== null && overlay.cols >= 2 && overlay.fits && overlay.noHScroll, JSON.stringify(overlay))
 
-  // 2) viewport matrix + mobile single column
+  // 2) viewport matrix: mobile keeps multiple readable columns (adaptive)
   await ev(`(()=>{const b=[...document.querySelectorAll('.rd-compare-viewport')].find(x=>/手机|Mobile/.test(x.innerText||''));if(b)b.click();return true})()`)
   await sleep(400)
   const mobile = await ev(`(()=>{const g=document.querySelector('.rd-compare-body');if(!g)return null;return {tracks:getComputedStyle(g).gridTemplateColumns.split(' ').length,cols:document.querySelectorAll('.rd-compare-option').length}})()`)
-  check('mobile viewport stacks options', mobile !== null && mobile.tracks === 1 && mobile.cols >= 2, JSON.stringify(mobile))
+  check('mobile viewport keeps multiple options per row', mobile !== null && mobile.tracks >= 2 && mobile.cols >= 2, JSON.stringify(mobile))
 
   // 3) choosing B persists to the projection
-  await ev(`(()=>{const b=document.querySelector('.rd-compare-discuss');if(b)b.click();return true})()`)
-  await sleep(800)
-  const split = await ev(`({review:document.querySelectorAll('.rd-ui-review').length,left:document.querySelectorAll('.rd-ui-review-left').length,right:document.querySelectorAll('.rd-ui-review-right').length,chat:document.querySelectorAll('.rd-ui-chat').length})`)
-  check('discuss opens the split UI review workspace', split.review === 1 && split.left === 1 && split.right === 1 && split.chat === 1, JSON.stringify(split))
-  await ev(`(()=>{const b=document.querySelector('.rd-ui-review .rd-flow-back');if(b)b.click();return true})()`)
-  await sleep(500)
-  await ev(`(()=>{const b=document.querySelector('.rd-flow-back');if(b)b.click();return true})()`)
-  await sleep(1400)
-
   const before = await sessionState(uiTitle)
   const uiArtifacts = before?.wf?.phases?.[2]?.artifacts ?? []
   const targetIndex = Math.max(0, uiArtifacts.findIndex(item => item.id !== before?.wf?.phases?.[2]?.chosen))
@@ -157,14 +154,11 @@ try {
   await sleep(1800)
   const after = await sessionState(uiTitle)
   check('choice is persisted to the projection', target !== undefined && after?.wf?.phases?.[2]?.chosen === target.id, `${after?.wf?.phases?.[2]?.chosen} vs ${target?.id}`)
-  const chosenView = await ev(`({full:document.querySelectorAll('.rd-doc-shell.is-fullscreen').length,page:document.querySelectorAll('.rd-artpage').length})`)
-  console.log('after choose:', JSON.stringify(await ev(`({shell:document.querySelectorAll('.rd-doc-shell').length,art:document.querySelectorAll('.rd-artpage').length,flow:document.querySelectorAll('.rd-flow').length,text:document.querySelector('.rd-doc')?.innerText?.slice(0,160)})`)))
+  const chosenView = await ev(`({review:document.querySelectorAll('.rd-ui-review').length,left:document.querySelectorAll('.rd-ui-review-left').length,right:document.querySelectorAll('.rd-ui-review-right').length})`)
   const chosenKind = after?.wf?.phases?.[2]?.artifacts?.find(item => item.id === target?.id)?.kind
-  check('choosing an HTML option opens the full-screen region review', chosenKind !== 'html' || (chosenView.full > 0 && chosenView.page > 0), `${chosenKind} ${JSON.stringify(chosenView)}`)
-  await ev(`(()=>{const b=document.querySelector('.rd-flow-back');if(b)b.click();return true})()`)
+  check('choosing an option opens its UI review workspace', chosenKind !== 'html' || (chosenView.review === 1 && chosenView.left === 1 && chosenView.right === 1), `${chosenKind} ${JSON.stringify(chosenView)}`)
+  await ev(`(()=>{const b=document.querySelector('.rd-ui-review .rd-flow-back');if(b)b.click();return true})()`)
   await sleep(800)
-  await ev(`(()=>{const b=document.querySelector('.rd-compare-close');if(b)b.click();return true})()`)
-  await sleep(500)
 
   // 4) closed workflow shows handoff + history
   check('opens closed session', await openSession(closedTitle))
