@@ -146,6 +146,13 @@ try {
   await sleep(1800)
   const after = await sessionState(uiTitle)
   check('choice is persisted to the projection', target !== undefined && after?.wf?.phases?.[2]?.chosen === target.id, `${after?.wf?.phases?.[2]?.chosen} vs ${target?.id}`)
+  const chosenView = await ev(`({full:document.querySelectorAll('.rd-doc-shell.is-fullscreen').length,page:document.querySelectorAll('.rd-artpage').length})`)
+  const chosenKind = after?.wf?.phases?.[2]?.artifacts?.find(item => item.id === target?.id)?.kind
+  check('choosing an HTML option opens the full-screen region review', chosenKind !== 'html' || (chosenView.full > 0 && chosenView.page > 0), `${chosenKind} ${JSON.stringify(chosenView)}`)
+  await ev(`(()=>{const b=document.querySelector('.rd-flow-back');if(b)b.click();return true})()`)
+  await sleep(800)
+  await ev(`(()=>{const b=document.querySelector('.rd-compare-close');if(b)b.click();return true})()`)
+  await sleep(500)
 
   // 4) closed workflow shows handoff + history
   check('opens closed session', await openSession(closedTitle))

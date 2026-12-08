@@ -1003,7 +1003,7 @@ export function applyWithMode(ctx, mode = 'standard') {
         () => systemPrompt.section({
           name: 'rd-workflow:mode',
           order: 101,
-          text: () => `\n\nMode: ${state.value}. If the user's request is a single small change (edit copy, fix one bug, inspect a file) do not start the pipeline: say it does not need the workflow and do it directly. Start the flow only for multi-phase work or when the user explicitly asks for it. After a closed workflow, suggest direct execution for simple follow-ups.`,
+          text: () => `\n\nMode: ${state.value}. If the user's request is a single small change (edit copy, fix one bug, inspect a file) do not start the pipeline: say it does not need the workflow and do it directly. Start the flow only for multi-phase work or when the user explicitly asks for it. After a closed workflow, suggest direct execution for simple follow-ups. When a workflow is active but the user sends a plain paragraph without a /workflow start command, classify it: if it describes a multi-step outcome, propose creating a goal around that paragraph and show the exact start command; if it is a quick single-step task, do it directly (light mode) and keep the summary short so context compaction can drop details.`,
           interpolate: false,
         }),
         'rd-workflow.mode-section',
