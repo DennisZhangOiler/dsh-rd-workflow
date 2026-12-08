@@ -35,7 +35,7 @@
 ### 验证
 
 - `npm test`：31/31；`npm run check`：通过。
-- `npm run e2e:ui`：18 项断言通过（对比、全屏框选、closed、历史）。
+- `npm run e2e:ui`：19 项断言通过（对比、全屏框选、closed、历史）。
 - `DSH_BIN=<dsh> npm run test:smoke`：临时 `DSH_HOME` 与临时 profile 安装/卸载，不接触真实 `~/.dsh`。
 
 ## Install
@@ -56,7 +56,7 @@ plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.
 
 ## Notes
 
-- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.51`（发布时先于主包发布）。
+- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.52`（发布时先于主包发布）。
 - `/workflow` 与 `pipeline` 工具共用同一状态；不需要第三种记录方式。
 - 管线状态不写入私有事件类型，卸载后会话仍可重新打开。
 - 不删除会话历史。

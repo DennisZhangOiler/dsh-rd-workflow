@@ -140,6 +140,15 @@ try {
   check('mobile viewport stacks options', mobile !== null && mobile.tracks === 1 && mobile.cols >= 2, JSON.stringify(mobile))
 
   // 3) choosing B persists to the projection
+  await ev(`(()=>{const b=document.querySelector('.rd-compare-discuss');if(b)b.click();return true})()`)
+  await sleep(800)
+  const split = await ev(`({review:document.querySelectorAll('.rd-ui-review').length,left:document.querySelectorAll('.rd-ui-review-left').length,right:document.querySelectorAll('.rd-ui-review-right').length,chat:document.querySelectorAll('.rd-ui-chat').length})`)
+  check('discuss opens the split UI review workspace', split.review === 1 && split.left === 1 && split.right === 1 && split.chat === 1, JSON.stringify(split))
+  await ev(`(()=>{const b=document.querySelector('.rd-ui-review .rd-flow-back');if(b)b.click();return true})()`)
+  await sleep(500)
+  await ev(`(()=>{const b=document.querySelector('.rd-flow-back');if(b)b.click();return true})()`)
+  await sleep(1400)
+
   const before = await sessionState(uiTitle)
   const uiArtifacts = before?.wf?.phases?.[2]?.artifacts ?? []
   const targetIndex = Math.max(0, uiArtifacts.findIndex(item => item.id !== before?.wf?.phases?.[2]?.chosen))

@@ -36,7 +36,7 @@ DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:functions
 DSH_TEST_URL="http://127.0.0.1:3097/?token=<token>" npm run e2e:ui
 ```
 
-2026-12-08 复跑 **18 项断言 PASS**：
+2026-12-08 复跑 **19 项断言 PASS**：
 
 - UI 阶段自动打开对比工作台；≥2 列并排、无横向滚动；手机视口单列；
 - 选择写入 projection；**新选 HTML 方案 → 全屏、框选模式**；
