@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows
   `/workflow start` is classified as a goal (propose starting one) or a quick
   task (do it directly in light mode); quick work is summarized briefly for
   context compaction.
+- **User-confirmed resolution**: an agent-resolved UI comment keeps its box until the user clicks 已解决; 还需修改 starts another round. The route shows agent-working/done states and a before/after snapshot comparison.
+- **Adaptive comparison**: side-by-side only (plus single), auto-wrapping 2 per row on desktop, more on tablet/mobile; the raw single-page button is gone and "并排对比" opens all options.
 - **Conversation-scoped goal history**: completed workflows are archived with
   stats, phase rows, handoff, artifacts, chosen option, feedback and activity;
   read-only, max 20 entries.
@@ -85,7 +87,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- Client package is `0.10.53`; publish it before the main package.
+- Client package is `0.10.54`; publish it before the main package.
 
 ## [0.10.0] - 2026-12-02
 

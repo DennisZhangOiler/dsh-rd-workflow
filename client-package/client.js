@@ -39,8 +39,8 @@ window.__ModuleLoader__.load({
       pipeNoContent: '没有内联预览（仅有路径）', pipeLoadingPage: '正在加载对比页面…', pipeComment: '修改意见', pipeSendComment: '提交意见',
       pipeApproveHint: '只有这个按钮会把阶段标记为已确认。', pipeUnrecorded: '尚未记录', pipeRollbackConfirm: '回退到这一步？下游的确认与记录会被清除，当前分支会保留为「已放弃的分支」。', pipeFeedbackOpen: '还有未解决的修改意见，处理完并标记为已解决后才能确认。', pipeGateMissing: '先记录通过依据，再确认这一阶段。',
     }
-    Object.assign(EN, {"flowAbandonedShort": "abandoned", "flowArtifactTitle": "Option", "flowArtifacts": "Artifacts", "flowBackOption": "Back to option", "flowBackPhase": "Back to step", "flowBarRegion": "Box", "flowBarText": "Text", "flowBranchLine": "Branch · abandoned on rollback", "flowBranchReadonly": "read-only branch snapshot", "flowBranchRows": "history branches", "flowBranchSnapshot": "branch snapshot", "flowChooseOption": "Choose this option", "flowClosedHint": "Simple follow-ups can be done directly; start a workflow only for multi-phase work.", "flowClosedTitle": "Workflow complete", "flowCompare": "Side by side", "flowGrid": "3 columns", "flowEnlarge": "Enlarge", "flowRegionReview": "Full-screen box review", "flowUiEmpty": "No UI options yet. Generate 3–5 options to compare, choose and discuss.", "flowUiReviewHint": "Box an area on the left or type on the right; the agent edits this option each round.", "flowUiDraftPlaceholder": "What should change in this area?", "flowUiChatEmpty": "Box an area on the left, or write a change request on the right.", "flowUiChatPlaceholder": "Continue the UI change discussion…", "flowUiRefresh": "Refresh preview", "flowUiFinalize": "Finalize UI and continue", "flowUiUnresolved": "Unresolved comments", "flowUiReady": "No unresolved comments. Finalize when ready.", "flowAgentWorking": "Agent is updating this UI", "flowAgentPending": "comments pending", "flowUiDone": "Changes are in. Check the latest preview.", "flowUiCompare": "Before / after", "flowUiBefore": "Before", "flowUiAfter": "Current", "flowUiGenerate": "Generate options", "flowUseComparison": "Use this comparison page", "flowFit": "Fit", "flowCompareHint": "Click a column to compare, choose, or start a discussion", "flowConfirm": "Confirm", "flowContinue": "Continue", "flowEnterStep": "Enter current step", "flowCurrentLabel": "Current", "flowCurrentMeta": "waiting for your confirmation", "flowDiscussOption": "Discuss changes", "flowDiscussion": "Discussion", "flowFinished": "finished", "flowFinishedLabel": "Pipeline complete", "flowHandoff": "Handoff summary", "flowOpenBig": "Compare view", "flowOpenDetailShort": "enter", "flowRound": "round", "flowRoundSuffix": "", "flowStartNew": "Start a new goal", "flowStartGoal": "Start", "flowGoalPlaceholder": "What is the next goal?", "flowSwitchBranch": "Switch to this branch", "flowThreadEmpty": "No messages yet. Describe the change you want.", "flowThreadHint": "Keep talking until the change is clear", "flowThreadPlaceholder": "Write another message…", "flowThreadSend": "Send", "flowViewOption": "View", "flowViewHistory": "View history", "flowHistoryTitle": "Goal history", "flowCompareWorkspace": "Comparison workspace", "flowSingle": "Single", "flowSelected": "viewing", "flowChosenKeep": "Chosen", "flowChooseSelected": "Choose this option", "flowChooseFirst": "Select an option before approving", "flowHistoryScope": "This conversation · goal history", "flowGoals": "goals", "flowArchived": "archived", "flowNoHistory": "No archived goals yet. Finish a workflow and it will appear here.", "flowPhases": "phases", "flowArchiveDetail": "Archived workflow", "flowViewportDesktop": "Desktop 1440", "flowViewportMobile": "Mobile 390", "flowViewportTablet": "Tablet 768", "flowYou": "you", "modeTitle": "R&D workflow intensity", "modeChipPrefix": "Flow: ", "modeLightHint": "fewer stages", "modeStandardHint": "default gates", "modeDeepHint": "more review and evidence", "flowAgentResolved": "Agent handled this in the conversation and marked it resolved; see the chat for the details.", "flowCopied": "Copied", "flowFullscreen": "Full screen", "flowFrameError": "The page failed to load. Check the artifact path and retry.", "flowRetry": "Retry"})
-    Object.assign(ZH, {"flowAbandonedShort": "已放弃", "flowArtifactTitle": "方案", "flowArtifacts": "产物", "flowBackOption": "返回方案", "flowBackPhase": "返回阶段", "flowBarRegion": "框选", "flowBarText": "文字", "flowBranchLine": "分支 · 回退时放弃", "flowBranchReadonly": "只读分支快照", "flowBranchRows": "历史分支", "flowBranchSnapshot": "分支快照", "flowChooseOption": "选择此方案", "flowClosedHint": "简单改动可直接做，多阶段工作再开启新流程。", "flowClosedTitle": "流程已完成", "flowCompare": "并排对比", "flowGrid": "三列总览", "flowEnlarge": "放大查看", "flowRegionReview": "全屏框选", "flowUiEmpty": "UI 阶段还没有方案。先生成 3–5 套，再对比、选择或讨论。", "flowUiReviewHint": "左侧框选或右侧直接输入修改意见；agent 每一轮只改这套方案。", "flowUiDraftPlaceholder": "这个区域要怎么改？", "flowUiChatEmpty": "在左侧框选一块区域，或在右侧输入修改意见。", "flowUiChatPlaceholder": "继续讨论这版 UI 的修改…", "flowUiRefresh": "刷新预览", "flowUiFinalize": "UI 定型，进入下一步", "flowUiUnresolved": "未解决意见", "flowUiReady": "意见已全部解决，可以定型。", "flowAgentWorking": "agent 正在修改这套 UI", "flowAgentPending": "条意见待处理", "flowUiDone": "修改已完成，请检查左侧最新效果。", "flowUiCompare": "改动前后对比", "flowUiBefore": "改动前", "flowUiAfter": "当前", "flowUiGenerate": "生成方案", "flowUseComparison": "使用插件对比页", "flowFit": "适应", "flowCompareHint": "点击一列进行对比、选择或讨论", "flowConfirm": "确认通过", "flowContinue": "继续", "flowEnterStep": "进入当前阶段", "flowCurrentLabel": "当前", "flowCurrentMeta": "等待你确认", "flowDiscussOption": "在此方案上讨论修改", "flowDiscussion": "讨论", "flowFinished": "已完成", "flowFinishedLabel": "流程已完成", "flowHandoff": "交接摘要", "flowOpenBig": "并排对比", "flowOpenDetailShort": "点击进入", "flowRound": "第", "flowRoundSuffix": "轮", "flowStartNew": "开始新目标", "flowStartGoal": "开始", "flowGoalPlaceholder": "下一个目标是什么？", "flowSwitchBranch": "切换到此分支", "flowThreadEmpty": "还没有消息，先描述你要改什么。", "flowThreadHint": "可以多轮讨论，直到修改意见明确", "flowThreadPlaceholder": "继续补充你的想法…", "flowThreadSend": "发送", "flowViewOption": "查看", "flowViewHistory": "查看历史", "flowHistoryTitle": "目标历史", "flowCompareWorkspace": "方案工作台", "flowSingle": "单列", "flowSelected": "当前查看", "flowChosenKeep": "已选择", "flowChooseSelected": "选择此方案", "flowChooseFirst": "先选择一个方案，再确认通过", "flowHistoryScope": "本对话 · 目标历史", "flowGoals": "个目标", "flowArchived": "已归档", "flowNoHistory": "还没有已完成的目标记录；完成一次流程后会自动归档。", "flowPhases": "阶段", "flowArchiveDetail": "历史流程", "flowViewportDesktop": "桌面 1440", "flowViewportMobile": "手机 390", "flowViewportTablet": "平板 768", "flowYou": "我", "modeTitle": "研发流程强度", "modeChipPrefix": "流程：", "modeLightHint": "更少阶段", "modeStandardHint": "默认门禁", "modeDeepHint": "更多评审与证据", "flowAgentResolved": "agent 已在会话中处理并标记为已解决；具体改动请回看会话。", "flowCopied": "已复制", "flowFullscreen": "全屏查看", "flowFrameError": "页面加载失败，请检查产物路径后重试。", "flowRetry": "重试"})
+    Object.assign(EN, {"flowAbandonedShort": "abandoned", "flowArtifactTitle": "Option", "flowArtifacts": "Artifacts", "flowBackOption": "Back to option", "flowBackPhase": "Back to step", "flowBarRegion": "Box", "flowBarText": "Text", "flowBranchLine": "Branch · abandoned on rollback", "flowBranchReadonly": "read-only branch snapshot", "flowBranchRows": "history branches", "flowBranchSnapshot": "branch snapshot", "flowChooseOption": "Choose this option", "flowClosedHint": "Simple follow-ups can be done directly; start a workflow only for multi-phase work.", "flowClosedTitle": "Workflow complete", "flowCompare": "Side by side", "flowGrid": "3 columns", "flowEnlarge": "Enlarge", "flowRegionReview": "Full-screen box review", "flowUiEmpty": "No UI options yet. Generate 3–5 options to compare, choose and discuss.", "flowUiReviewHint": "Box an area on the left or type on the right; the agent edits this option each round.", "flowUiDraftPlaceholder": "What should change in this area?", "flowUiChatEmpty": "Box an area on the left, or write a change request on the right.", "flowUiChatPlaceholder": "Continue the UI change discussion…", "flowUiRefresh": "Refresh preview", "flowUiFinalize": "Finalize UI and continue", "flowUiUnresolved": "Unresolved comments", "flowUiReady": "No unresolved comments. Finalize when ready.", "flowAgentWorking": "Agent is updating this UI", "flowAgentPending": "comments pending", "flowUiDone": "Changes are in. Check the latest preview.", "flowUiCompare": "Before / after", "flowUiConfirmPending": "waiting for your confirmation", "flowUiConfirmed": "Confirmed resolved", "flowUiConfirmResolved": "Yes, resolved", "flowUiStillBroken": "Needs more work", "flowUiAgentResolvedAsk": "Agent changed this. Confirm it is resolved, or ask for another round.", "flowUiFollowup": "Not resolved yet:", "flowUiBefore": "Before", "flowUiAfter": "Current", "flowUiGenerate": "Generate options", "flowUseComparison": "Use this comparison page", "flowFit": "Fit", "flowCompareHint": "Click a column to compare, choose, or start a discussion", "flowConfirm": "Confirm", "flowContinue": "Continue", "flowEnterStep": "Enter current step", "flowCurrentLabel": "Current", "flowCurrentMeta": "waiting for your confirmation", "flowDiscussOption": "Discuss changes", "flowDiscussion": "Discussion", "flowFinished": "finished", "flowFinishedLabel": "Pipeline complete", "flowHandoff": "Handoff summary", "flowOpenBig": "Compare view", "flowOpenDetailShort": "enter", "flowRound": "round", "flowRoundSuffix": "", "flowStartNew": "Start a new goal", "flowStartGoal": "Start", "flowGoalPlaceholder": "What is the next goal?", "flowSwitchBranch": "Switch to this branch", "flowThreadEmpty": "No messages yet. Describe the change you want.", "flowThreadHint": "Keep talking until the change is clear", "flowThreadPlaceholder": "Write another message…", "flowThreadSend": "Send", "flowViewOption": "View", "flowViewHistory": "View history", "flowHistoryTitle": "Goal history", "flowCompareWorkspace": "Comparison workspace", "flowSingle": "Single", "flowSelected": "viewing", "flowChosenKeep": "Chosen", "flowChooseSelected": "Choose this option", "flowChooseFirst": "Select an option before approving", "flowHistoryScope": "This conversation · goal history", "flowGoals": "goals", "flowArchived": "archived", "flowNoHistory": "No archived goals yet. Finish a workflow and it will appear here.", "flowPhases": "phases", "flowArchiveDetail": "Archived workflow", "flowViewportDesktop": "Desktop 1440", "flowViewportMobile": "Mobile 390", "flowViewportTablet": "Tablet 768", "flowYou": "you", "modeTitle": "R&D workflow intensity", "modeChipPrefix": "Flow: ", "modeLightHint": "fewer stages", "modeStandardHint": "default gates", "modeDeepHint": "more review and evidence", "flowAgentResolved": "Agent handled this in the conversation and marked it resolved; see the chat for the details.", "flowCopied": "Copied", "flowFullscreen": "Full screen", "flowFrameError": "The page failed to load. Check the artifact path and retry.", "flowRetry": "Retry"})
+    Object.assign(ZH, {"flowAbandonedShort": "已放弃", "flowArtifactTitle": "方案", "flowArtifacts": "产物", "flowBackOption": "返回方案", "flowBackPhase": "返回阶段", "flowBarRegion": "框选", "flowBarText": "文字", "flowBranchLine": "分支 · 回退时放弃", "flowBranchReadonly": "只读分支快照", "flowBranchRows": "历史分支", "flowBranchSnapshot": "分支快照", "flowChooseOption": "选择此方案", "flowClosedHint": "简单改动可直接做，多阶段工作再开启新流程。", "flowClosedTitle": "流程已完成", "flowCompare": "并排对比", "flowGrid": "三列总览", "flowEnlarge": "放大查看", "flowRegionReview": "全屏框选", "flowUiEmpty": "UI 阶段还没有方案。先生成 3–5 套，再对比、选择或讨论。", "flowUiReviewHint": "左侧框选或右侧直接输入修改意见；agent 每一轮只改这套方案。", "flowUiDraftPlaceholder": "这个区域要怎么改？", "flowUiChatEmpty": "在左侧框选一块区域，或在右侧输入修改意见。", "flowUiChatPlaceholder": "继续讨论这版 UI 的修改…", "flowUiRefresh": "刷新预览", "flowUiFinalize": "UI 定型，进入下一步", "flowUiUnresolved": "未解决意见", "flowUiReady": "意见已全部解决，可以定型。", "flowAgentWorking": "agent 正在修改这套 UI", "flowAgentPending": "条意见待处理", "flowUiDone": "修改已完成，请检查左侧最新效果。", "flowUiCompare": "改动前后对比", "flowUiConfirmPending": "条待你确认", "flowUiConfirmed": "已确认解决", "flowUiConfirmResolved": "已解决", "flowUiStillBroken": "还需修改", "flowUiAgentResolvedAsk": "agent 已修改，请确认是否解决；未解决会继续讨论。", "flowUiFollowup": "这条还没解决：", "flowUiBefore": "改动前", "flowUiAfter": "当前", "flowUiGenerate": "生成方案", "flowUseComparison": "使用插件对比页", "flowFit": "适应", "flowCompareHint": "点击一列进行对比、选择或讨论", "flowConfirm": "确认通过", "flowContinue": "继续", "flowEnterStep": "进入当前阶段", "flowCurrentLabel": "当前", "flowCurrentMeta": "等待你确认", "flowDiscussOption": "在此方案上讨论修改", "flowDiscussion": "讨论", "flowFinished": "已完成", "flowFinishedLabel": "流程已完成", "flowHandoff": "交接摘要", "flowOpenBig": "并排对比", "flowOpenDetailShort": "点击进入", "flowRound": "第", "flowRoundSuffix": "轮", "flowStartNew": "开始新目标", "flowStartGoal": "开始", "flowGoalPlaceholder": "下一个目标是什么？", "flowSwitchBranch": "切换到此分支", "flowThreadEmpty": "还没有消息，先描述你要改什么。", "flowThreadHint": "可以多轮讨论，直到修改意见明确", "flowThreadPlaceholder": "继续补充你的想法…", "flowThreadSend": "发送", "flowViewOption": "查看", "flowViewHistory": "查看历史", "flowHistoryTitle": "目标历史", "flowCompareWorkspace": "方案工作台", "flowSingle": "单列", "flowSelected": "当前查看", "flowChosenKeep": "已选择", "flowChooseSelected": "选择此方案", "flowChooseFirst": "先选择一个方案，再确认通过", "flowHistoryScope": "本对话 · 目标历史", "flowGoals": "个目标", "flowArchived": "已归档", "flowNoHistory": "还没有已完成的目标记录；完成一次流程后会自动归档。", "flowPhases": "阶段", "flowArchiveDetail": "历史流程", "flowViewportDesktop": "桌面 1440", "flowViewportMobile": "手机 390", "flowViewportTablet": "平板 768", "flowYou": "我", "modeTitle": "研发流程强度", "modeChipPrefix": "流程：", "modeLightHint": "更少阶段", "modeStandardHint": "默认门禁", "modeDeepHint": "更多评审与证据", "flowAgentResolved": "agent 已在会话中处理并标记为已解决；具体改动请回看会话。", "flowCopied": "已复制", "flowFullscreen": "全屏查看", "flowFrameError": "页面加载失败，请检查产物路径后重试。", "flowRetry": "重试"})
     const COPY = {
       zh: ZH, en: EN, ja: EN, es: EN, fr: EN, de: EN, ru: EN, pt: EN,
     }
@@ -126,7 +126,7 @@ window.__ModuleLoader__.load({
     }
 
 /** Render one artifact: interactive HTML, image, or selectable text, plus region selection. */
-    function ArtifactViewer({ artifact, notes, draftRegion, tall, t, sessionId, onComment, onRegionSelected, controlledMode, onModeChange, controlledZoom, onZoomChange, initialMode = 'region' }) {
+    function ArtifactViewer({ artifact, notes, draftRegion, tall, t, sessionId, onComment, onRegionSelected, controlledMode, onModeChange, controlledZoom, onZoomChange, initialMode = 'region', showOpenPage = false }) {
       const [drag, setDrag] = useState(null)
       const [src, setSrc] = useState('')
       const [ratio, setRatio] = useState('')
@@ -302,7 +302,7 @@ window.__ModuleLoader__.load({
             'data-zoom': zoom,
             style: { width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: 'top left' },
           }, h('iframe', { className: 'rd-pipe-frame-inner', sandbox: 'allow-scripts allow-forms', title: artifact.label, ...source, key: frameKey, onLoad: () => setTimeout(() => setFrameReady(true), 400), onError: () => setFrameError(true) }))),
-          h('button', {
+          showOpenPage ? h('button', {
             type: 'button', className: 'rd-pipe-btn rd-pipe-openpage',
             onClick: () => {
               try {
@@ -313,7 +313,7 @@ window.__ModuleLoader__.load({
                 if (inline) setTimeout(() => URL.revokeObjectURL(url), 60000)
               } catch (error) { console.error('rd-workflow: cannot open the comparison page', error) }
             },
-          }, t('flowOpenPage')))
+          }, t('flowOpenPage')) : null)
       }
       if (artifact.kind === 'image' && src !== '') {
         return h('div', { className: 'rd-pipe-view' },
@@ -725,8 +725,13 @@ window.__ModuleLoader__.load({
       const [reviewText, setReviewText] = useState('')
       const [uiPreviewKey, setUiPreviewKey] = useState(0)
       const [uiCompare, setUiCompare] = useState(false)
+      const [uiConfirmed, setUiConfirmed] = useState([])
       const [archiveArtifact, setArchiveArtifact] = useState('')
       const [previewArtifact, setPreviewArtifact] = useState('')
+      useEffect(() => {
+        if (view.kind === 'uiReview') setUiConfirmed(readUiConfirmed(sessionId, view.artifactId, view.threadId))
+        else setUiConfirmed([])
+      }, [view.kind, view.artifactId, view.threadId, sessionId])
       useEffect(() => { setThreadText(''); setReviewText(''); setUiDraft(null); setArchiveArtifact(''); setPreviewArtifact(''); setUiPreviewKey(0); setUiCompare(false) }, [view.kind, view.threadId, view.phaseId])
       useEffect(() => {
         if (flow.closed === true) return
@@ -1049,9 +1054,26 @@ window.__ModuleLoader__.load({
         const snapshot = readUiSnapshot(sessionId, reviewArtifact.id)
         const canCompare = typeof snapshot?.content === 'string' && snapshot.content !== '' && typeof reviewArtifact.content === 'string' && reviewArtifact.content !== '' && snapshot.content !== reviewArtifact.content
         const reviewMessages = (reviewPhase.feedback ?? []).filter(item => item.artifact === reviewArtifact.id && item.thread === view.threadId)
+        const confirmedSet = new Set(uiConfirmed)
+        const itemConfirmed = (item, index) => confirmedSet.has(uiConfirmKey(sessionId, reviewArtifact.id, view.threadId, item, index))
         const openReviewFeedback = reviewMessages.filter(item => item.resolved !== true)
+        const unconfirmedResolved = reviewMessages.filter((item, index) => item.resolved === true && !itemConfirmed(item, index))
+        const visibleNotes = (reviewPhase.feedback ?? []).filter(item => {
+          if (item.artifact !== reviewArtifact.id) return false
+          const index = reviewMessages.indexOf(item)
+          return !(item.resolved === true && index >= 0 && itemConfirmed(item, index))
+        })
         const isCurrentUi = flow.closed !== true && reviewPhase.id === phases[current]?.id
-        const canFinalize = isCurrentUi && openReviewFeedback.length === 0 && Boolean(reviewPhase.gate)
+        const canFinalize = isCurrentUi && openReviewFeedback.length === 0 && unconfirmedResolved.length === 0 && Boolean(reviewPhase.gate)
+        const confirmReviewItem = (item, index) => {
+          const key = uiConfirmKey(sessionId, reviewArtifact.id, view.threadId, item, index)
+          const next = [...new Set([...uiConfirmed, key])]
+          setUiConfirmed(next)
+          writeUiConfirmed(sessionId, reviewArtifact.id, view.threadId, next)
+        }
+        const reopenReviewItem = (item) => {
+          setUiDraft({ quote: item.quote, region: item.region, text: t('flowUiFollowup') })
+        }
         const sendReview = (text, quote, region) => {
           const value = String(text ?? '').trim()
           if (value === '') return
@@ -1092,20 +1114,25 @@ window.__ModuleLoader__.load({
               h('div', { className: 'rd-ui-review-title' }, reviewArtifact.label),
               h('div', { className: 'rd-ui-review-sub' }, t('flowUiReviewHint'))),
             h('div', { className: 'rd-ui-review-actions' },
+              (reviewPhase.artifacts ?? []).length > 1 ? h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setOverlay({ phaseId: reviewPhase.id }) }, t('flowCompare')) : null,
               canCompare ? h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setUiCompare(true) }, t('flowUiCompare')) : null,
               h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setUiPreviewKey(value => value + 1) }, t('flowUiRefresh')),
               canFinalize
                 ? h('button', { type: 'button', className: 'rd-pipe-btn primary', onClick: finalizeUi }, t('flowUiFinalize'))
-                : h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: true, title: !isCurrentUi ? t('flowStatePrev') : !reviewPhase.gate ? t('pipeGateMissing') : t('flowUiUnresolved') }, openReviewFeedback.length > 0 ? `${t('flowUiFinalize')} · ${openReviewFeedback.length}` : t('flowUiFinalize')))),
+                : h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: true, title: !isCurrentUi ? t('flowStatePrev') : !reviewPhase.gate ? t('pipeGateMissing') : t('flowUiUnresolved') }, (openReviewFeedback.length + unconfirmedResolved.length) > 0 ? `${t('flowUiFinalize')} · ${openReviewFeedback.length + unconfirmedResolved.length}` : t('flowUiFinalize')))),
           openReviewFeedback.length > 0
             ? h('div', { className: 'rd-agent-strip is-working' }, h('i'), `${t('flowAgentWorking')} · ${openReviewFeedback.length} ${t('flowAgentPending')}`)
-            : (reviewMessages.length > 0 ? h('div', { className: 'rd-agent-strip is-done' }, `✓ ${t('flowUiDone')}`) : null),
+            : (reviewMessages.length > 0
+              ? h('div', { className: 'rd-agent-strip is-done' },
+                h('span', null, `✓ ${t('flowUiDone')}${unconfirmedResolved.length > 0 ? ` · ${unconfirmedResolved.length} ${t('flowUiConfirmPending')}` : ''}`),
+                canCompare ? h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setUiCompare(true) }, t('flowUiCompare')) : null)
+              : null),
           h('div', { className: 'rd-ui-review-body' },
             h('section', { className: 'rd-ui-review-left' },
               h(ArtifactViewer, {
                 key: `${reviewArtifact.id}-${uiPreviewKey}-${reviewMessages.filter(item => item.resolved === true).length}`,
                 artifact: reviewArtifact,
-                notes: (reviewPhase.feedback ?? []).filter(item => item.artifact === reviewArtifact.id),
+                notes: visibleNotes,
                 t, sessionId, tall: true, initialMode: 'region',
                 onRegionSelected: (region) => setUiDraft({ region, text: '' }),
                 onComment: (target) => setUiDraft({ quote: target.quote, region: target.region, text: '' }),
@@ -1113,7 +1140,7 @@ window.__ModuleLoader__.load({
               uiDraft !== null
                 ? h('div', { className: 'rd-ui-draft' },
                   h('div', { className: 'rd-ui-draft-head' },
-                    uiDraft.quote ? `「${uiDraft.quote}」` : `区域 ${uiDraft.region?.x}%,${uiDraft.region?.y}% · ${uiDraft.region?.w}×${uiDraft.region?.h}%`),
+                    uiDraft.quote ? `「${uiDraft.quote}」` : uiDraft.region ? `区域 ${uiDraft.region.x}%,${uiDraft.region.y}% · ${uiDraft.region.w}×${uiDraft.region.h}%` : t('flowUiFollowup')),
                   h('textarea', { className: 'rd-pipe-input', rows: 2, autoFocus: true, value: uiDraft.text ?? '', placeholder: t('flowUiDraftPlaceholder'), onChange: (event) => setUiDraft({ ...uiDraft, text: event.target.value }) }),
                   h('div', { className: 'rd-ui-draft-actions' },
                     h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setUiDraft(null) }, t('pipeCancel')),
@@ -1128,7 +1155,14 @@ window.__ModuleLoader__.load({
                     item.quote ? h('div', { className: 'rd-thread-quote' }, `「${item.quote}」`) : null,
                     item.region ? h('div', { className: 'rd-thread-quote' }, `区域 ${item.region.x}%,${item.region.y}% · ${item.region.w}×${item.region.h}%`) : null,
                     h('div', { className: 'rd-ui-msg-text' }, item.text),
-                    item.resolved === true ? h('div', { className: 'rd-thread-agentnote' }, t('flowAgentResolved')) : null))),
+                    item.resolved === true
+                      ? (itemConfirmed(item, i)
+                        ? h('div', { className: 'rd-ui-confirmed' }, `✓ ${t('flowUiConfirmed')}`)
+                        : h('div', { className: 'rd-ui-confirm-row' },
+                          h('span', { className: 'rd-thread-agentnote' }, t('flowUiAgentResolvedAsk')),
+                          h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => confirmReviewItem(item, i) }, t('flowUiConfirmResolved')),
+                          h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => reopenReviewItem(item) }, t('flowUiStillBroken'))))
+                      : null))),
               h('div', { className: 'rd-ui-review-compose' },
                 h('textarea', { className: 'rd-pipe-input', rows: 3, value: reviewText, placeholder: t('flowUiChatPlaceholder'), onChange: (event) => setReviewText(event.target.value) }),
                 h('div', { className: 'rd-ui-compose-actions' },
@@ -1136,8 +1170,26 @@ window.__ModuleLoader__.load({
               h('div', { className: 'rd-ui-review-foot' },
                 openReviewFeedback.length > 0
                   ? h('span', { className: 'rd-ui-review-note' }, `${t('flowUiUnresolved')}：${openReviewFeedback.length}`)
-                  : h('span', { className: 'rd-ui-review-note' }, canFinalize ? t('flowUiReady') : isCurrentUi ? t('pipeGateMissing') : t('flowStatePrev')),
+                  : unconfirmedResolved.length > 0
+                    ? h('span', { className: 'rd-ui-review-note' }, `${t('flowUiConfirmPending')}：${unconfirmedResolved.length}`)
+                    : h('span', { className: 'rd-ui-review-note' }, canFinalize ? t('flowUiReady') : isCurrentUi ? t('pipeGateMissing') : t('flowStatePrev')),
                 h('button', { type: 'button', className: 'rd-pipe-btn primary', disabled: !canFinalize, onClick: finalizeUi }, t('flowUiFinalize'))))),
+          overlay !== null
+            ? h(OptionOverlay, {
+              phase: reviewPhase,
+              artifacts: reviewPhase.artifacts,
+              chosenId: reviewPhase.chosen,
+              onChoose: (artifactId) => {
+                setOverlay(null)
+                setChoices(previous => ({ ...previous, [reviewPhase.id]: artifactId }))
+                if (isCurrentUi) act(ctxRef, sessionId, `/workflow choose ${reviewPhase.id} ${artifactId}`)
+                goDiscussion(reviewPhase, artifactId)
+              },
+              onClose: () => setOverlay(null),
+              onDiscuss: (target) => { setOverlay(null); goDiscussion(reviewPhase, target.artifactId, target) },
+              t, sessionId, notes: reviewPhase.feedback ?? [],
+            })
+            : null,
           uiCompare && canCompare
             ? h('div', { className: 'rd-ui-compare-modal' },
               h('div', { className: 'rd-ui-compare-head' }, h('strong', null, t('flowUiCompare')), h('button', { type: 'button', className: 'rd-pipe-btn', onClick: () => setUiCompare(false) }, t('flowClose'))),
@@ -1490,6 +1542,16 @@ window.__ModuleLoader__.load({
         const raw = localStorage.getItem(snapshotKey(sessionId, artifactId))
         return raw ? JSON.parse(raw) : null
       } catch { return null }
+    }
+    const uiConfirmKey = (sessionId, artifactId, threadId, item, index) => `rd-ui-confirmed:${sessionId}:${artifactId}:${threadId}:${index}:${String(item?.text ?? '').slice(0, 40)}:${item?.quote ?? ''}:${JSON.stringify(item?.region ?? '')}`
+    function readUiConfirmed(sessionId, artifactId, threadId) {
+      try {
+        const raw = localStorage.getItem(`rd-ui-confirmed-list:${sessionId}:${artifactId}:${threadId}`)
+        return raw ? JSON.parse(raw) : []
+      } catch { return [] }
+    }
+    function writeUiConfirmed(sessionId, artifactId, threadId, values) {
+      try { localStorage.setItem(`rd-ui-confirmed-list:${sessionId}:${artifactId}:${threadId}`, JSON.stringify(values)) } catch {}
     }
     function writeUiSnapshot(sessionId, artifact) {
       try {
@@ -2412,6 +2474,10 @@ window.__ModuleLoader__.load({
       .rd-ui-compare-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
       .rd-ui-compare-grid>section{min-height:0;display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:10px;padding:8px}
       .rd-ui-compare-frame{flex:1;min-height:0;width:100%;border:1px solid #e3e8f0;border-radius:8px;background:#fff}
+
+      .rd-ui-confirm-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
+      .rd-ui-confirmed{font-size:11px;color:#4c7a44}
+      .rd-agent-strip.is-done{justify-content:space-between}
       .rd-pipe-open{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
       .rd-pipe-open:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .rd-pipe-activity{margin:8px 0 0;padding:6px 8px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
@@ -2566,6 +2632,7 @@ window.__ModuleLoader__.load({
         const state = useStore()
         const open = state.flowOpen && state.flowSession === sessionId
         if (!position) {
+          if (preset !== 'dev-workflow') return null
           return h(React.Fragment, null,
             h('button', { type: 'button', className: 'rd-flow-chip is-empty', ref: trigger, onClick: () => setEmptyOpen(true) }, h('style', null, css), h('span', { className: 'rd-mode-label' }, t('pipeOpen'))),
             emptyOpen

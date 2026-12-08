@@ -56,7 +56,7 @@ plugin_manager action=install_bundle target=@denniszhangoiler/dsh-rd-workflow@0.
 
 ## Notes
 
-- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.53`（发布时先于主包发布）。
+- 客户端包：`@denniszhangoiler/dsh-rd-workflow-client@0.10.54`（发布时先于主包发布）。
 - `/workflow` 与 `pipeline` 工具共用同一状态；不需要第三种记录方式。
 - 管线状态不写入私有事件类型，卸载后会话仍可重新打开。
 - 不删除会话历史。
